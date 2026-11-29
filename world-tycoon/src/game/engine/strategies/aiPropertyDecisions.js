@@ -57,7 +57,8 @@ export function shouldAIBuyoutTile(playerIdx, tile, st, buyoutCost) {
   if (player.cash < buyoutCost + 600000) return false;
 
   const currentTurn = Math.max(gameState.turnNumber || 0, gameState.netWorthHistory?.length || 0);
-  if (lastBotBuyoutTurn[playerIdx] && (currentTurn - lastBotBuyoutTurn[playerIdx] < 6)) {
+  const buyoutCooldown = player.cash >= buyoutCost + 1800000 ? 3 : 6;
+  if (lastBotBuyoutTurn[playerIdx] && (currentTurn - lastBotBuyoutTurn[playerIdx] < buyoutCooldown)) {
     return false;
   }
 

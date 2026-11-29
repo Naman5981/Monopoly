@@ -49,6 +49,24 @@ describe('AI & Multiplayer Balance Fixes', () => {
     assert.ok(bid !== null && bid > city.price, 'Rich bot with $4.5M cash should bid above 1.0x base price');
   });
 
+  it('ultra-wealthy bot ($6M+ cash) continues bidding above 2.5x base price on high-tier city', () => {
+    const highTierCity = BOARD_TILES.find(t => t.type === 'city' && t.price >= 350000);
+    gameState.players[1].cash = 6500000;
+    gameState.auction = {
+      active: true,
+      tile: highTierCity,
+      sellerIdx: -1,
+      currentBid: Math.round(highTierCity.price * 2.5),
+      highBidderIdx: 0,
+      hasBids: true,
+      increments: [30000, 75000, 150000],
+      passedPlayerIndices: new Set()
+    };
+
+    const bid = evaluateBotAuctionBid(gameState.players[1], 1);
+    assert.ok(bid !== null && bid > gameState.auction.currentBid, 'Ultra-wealthy bot should bid above 2.5x base price');
+  });
+
   it('bot bids aggressively to block an opponent one city away from a monopoly', () => {
     const brown = BOARD_TILES.filter(t => t.type === 'city' && t.group === 'brown');
     gameState.properties[brown[0].id].owner = 0; // Human owns 1 of 2 brown cities

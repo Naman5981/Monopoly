@@ -431,10 +431,11 @@ function calculateBotMaxWillingPrice(bot, botIdx, tile) {
     }
   }
 
-  // Surplus cash liquidity scaling: rich bots compete instead of hoarding millions
+  // Surplus cash liquidity scaling: wealthy bots (> $3M) bid up to 3.0x–3.5x base price
   const surplusCash = Math.max(0, bot.cash - 1200000);
-  const liquidityBonus = Math.min(0.75, (surplusCash / 1000000) * 0.2);
-  return Math.round(basePrice * (valuationMultiplier + liquidityBonus));
+  const liquidityBonus = Math.min(2.25, (surplusCash / 1000000) * 0.35);
+  const highTierBonus = (basePrice >= 350000 && bot.cash >= 2500000) ? 0.35 : 0;
+  return Math.round(basePrice * (valuationMultiplier + liquidityBonus + highTierBonus));
 }
 
 export function evaluateBotAuctionBid(bot, botIdx) {
@@ -444,7 +445,7 @@ export function evaluateBotAuctionBid(bot, botIdx) {
   if (botIdx === a.highBidderIdx) return null;
 
   const maxWillingPrice = calculateBotMaxWillingPrice(bot, botIdx, a.tile);
-  const reserveCashFloor = 250000;
+  const reserveCashFloor = 300000;
   const maxAffordable = Math.max(0, bot.cash - reserveCashFloor);
   const maxCeiling = Math.min(maxWillingPrice, maxAffordable);
 
@@ -458,15 +459,16 @@ export function evaluateBotAuctionBid(bot, botIdx) {
   if (validOptions.length === 0) return null;
 
   const basePrice = a.tile.price || 120000;
-  if (maxWillingPrice >= basePrice * 1.45 && validOptions.length >= 2) {
-    return validOptions[validOptions.length - 1];
+  // Use middle increment when well below ceiling so bots stay competitive across rounds instead of jumping straight to cap
+  if (maxCeiling - a.currentBid >= basePrice * 0.65 && validOptions.length >= 2) {
+    return validOptions[1];
   }
 
   return validOptions[0];
 }
 
 /**
- * Schedules AI bot bids with realistic human-like decision jitter (1.2s - 3.2s).
+ * Schedules AI bot bids with responsive decision jitter so bots aren't starved in multiplayer.
  */
 function scheduleBotAuctionBids() {
   botBidTimeouts.forEach(t => clearTimeout(t));
@@ -484,8 +486,11 @@ function scheduleBotAuctionBids() {
     if (!p.isAI || p.bankrupt || idx === a.sellerIdx || idx === a.highBidderIdx) return;
     if (a.passedPlayerIndices?.has(idx)) return;
 
-    // Random jitter between 1.2s and 3.2s
-    const jitterMs = 1200 + Math.random() * 2000;
+    // Faster reaction (550–1100ms) for wealthy bots so human back-and-forth bids don't starve them
+    const isWealthy = p.cash >= 2500000;
+    const jitterMs = isWealthy
+      ? (550 + Math.random() * 550)
+      : (750 + Math.random() * 900);
 
     const timeout = setTimeout(() => {
       if (!gameState.auction || !gameState.auction.active) return;
