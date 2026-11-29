@@ -30,7 +30,7 @@
   function onDebug() { window.toggleDebugPanel?.(); }
 </script>
 
-<header id="main-game-hud-bar" class="fixed top-2.5 sm:top-3 inset-x-3 sm:inset-x-5 z-[1300] hidden flex items-center justify-between pointer-events-none select-none gap-2 flex-nowrap">
+<header id="main-game-hud-bar" class="fixed top-2.5 sm:top-3 inset-x-3 sm:inset-x-5 z-40 hidden flex items-center justify-between pointer-events-none select-none gap-2 flex-nowrap">
   <!-- Left Pod: Navigation & Primary Actions -->
   <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0">
     <button id="btn-top-lobby" onclick={onLobby} class="hud-pill text-indigo-950 font-bold cursor-pointer transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Return to Lobby" aria-label="Return to Lobby">
@@ -87,6 +87,7 @@
     {#if state.isMultiplayer && state.roomCode}
       <button onclick={onCopyRoom} class="hud-pill border-indigo-200 text-indigo-900 cursor-pointer" title="Click to copy room invite link" aria-label="Copy Room Invite Link">
         <span class="w-2 h-2 rounded-full bg-emerald-500 motion-safe:animate-pulse"></span>
+        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white tracking-wide">{state.isHost ? 'HOST' : 'GUEST'}</span>
         <span class="font-extrabold text-xs">Room: {state.roomCode}</span>
         <i class="fa-regular fa-copy text-xs text-indigo-500"></i>
       </button>
@@ -113,7 +114,7 @@
       <button
         id="btn-hud-camera-rotate-left"
         onclick={onRotateLeft}
-        class="h-7 w-7 sm:h-8 sm:w-8 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        class="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.96] cursor-pointer"
         title="Turn Board Left (90°)"
         aria-label="Turn Board Left"
       >
@@ -125,7 +126,7 @@
       <button
         id="btn-hud-camera-reset"
         onclick={onResetCam}
-        class="h-7 w-7 sm:h-8 sm:w-8 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        class="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.96] cursor-pointer"
         title="Reset Board View (Home)"
         aria-label="Reset Board View"
       >
@@ -137,7 +138,7 @@
       <button
         id="btn-hud-camera-rotate-right"
         onclick={onRotateRight}
-        class="h-7 w-7 sm:h-8 sm:w-8 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        class="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.96] cursor-pointer"
         title="Turn Board Right (90°)"
         aria-label="Turn Board Right"
       >

@@ -47,9 +47,17 @@ class AdaptiveMusicEngine {
     const masterGain = getMasterGainNode();
     this.init(ctx, masterGain);
 
+    // Restore stem gains & master music bus on restart (fixes Match 2 silent music bug)
+    const now = ctx.currentTime;
+    if (this.musicGain) {
+      this.musicGain.gain.cancelScheduledValues(now);
+      this.musicGain.gain.setValueAtTime(this.baseVolume, now);
+    }
+    this.setTension(this.targetTension || 0);
+
     this.isRunning = true;
     this.currentStep = 0;
-    this.nextNoteTime = ctx.currentTime + 0.1;
+    this.nextNoteTime = now + 0.1;
     this.scheduleLoop();
   }
 
@@ -93,6 +101,12 @@ class AdaptiveMusicEngine {
 
   scheduleLoop() {
     if (!this.isRunning) return;
+    if ((typeof document !== 'undefined' && document.hidden) || this.ctx?.state !== 'running') {
+      this.nextNoteTime = (this.ctx?.currentTime || 0) + 0.1;
+      this.timerId = setTimeout(() => this.scheduleLoop(), 250);
+      return;
+    }
+
     const scheduleAheadTime = 0.18;
     const now = this.ctx.currentTime;
 

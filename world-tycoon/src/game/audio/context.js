@@ -94,7 +94,10 @@ export function updateMasterVolume(vol) {
     if (!masterGainNode) getAudioDestination();
     const target = soundEnabled ? Math.max(0, Math.min(1, parseFloat(vol))) : 0;
     masterGainNode.gain.cancelScheduledValues(ctx.currentTime);
-    masterGainNode.gain.setValueAtTime(target, ctx.currentTime);
+    masterGainNode.gain.setTargetAtTime(target, ctx.currentTime, 0.02);
+    if (target > 0 && gameState && gameState.gameStarted && gameState.phase !== 'VICTORY') {
+      startAdaptiveMusic();
+    }
   } catch (_) {}
 }
 
@@ -170,7 +173,7 @@ export function updateAudioListener(cameraPos, lookAtTarget, upVector) {
  * @param {AudioNode} dest
  * @returns {AudioNode}
  */
-export function createSpatialPanner(ctx, worldPos, dest) {
+export function createSpatialPanner(ctx, worldPos, dest, durationMs = 4500) {
   try {
     const pos = normalizeWorldPosition(worldPos);
     if (!pos) return dest;
@@ -197,7 +200,7 @@ export function createSpatialPanner(ctx, worldPos, dest) {
     // Auto-disconnect panner after sound duration to preserve Web Audio memory
     setTimeout(() => {
       try { panner.disconnect(); } catch (_) {}
-    }, 2800);
+    }, durationMs);
 
     return panner;
   } catch (_) {

@@ -107,8 +107,8 @@ export function animateThreeLoop() {
   // 6. Modal 3D property inspector rotating diorama
   renderCityPreviewStage(now);
 
-  // 7. Interactive tile depression spring animation
-  updateTileDepressionsAnimation(updatePlayerTokenPositions3D);
+  // 7. Interactive tile depression spring animation (dt-independent)
+  updateTileDepressionsAnimation(updatePlayerTokenPositions3D, dt);
 
   // 8. Environmental lighting: street lamps, filament breathing, avatar auras, and night tile glows
   updateTileIlluminationsAndPressLight(t);
@@ -121,10 +121,16 @@ export function animateThreeLoop() {
   // 10. Building animations (elastic popups always update; secondary wind & beacons interleaved)
   updateBuildingAnimations(now, t);
 
-  // 11. Synchronize cash display values
+  // 11. Smoothly interpolate cash display values
   if (gameState && gameState.players) {
+    const cashAlpha = 1 - Math.exp(-12 * dt);
     gameState.players.forEach((p, idx) => {
-      displayedCash[idx] = p.cash;
+      const cur = displayedCash[idx];
+      if (typeof cur !== 'number' || Math.abs(p.cash - cur) <= 50) {
+        displayedCash[idx] = p.cash;
+      } else {
+        displayedCash[idx] = cur + (p.cash - cur) * cashAlpha;
+      }
     });
   }
 

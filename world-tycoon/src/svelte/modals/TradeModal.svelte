@@ -102,7 +102,7 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 
 <!-- Propose Trade / Counter-Offer Modal (/anti-ui-slop /better-interface) -->
-<div id="modal-trade" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 items-center justify-center p-3 sm:p-4 overscroll-contain {state.visible ? 'flex' : 'hidden'}">
+<div id="modal-trade" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-[1000] items-center justify-center p-3 sm:p-4 overscroll-contain {state.visible ? 'flex' : 'hidden'}">
   <div id="modal-trade-card" class="w-full max-w-xl max-h-[86vh] border-2 rounded-3xl shadow-2xl flex flex-col overflow-hidden select-none font-ui pointer-events-auto {isDarkTheme ? 'bg-slate-950/95 border-emerald-500/80 text-white' : 'bg-white border-emerald-300 text-slate-900'}">
     <!-- Header -->
     <div id="trade-header" class="bg-gradient-to-r from-emerald-600 via-teal-700 to-indigo-900 p-4 sm:p-4.5 text-white relative overflow-hidden flex items-center justify-between border-b border-white/10 shadow-md">

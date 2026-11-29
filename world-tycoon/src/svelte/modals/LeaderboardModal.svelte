@@ -41,7 +41,7 @@
 <!-- Bottom-Left Empire Standings Drawer (Unobstructed 3D Board, Anchored Above Local Standing Pill) -->
 <div
   id="modal-leaderboard"
-  class="fixed inset-0 z-50 flex flex-col items-start justify-end pb-[56px] sm:pb-[64px] px-3 sm:px-4 pointer-events-none select-none overscroll-contain {state.visible ? 'pointer-events-auto' : 'hidden pointer-events-none'}"
+  class="fixed inset-0 z-[1000] flex flex-col items-start justify-end pb-[56px] sm:pb-[64px] px-3 sm:px-4 pointer-events-none select-none overscroll-contain {state.visible ? 'pointer-events-auto' : 'hidden pointer-events-none'}"
   style="background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;"
 >
   <!-- Transparent click-outside dismisser (board stays visible, clicking anywhere outside closes drawer) -->

@@ -330,6 +330,7 @@ export {
   playVictoryCinematicOrbit,
   playBuyoutCinematicFocus,
   playFestivalCinematicFocus,
+  playMonopolyGroupFocus,
   playMonopolyThreatCinematic,
   cancelActiveCutscene
 } from './theatre.js';

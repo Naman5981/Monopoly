@@ -2702,3 +2702,18 @@ html, body {
     opacity: 1 !important;
   }
 }
+
+/* Global Reduced Motion Support (ui-ux-pro-max) */
+@media (prefers-reduced-motion: reduce) {
+  .cloud-float-1,
+  .cloud-float-2,
+  .speech-bubble-pop-in,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-spin {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

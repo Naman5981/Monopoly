@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Tycoon — 7-Card Chance Deck Layout Comparison</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f1626;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 28px 24px 64px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+      gap: 22px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+    }
+    .head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .badge {
+      font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .b-cur { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .b-rec { background: rgba(245,158,11,0.18); color: #fde047; border: 1px solid rgba(245,158,11,0.45); }
+    .b-alt { background: rgba(56,189,248,0.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+
+    .stage {
+      position: relative;
+      height: 300px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 48%, rgba(15,23,42,0.95) 0%, rgba(4,7,13,0.98) 85%);
+      border: 1px solid rgba(245,158,11,0.18);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1100px;
+    }
+    .aura {
+      position: absolute;
+      width: 380px; height: 220px;
+      background: radial-gradient(ellipse at center, rgba(245,158,11,0.22) 0%, transparent 72%);
+      pointer-events: none;
+    }
+    .deck-track {
+      position: relative; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tarot-card {
+      position: absolute;
+      width: 104px;
+      height: 158px;
+      border-radius: 13px;
+      background: #090d16;
+      border: 2.5px solid #f59e0b;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.85), inset 0 0 16px rgba(245,158,11,0.12);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 8px;
+      cursor: pointer;
+      transform-origin: center bottom;
+      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.25s ease;
+      user-select: none;
+    }
+    .tarot-card::before {
+      content: '';
+      position: absolute; inset: 5px;
+      border-radius: 8px;
+      border: 1px solid rgba(253,224,71,0.7);
+      pointer-events: none;
+    }
+    .tarot-card:hover {
+      box-shadow: 0 16px 34px rgba(245,158,11,0.35), inset 0 0 18px rgba(245,158,11,0.25);
+      z-index: 60 !important;
+    }
+    .tarot-q {
+      font-size: 2rem; font-weight: 900; color: #fde047;
+      text-shadow: 0 0 12px rgba(245,158,11,0.6);
+      margin: auto;
+    }
+    .tarot-lbl {
+      font-size: 8px; font-weight: 900; letter-spacing: 0.14em; color: #f59e0b;
+      text-transform: uppercase;
+    }
+
+    /* Design 2: 2-Row Deal */
+    .deal-grid {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      z-index: 5;
+    }
+    .deal-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+    .tarot-card.static {
+      position: relative;
+      width: 92px; height: 132px;
+      transform-origin: center center;
+    }
+    .tarot-card.static:hover { transform: translateY(-6px) scale(1.04) !important; }
+
+    .notes { font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
+    .notes strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>7-Card Chance Deck Layout Comparison</h1>
+      <p class="subtitle">Hover any card to test the feel. Comparing the current scattered 7-card fan against 3 tighter, balanced 7-card layouts.</p>
+    </header>
+
+    <div class="grid-2">
+      <!-- CURRENT -->
+      <div class="card-panel">
+        <div class="head-row">
+          <span class="badge b-cur">Current (Scattered V-Fan)</span>
+          <span style="font-size:12px;color:#94a3b8;">±25.5° angle • 48px step</span>
+        </div>
+        <div class="stage">
+          <div class="aura"></div>
+          <div class="deck-track" id="deck-current"></div>
+        </div>
+        <div class="notes">
+          <strong>Why it looks scattered:</strong> Linear V-offset (<code>|i-3| * 8</code>) + steep <code>8.5°</code> rotation per card pushes outer cards out to <code>±25.5°</code> and spans ~430px wide.
+        </div>
+      </div>
+
+      <!-- DESIGN 1: TIGHT PARABOLIC FAN -->
+      <div class="card-panel">
+        <div class="head-row">
+          <span class="badge b-rec">Design 1: Tight Parabolic Fan (Recommended)</span>
+          <span style="font-size:12px;color:#94a3b8;">±15° angle • 32px step</span>
+        </div>
+        <div class="stage">
+          <div class="aura"></div>
+          <div class="deck-track" id="deck-parabolic"></div>
+        </div>
+        <div class="notes">
+          <strong>Cohesive Tabletop Fan:</strong> Tighter <code>32px</code> horizontal overlap, gentle <code>5°</code> tilt (max <code>±15°</code>), and smooth quadratic arc (<code>offset² * 4.5</code>) with hover lift.
+        </div>
+      </div>
+
+      <!-- DESIGN 2: 2-ROW SYMMETRIC DEAL -->
+      <div class="card-panel">
+        <div class="head-row">
+          <span class="badge b-alt">Design 2: 4 + 3 Staggered Table Deal</span>
+          <span style="font-size:12px;color:#94a3b8;">Zero overlap • Ultra-readable</span>
+        </div>
+        <div class="stage">
+          <div class="aura"></div>
+          <div class="deal-grid" id="deck-deal"></div>
+        </div>
+        <div class="notes">
+          <strong>Cleanest Tap Targets:</strong> 4 cards on top row + 3 centered below. Zero overlap, effortless clicking on mobile &amp; desktop, subtle <code>±1.5°</code> organic tilt.
+        </div>
+      </div>
+
+      <!-- DESIGN 3: DEPTH ARC CAROUSEL -->
+      <div class="card-panel">
+        <div class="head-row">
+          <span class="badge b-alt">Design 3: Depth-Layered Arc</span>
+          <span style="font-size:12px;color:#94a3b8;">Center-focused • 3D depth</span>
+        </div>
+        <div class="stage">
+          <div class="aura"></div>
+          <div class="deck-track" id="deck-depth"></div>
+        </div>
+        <div class="notes">
+          <strong>Center-Stage Depth:</strong> Center card sits forward (`scale 1.06`) while outer cards tuck neatly behind (`scale 0.96 → 0.88`) with minimal <code>3.5°</code> tilt.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function makeCard(idx) {
+      const el = document.createElement('div');
+      el.className = 'tarot-card';
+      el.innerHTML = `<span class="tarot-lbl">CHANCE</span><span class="tarot-q">?</span><span class="tarot-lbl">#${idx + 1}</span>`;
+      return el;
+    }
+
+    // Current
+    const cur = document.getElementById('deck-current');
+    for (let i = 0; i < 7; i++) {
+      const off = i - 3;
+      const card = makeCard(i);
+      const x = off * 42;
+      const y = Math.abs(off) * 7;
+      const rot = off * 8.5;
+      const baseTransform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
+      card.style.transform = baseTransform;
+      card.style.zIndex = 10 + i;
+      card.onmouseenter = () => card.style.transform = `translate(${x}px, ${y - 12}px) rotate(${rot}deg) scale(1.06)`;
+      card.onmouseleave = () => card.style.transform = baseTransform;
+      cur.appendChild(card);
+    }
+
+    // Design 1: Tight Parabolic Fan
+    const para = document.getElementById('deck-parabolic');
+    for (let i = 0; i < 7; i++) {
+      const off = i - 3;
+      const card = makeCard(i);
+      const x = off * 31;
+      const y = (off * off) * 4.2 - 10;
+      const rot = off * 5.0;
+      const baseTransform = `translate(${x}px, ${y}px) rotate(${rot}deg)`;
+      card.style.transform = baseTransform;
+      card.style.zIndex = 10 + i;
+      card.onmouseenter = () => card.style.transform = `translate(${x}px, ${y - 16}px) rotate(${rot}deg) scale(1.08)`;
+      card.onmouseleave = () => card.style.transform = baseTransform;
+      para.appendChild(card);
+    }
+
+    // Design 2: 4 + 3 Staggered Deal
+    const deal = document.getElementById('deck-deal');
+    const row1 = document.createElement('div'); row1.className = 'deal-row';
+    const row2 = document.createElement('div'); row2.className = 'deal-row';
+    for (let i = 0; i < 7; i++) {
+      const card = makeCard(i);
+      card.classList.add('static');
+      const tilt = ((i % 2 === 0 ? -1 : 1) * 1.4);
+      card.style.transform = `rotate(${tilt}deg)`;
+      if (i < 4) row1.appendChild(card);
+      else row2.appendChild(card);
+    }
+    deal.append(row1, row2);
+
+    // Design 3: Depth-Layered Arc
+    const depth = document.getElementById('deck-depth');
+    for (let i = 0; i < 7; i++) {
+      const off = i - 3;
+      const abs = Math.abs(off);
+      const card = makeCard(i);
+      const x = off * 34;
+      const y = abs * 5 - 4;
+      const rot = off * 3.5;
+      const sc = 1.06 - abs * 0.05;
+      const baseTransform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${sc})`;
+      card.style.transform = baseTransform;
+      card.style.zIndex = 30 - abs * 3;
+      card.onmouseenter = () => card.style.transform = `translate(${x}px, ${y - 16}px) rotate(${rot}deg) scale(${sc + 0.08})`;
+      card.onmouseleave = () => card.style.transform = baseTransform;
+      depth.appendChild(card);
+    }
+  </script>
+</body>
+</html>

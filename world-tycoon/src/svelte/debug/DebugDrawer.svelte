@@ -158,6 +158,7 @@
         onclick={() => toggleDebugStoreVisible(false)}
         class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer transition"
         title="Close Panel (~ or F2)"
+        aria-label="Close Debug Panel"
       >
         <i class="fa-solid fa-xmark text-xs"></i>
       </button>

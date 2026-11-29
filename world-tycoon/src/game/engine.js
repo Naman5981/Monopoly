@@ -398,6 +398,13 @@ export function initEngine() {
         }
         refreshTileAndGroup(tileId);
         renderCornerHUDs();
+        if (tile?.group) {
+          try {
+            checkAndTriggerMonopoly(playerIdx, tile.group);
+          } catch (err) {
+            console.error('[Engine onBuyoutCity] checkAndTriggerMonopoly error:', err);
+          }
+        }
         saveCurrentMatchToStorage();
         if (networkState.isMultiplayer && networkState.isHost) {
           broadcastFullGameState();

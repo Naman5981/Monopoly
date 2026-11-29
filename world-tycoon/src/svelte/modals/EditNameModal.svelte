@@ -71,7 +71,7 @@
        ═══════════════════════════════════════════════════════════════════ -->
   <div
     id="modal-edit-name"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm select-none transition-opacity duration-200"
+    class="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm select-none transition-opacity duration-200"
     onclick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
     onkeydown={onKeyDown}
     role="dialog"

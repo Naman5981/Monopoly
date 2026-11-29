@@ -154,7 +154,10 @@
      ═══════════════════════════════════════════════════════════════════ -->
 <div
   id="modal-chance-wheel"
-  class="fixed inset-0 z-50 flex flex-col items-center justify-center p-3 sm:p-4 overscroll-contain select-none backdrop-blur-none {state.visible ? 'flex pointer-events-auto' : 'hidden pointer-events-none'}"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Chance Card Deck"
+  class="fixed inset-0 z-[1000] flex flex-col items-center justify-center p-3 sm:p-4 overscroll-contain select-none backdrop-blur-none {state.visible ? 'flex pointer-events-auto' : 'hidden pointer-events-none'}"
   style="background: radial-gradient(circle at 50% 48%, rgba(9, 13, 22, 0.92) 0%, rgba(4, 7, 13, 0.96) 75%, rgba(2, 4, 8, 0.98) 100%) !important;"
 >
   <div
@@ -194,25 +197,31 @@
       <div class="deck-track">
         {#each activePrizes as prize, idx}
           {@const centerOffset = idx - ((activePrizes.length - 1) / 2)}
-          {@const angle = centerOffset * 8.5}
-          {@const xOffset = centerOffset * 48}
-          {@const yOffset = Math.abs(centerOffset) * 8}
+          {@const absOffset = Math.abs(centerOffset)}
+          {@const angle = centerOffset * 3.5}
+          {@const xOffset = centerOffset * 38}
+          {@const yOffset = absOffset * 5 - 4}
+          {@const cardScale = 1.06 - absOffset * 0.05}
           {@const isWinner = state.winnerIdx === idx}
           {@const isDimmed = state.winnerIdx >= 0 && !isWinner}
           {@const isDrawingHighlight = state.drawingIdx === idx}
 
-          <!-- Individual Chance Card -->
+          <!-- Individual Chance Card (Design 3: Depth-Layered Arc) -->
           <div
             id="f-card-{idx}"
+            role="button"
+            tabindex={isDimmed ? -1 : 0}
+            aria-label="Pick Chance Card {idx + 1}"
             class="chance-card"
             onclick={() => onPickCard(idx)}
+            onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPickCard(idx); } }}
             style="
               transform: {isWinner
                 ? 'translate(0px, 12px) scale(1.22)'
                 : (isDimmed
                   ? `translate(${xOffset}px, ${yOffset + 40}px) scale(0.85)`
-                  : `translate(${xOffset}px, ${yOffset}px) rotate(${angle}deg)`)};
-              z-index: {isWinner ? 50 : idx + 10};
+                  : `translate(${xOffset}px, ${yOffset}px) rotate(${angle}deg) scale(${cardScale})`)};
+              z-index: {isWinner ? 50 : 30 - absOffset * 3};
               opacity: {isDimmed ? 0 : 1};
               pointer-events: {isDimmed ? 'none' : 'auto'};
               filter: {isDrawingHighlight ? 'brightness(1.55) drop-shadow(0 0 25px rgba(245, 158, 11, 0.95))' : 'none'};
@@ -338,7 +347,7 @@
     <span id="chance-result-player-badge"></span>
   </div>
   <div id="chance-result-icon"></div>
-  <h3 id="chance-result-title"></h3>
+  <h3 id="chance-result-title" aria-live="polite">{state.wonPrize?.title || 'Chance Outcome'}</h3>
   <p id="chance-result-desc"></p>
   <span id="chance-result-tag"></span>
   <div id="chance-result-action">

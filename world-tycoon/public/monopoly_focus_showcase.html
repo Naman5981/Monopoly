@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Tycoon — Monopoly Completion Tile Focus Animation Preview</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f1626;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 28px 24px 64px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn-primary {
+      border: none;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b0f19;
+      font-weight: 800; font-size: 0.88rem;
+      padding: 10px 18px; border-radius: 10px; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(245,158,11,0.35);
+      transition: transform 0.15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(1px); }
+    .pill-group {
+      display: inline-flex; background: #0d1320; border: 1px solid var(--border);
+      border-radius: 10px; padding: 4px; gap: 4px;
+    }
+    .pill-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 7px 12px; border-radius: 7px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .pill-btn.active { background: #3b82f6; color: #ffffff; }
+
+    .stage-wrap {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    canvas {
+      width: 100%; height: auto; display: block; border-radius: 12px;
+      background: #060a12;
+    }
+    .hud-status {
+      position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      color: #fef08a;
+      padding: 8px 18px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 800; letter-spacing: 0.04em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      white-space: nowrap;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+    .hud-status.visible { opacity: 1; }
+    .legend {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
+      margin-top: 16px;
+    }
+    .legend-item {
+      background: #0b1120; border: 1px solid #1e293b; border-radius: 12px; padding: 12px 14px;
+      font-size: 0.82rem; color: var(--muted); line-height: 1.45;
+    }
+    .legend-item strong { color: var(--text); display: block; margin-bottom: 3px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Monopoly Completion — Tile Focus &amp; Camera Animation</h1>
+        <p class="subtitle">Preview of the 3D camera centroid glide, zoomed tile spotlight, pulsing gold halos, and synchronized celebration.</p>
+      </div>
+      <div class="controls">
+        <div class="pill-group" id="group-pills">
+          <button class="pill-btn active" data-group="pink">Pink Set (3 Tiles)</button>
+          <button class="pill-btn" data-group="darkblue">Dark Blue Set (2 Tiles)</button>
+          <button class="pill-btn" data-group="yellow">Yellow Set (3 Tiles)</button>
+        </div>
+        <button class="btn-primary" id="btn-trigger">Simulate Monopoly Complete</button>
+      </div>
+    </header>
+
+    <div class="stage-wrap">
+      <div class="hud-status" id="banner">👑 TYCOON COMPLETED THE PINK SET • 2× RENT ACTIVE!</div>
+      <canvas id="scene" width="1040" height="560"></canvas>
+
+      <div class="legend">
+        <div class="legend-item">
+          <strong>1. Group Centroid Camera Glide</strong>
+          Computes the bounding center of all tiles in the completed color group and smoothly pans &amp; zooms (`1.65×`–`1.85×`) so every tile in the set stays framed.
+        </div>
+        <div class="legend-item">
+          <strong>2. Pulsing Halos &amp; Tile Lift</strong>
+          Completed monopoly tiles pulse with a golden/group-colored ring, subtle upward hover lift, and soft vertical light glow for 3.6 seconds.
+        </div>
+        <div class="legend-item">
+          <strong>3. Clean Return &amp; Multiplayer Sync</strong>
+          After holding focus, camera smoothly glides back to full-board framing (`1.0×`). Triggered identically on Host, active Guest, and Spectators via `ACTION_MONOPOLY`.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const banner = document.getElementById('banner');
+
+    const GROUPS = {
+      pink:     { name: 'Pink Set', hex: '#f472b6', ids: [9, 10, 11] },
+      darkblue: { name: 'Dark Blue Set', hex: '#6366f1', ids: [30, 31] },
+      yellow:   { name: 'Yellow Set', hex: '#facc15', ids: [21, 22, 23] }
+    };
+    let activeGroup = 'pink';
+
+    // 32-tile square perimeter coordinates in normalized board space (-1..1)
+    function getTileBoardCoord(id) {
+      const side = Math.floor(id / 8);
+      const idx = id % 8;
+      const t = (idx / 8) * 2 - 1; // -1 .. +1
+      if (side === 0) return { x: -t, y: 1 };   // bottom
+      if (side === 1) return { x: -1, y: -t };  // left
+      if (side === 2) return { x: t, y: -1 };   // top
+      return { x: 1, y: t };                    // right
+    }
+
+    // Camera animation state
+    let cam = { x: 0, y: 0, zoom: 1.0 };
+    let targetCam = { x: 0, y: 0, zoom: 1.0 };
+    let animActive = false;
+    let animStart = 0;
+    const ANIM_DURATION = 4000;
+
+    function triggerMonopolyAnim() {
+      const grp = GROUPS[activeGroup];
+      let sx = 0, sy = 0;
+      grp.ids.forEach(id => {
+        const p = getTileBoardCoord(id);
+        sx += p.x; sy += p.y;
+      });
+      const cx = sx / grp.ids.length;
+      const cy = sy / grp.ids.length;
+
+      targetCam = { x: cx * 145, y: cy * 105, zoom: grp.ids.length === 2 ? 1.85 : 1.65 };
+      animActive = true;
+      animStart = performance.now();
+
+      banner.textContent = `👑 TYCOON COMPLETED THE ${grp.name.toUpperCase()} • 2× RENT ACTIVE!`;
+      banner.style.borderColor = grp.hex;
+      banner.classList.add('visible');
+    }
+
+    document.getElementById('btn-trigger').addEventListener('click', triggerMonopolyAnim);
+    document.getElementById('group-pills').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-group]');
+      if (!btn) return;
+      activeGroup = btn.dataset.group;
+      document.querySelectorAll('#group-pills .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      triggerMonopolyAnim();
+    });
+
+    function render(now) {
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      let pulse = 0;
+      if (animActive) {
+        const elapsed = now - animStart;
+        if (elapsed > ANIM_DURATION) {
+          animActive = false;
+          targetCam = { x: 0, y: 0, zoom: 1.0 };
+          banner.classList.remove('visible');
+        } else {
+          pulse = 0.5 + 0.5 * Math.sin(elapsed * 0.008);
+        }
+      }
+
+      // Smooth damped camera lerp
+      cam.x += (targetCam.x - cam.x) * 0.08;
+      cam.y += (targetCam.y - cam.y) * 0.08;
+      cam.zoom += (targetCam.zoom - cam.zoom) * 0.08;
+
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      // Isometric-like tilted board base
+      ctx.fillStyle = '#3b1a0b';
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-210, -165, 420, 330, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner park
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(-145, -110, 290, 220);
+
+      const grp = GROUPS[activeGroup];
+
+      // Draw 32 tiles
+      for (let id = 0; id < 32; id++) {
+        const p = getTileBoardCoord(id);
+        const tx = p.x * 175;
+        const ty = p.y * 135;
+        const isMonopolyTile = grp.ids.includes(id);
+        const lift = (isMonopolyTile && animActive) ? -(6 + pulse * 6) : 0;
+
+        ctx.save();
+        ctx.translate(tx, ty + lift);
+
+        // Glowing halo under/around completed monopoly tiles
+        if (isMonopolyTile && animActive) {
+          ctx.strokeStyle = grp.hex;
+          ctx.lineWidth = 3 + pulse * 2.5;
+          ctx.shadowColor = grp.hex;
+          ctx.shadowBlur = 16 + pulse * 12;
+          ctx.beginPath();
+          ctx.roundRect(-20, -16, 40, 32, 6);
+          ctx.stroke();
+
+          // Vertical spotlight beam
+          const beam = ctx.createLinearGradient(0, -60, 0, 0);
+          beam.addColorStop(0, 'rgba(255,255,255,0)');
+          beam.addColorStop(1, grp.hex + '55');
+          ctx.fillStyle = beam;
+          ctx.fillRect(-16, -60, 32, 60);
+        }
+
+        // Tile body
+        ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = isMonopolyTile && animActive ? 14 : 4;
+        ctx.fillStyle = isMonopolyTile ? '#ffffff' : (animActive ? '#94a3b8' : '#e2e8f0');
+        ctx.beginPath();
+        ctx.roundRect(-16, -12, 32, 24, 4);
+        ctx.fill();
+
+        // Group stripe
+        if (isMonopolyTile) {
+          ctx.fillStyle = grp.hex;
+          ctx.fillRect(-16, -12, 32, 7);
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

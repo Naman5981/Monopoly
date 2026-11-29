@@ -40,11 +40,13 @@ export function triggerTileButtonPress(tileId, depth = -0.11, duration = 220) {
 }
 
 /**
- * Updates physical spring bounce for depressed tiles each render frame.
+ * Updates physical spring bounce for depressed tiles each render frame (dt-independent).
  * @param {Function} updatePlayerTokensPosCb
+ * @param {number} [dt=1/60]
  */
-export function updateTileDepressionsAnimation(updatePlayerTokensPosCb) {
+export function updateTileDepressionsAnimation(updatePlayerTokensPosCb, dt = 1 / 60) {
   if (activePressTileIds.size === 0) return;
+  const safeDt = Math.min(0.05, Math.max(0.001, dt || (1 / 60)));
 
   activePressTileIds.forEach(tileId => {
     const state = context.activeTileDepressions[tileId];
@@ -57,9 +59,10 @@ export function updateTileDepressionsAnimation(updatePlayerTokensPosCb) {
     }
 
     if (Math.abs(state.targetOffset - state.currentOffset) > 0.001) {
-      // Snappy down-press (0.36) and bouncy spring release (0.24)
-      const springRate = state.targetOffset < state.currentOffset ? 0.36 : 0.24;
-      state.currentOffset += (state.targetOffset - state.currentOffset) * springRate;
+      // Frame-rate independent exponential spring damping (snappy down-press, smooth release)
+      const rate = state.targetOffset < state.currentOffset ? 22 : 14;
+      const alpha = 1 - Math.exp(-rate * safeDt);
+      state.currentOffset += (state.targetOffset - state.currentOffset) * alpha;
       mesh.position.y = BASE_TILE_Y + state.currentOffset;
       if (bGroup) bGroup.position.y = BASE_BUILDING_Y + state.currentOffset;
       if (landmark) landmark.position.y = BASE_BUILDING_Y + state.currentOffset;

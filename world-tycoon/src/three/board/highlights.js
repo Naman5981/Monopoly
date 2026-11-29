@@ -247,6 +247,8 @@ export function setMonopolyTileHighlights(tileIds, colorHex = '#facc15', boardGr
   if (!monopolyRingsGroup && boardGroup) {
     monopolyRingsGroup = new THREE.Group();
     boardGroup.add(monopolyRingsGroup);
+  } else if (monopolyRingsGroup && boardGroup && monopolyRingsGroup.parent !== boardGroup) {
+    boardGroup.add(monopolyRingsGroup);
   }
   if (monopolyRingsGroup) {
     while (monopolyRingsGroup.children.length > 0) {
@@ -443,6 +445,16 @@ export function updateActivePlayerBeacon(t) {
   if (context.tileHighlightRing?.visible) {
     const s = 1 + Math.sin(t * 4.5) * 0.06;
     context.tileHighlightRing.scale.set(s, s, 1);
+  }
+
+  if (monopolyRingsGroup && monopolyRingsGroup.children.length > 0) {
+    const wave = 0.5 + 0.5 * Math.sin(t * 7.5);
+    const s = 1.0 + wave * 0.16;
+    const op = 0.72 + wave * 0.28;
+    monopolyRingsGroup.children.forEach((m) => {
+      m.scale.set(s, s, 1);
+      if (m.material) m.material.opacity = op;
+    });
   }
 
   if (flightHighlightsGroup?.visible) {

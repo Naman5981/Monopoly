@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Tycoon — Three.js Animation Optimizations Showcase</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f1626;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 28px 24px 64px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .btn {
+      border: none; background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff; font-weight: 800; font-size: 0.84rem;
+      padding: 9px 16px; border-radius: 10px; cursor: pointer;
+    }
+    .section {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; margin-bottom: 22px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+    }
+    .section-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .section-title { font-size: 1.1rem; font-weight: 800; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .card {
+      background: #090e1a; border: 1px solid #1e293b; border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px; align-items: center;
+    }
+    .badge {
+      align-self: flex-start; font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.08em; padding: 4px 10px; border-radius: 999px;
+    }
+    .b-before { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .b-after { background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+    canvas { width: 100%; height: auto; border-radius: 10px; background: #050811; display: block; }
+    .cash-box {
+      width: 100%; padding: 22px; border-radius: 12px; background: #0f172a;
+      border: 1px solid rgba(255,255,255,0.08); text-align: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 1.8rem; font-weight: 800;
+      color: #34d399;
+    }
+    .notes { width: 100%; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+    .notes strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Three.js Animation Audit &amp; Optimization Preview</h1>
+        <p class="subtitle">Before vs. After comparison of corner-turn pawn rotation, dt-independent tile springs, and smooth cash counter interpolation.</p>
+      </div>
+    </header>
+
+    <!-- 1. CORNER TURN YAW -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">1. Corner-Turn Pawn Rotation (Tile 7 → Corner 8 → Tile 9)</div>
+        <button class="btn" id="btn-hop">Replay Corner Hop</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge b-before">Before (Instant 90° Snap)</span>
+          <canvas id="c-yaw-before" width="480" height="220"></canvas>
+          <div class="notes"><strong>Issue:</strong> <code>mesh.rotation.y</code> snaps 90° on frame 1 of the hop, looking robotic around corners.</div>
+        </div>
+        <div class="card">
+          <span class="badge b-after">After (Smooth Shortest-Angle Yaw)</span>
+          <canvas id="c-yaw-after" width="480" height="220"></canvas>
+          <div class="notes"><strong>Optimized:</strong> Interpolates <code>startYaw + deltaYaw * easeT</code> smoothly across the hop arc.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DT-INDEPENDENT SPRING -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">2. Tile Spring Depression (60Hz vs. 120Hz Consistency)</div>
+        <button class="btn" id="btn-spring">Trigger Tile Press</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge b-before">Before (Frame-Rate Dependent 0.36)</span>
+          <canvas id="c-spring-before" width="480" height="170"></canvas>
+          <div class="notes"><strong>Issue:</strong> Fixed per-frame multiplier runs 2× faster at 120Hz (top bar) than at 60Hz (bottom bar).</div>
+        </div>
+        <div class="card">
+          <span class="badge b-after">After (dt-Independent Exponential)</span>
+          <canvas id="c-spring-after" width="480" height="170"></canvas>
+          <div class="notes"><strong>Optimized:</strong> <code>1 - Math.exp(-rate * dt)</code> produces identical spring motion at 60Hz and 120Hz.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CASH INTERPOLATION -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">3. HUD Cash Reflection (Hard Snap vs. Smooth Roll-Up)</div>
+        <button class="btn" id="btn-cash">Collect +$250K Salary</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge b-before">Before (Hard Overwrite Every Frame)</span>
+          <div class="cash-box" id="cash-before">$1,500,000</div>
+          <div class="notes"><strong>Issue:</strong> <code>displayedCash[idx] = p.cash</code> overwrites every frame, preventing smooth roll-up.</div>
+        </div>
+        <div class="card">
+          <span class="badge b-after">After (Smooth Damped Counter)</span>
+          <div class="cash-box" id="cash-after">$1,500,000</div>
+          <div class="notes"><strong>Optimized:</strong> Smoothly lerps toward target cash so gains and rent payments feel tactile.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // 1. Corner Hop Simulation
+    let hopStart = performance.now();
+    document.getElementById('btn-hop').onclick = () => { hopStart = performance.now(); };
+
+    function drawCornerHop(canvasId, smoothYaw, now) {
+      const c = document.getElementById(canvasId);
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // Draw corner track (Tile 7 -> Corner 8 -> Tile 9)
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(60, 120, 110, 64);
+      ctx.fillRect(180, 120, 110, 64);
+      ctx.fillRect(180, 44, 110, 64);
+
+      const cycle = ((now - hopStart) % 2400) / 2400;
+      let px, py, yaw;
+      if (cycle < 0.5) {
+        const t = cycle * 2;
+        const ease = -(Math.cos(Math.PI * t) - 1) / 2;
+        px = 115 + (235 - 115) * ease;
+        py = 152 - Math.sin(t * Math.PI) * 28;
+        yaw = 0;
+      } else {
+        const t = (cycle - 0.5) * 2;
+        const ease = -(Math.cos(Math.PI * t) - 1) / 2;
+        px = 235;
+        py = 152 + (76 - 152) * ease - Math.sin(t * Math.PI) * 22;
+        yaw = smoothYaw ? (-Math.PI / 2) * ease : (-Math.PI / 2);
+      }
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(yaw);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.roundRect(-16, -12, 32, 24, 6);
+      ctx.fill();
+      // Facing nose indicator
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(18, 0); ctx.lineTo(10, -6); ctx.lineTo(10, 6); ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Spring Comparison (60Hz vs 120Hz)
+    let springState = { b60: 0, b120: 0, a60: 0, a120: 0, target: 0 };
+    document.getElementById('btn-spring').onclick = () => {
+      springState.target = 1;
+      setTimeout(() => { springState.target = 0; }, 260);
+    };
+    setInterval(() => {
+      // 60Hz tick (dt = 1/60)
+      springState.b60 += (springState.target - springState.b60) * 0.36;
+      const alpha60 = 1 - Math.exp(-18 * (1 / 60));
+      springState.a60 += (springState.target - springState.a60) * alpha60;
+    }, 1000 / 60);
+    setInterval(() => {
+      // 120Hz tick (dt = 1/120)
+      springState.b120 += (springState.target - springState.b120) * 0.36;
+      const alpha120 = 1 - Math.exp(-18 * (1 / 120));
+      springState.a120 += (springState.target - springState.a120) * alpha120;
+    }, 1000 / 120);
+
+    function drawSpring(canvasId, v60, v120) {
+      const c = document.getElementById(canvasId);
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = '700 12px Plus Jakarta Sans, sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('120Hz Display', 20, 46);
+      ctx.fillText('60Hz Display', 20, 118);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(140, 32 + v120 * 24, 280, 18);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(140, 104 + v60 * 24, 280, 18);
+    }
+
+    // 3. Cash Interpolation
+    let targetCash = 1500000;
+    let dispCash = 1500000;
+    document.getElementById('btn-cash').onclick = () => {
+      targetCash += 250000;
+      document.getElementById('cash-before').textContent = `$${targetCash.toLocaleString()}`;
+    };
+
+    function loop(now) {
+      drawCornerHop('c-yaw-before', false, now);
+      drawCornerHop('c-yaw-after', true, now);
+      drawSpring('c-spring-before', springState.b60, springState.b120);
+      drawSpring('c-spring-after', springState.a60, springState.a120);
+
+      if (Math.abs(targetCash - dispCash) > 50) {
+        dispCash += (targetCash - dispCash) * 0.12;
+      } else {
+        dispCash = targetCash;
+      }
+      document.getElementById('cash-after').textContent = `$${Math.round(dispCash).toLocaleString()}`;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

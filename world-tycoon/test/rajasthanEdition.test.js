@@ -11,7 +11,7 @@ test('Rajasthan Edition - Data Integrity & Balance Verification', async (t) => {
   await t.test('switches to rajasthan edition correctly', () => {
     applyBoardEdition('rajasthan');
     assert.equal(BOARD_TILES.length, 32);
-    assert.equal(CHANCE_WHEEL_PRIZES.length, 6);
+    assert.equal(CHANCE_WHEEL_PRIZES.length, 7);
 
     // Verify key landmark tiles
     const startTile = BOARD_TILES[0];
@@ -114,7 +114,7 @@ test('Rajasthan Edition - Data Integrity & Balance Verification', async (t) => {
   await t.test('chance wheel prizes reflect rajasthan cultural theme', () => {
     applyBoardEdition('rajasthan');
     const prizes = CHANCE_WHEEL_PRIZES;
-    assert.equal(prizes.length, 6);
+    assert.equal(prizes.length, 7);
 
     const pushkarPrize = prizes.find(p => p.target === 16);
     assert.ok(pushkarPrize, 'Must have Pushkar Fair Caravan prize for target 16');

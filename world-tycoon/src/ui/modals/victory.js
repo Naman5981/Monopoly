@@ -16,7 +16,7 @@ import { buildNetWorthChartData } from './leaderboard.js';
 import { engineCallbacks, closeAllGameModals, isLobbyScreenActive } from './common.js';
 import { ARCHETYPES } from '../setup.js';
 import { animateModalPunchIn } from '../anim.js';
-import { playVictoryCinematicOrbit, playIntroCinematicFlyIn, playMonopolyThreatCinematic, cancelActiveCutscene } from '../../three/theatre.js';
+import { playVictoryCinematicOrbit, playIntroCinematicFlyIn, playMonopolyThreatCinematic, playMonopolyGroupFocus, cancelActiveCutscene } from '../../three/theatre.js';
 import { getTileWorldPosition } from '../../three/board/coords.js';
 import { context } from '../../three/core/context.js';
 import { setPlayerPortraitMood } from '../portraitRenderer.js';
@@ -267,6 +267,9 @@ export function openMonopolyCelebrationModal(playerIdx, groupKey) {
     spawnAnimatedReaction('money');
   }
   setMonopolyTileHighlights(groupTiles.map(t => t.id), group.hex);
+  if (context.camera) {
+    playMonopolyGroupFocus(groupTiles.map(t => t.id), 3600);
+  }
 
   clearTimeout(monopolyCloseTimer);
   monopolyCloseTimer = setTimeout(closeMonopolyModal, 4800);

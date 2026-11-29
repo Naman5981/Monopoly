@@ -303,6 +303,67 @@ export function playFestivalCinematicFocus(tileId, durationMs = 2200) {
 }
 
 /**
+ * 4C. Monopoly Completion Focus: Smoothly pans and zooms the camera to the centroid
+ * of all tiles in the completed color group, then returns to full-board framing.
+ * @param {number[]} tileIds
+ * @param {number} [durationMs=3600]
+ * @returns {Promise<void>}
+ */
+export function playMonopolyGroupFocus(tileIds, durationMs = 3600) {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || !context.camera || !cameraState || !Array.isArray(tileIds) || tileIds.length === 0) {
+      resolve();
+      return;
+    }
+
+    if (cutsceneCancel) {
+      cutsceneCancel();
+      cutsceneCancel = null;
+    }
+
+    let cancelled = false;
+    let sumX = 0;
+    let sumZ = 0;
+    let count = 0;
+    tileIds.forEach((id) => {
+      const p = getTileWorldPosition(id);
+      if (p) {
+        sumX += p.x;
+        sumZ += p.z;
+        count++;
+      }
+    });
+
+    if (count === 0) {
+      resolve();
+      return;
+    }
+
+    const cx = sumX / count;
+    const cz = sumZ / count;
+    cameraState.targetCameraTarget.set(cx, 0.5, cz);
+    cameraState.targetCameraZoom = count <= 2 ? 1.85 : 1.62;
+    theatreState.activeCutsceneName = 'MonopolyFocus';
+
+    const finish = () => {
+      if (cancelled) return;
+      cancelled = true;
+      cameraState.targetCameraTarget.set(0, 0, 0);
+      cameraState.targetCameraZoom = 1.0;
+
+      setTimeout(() => {
+        cutsceneCancel = null;
+        theatreState.activeCutsceneName = null;
+        resolve();
+      }, 350);
+    };
+
+    cutsceneCancel = finish;
+    setTimeout(finish, durationMs);
+  });
+}
+
+/**
   * Forcefully cancels any active cinematic camera cutscene and cleanly restores normal board state.
   * @param {boolean} [restoreCamera=true]
   */

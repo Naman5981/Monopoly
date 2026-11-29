@@ -28,6 +28,9 @@ export function hopPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
     const speed = matchSettings.gameSpeed || 1;
     const hopDuration = Math.max(85, Math.round(340 / speed));
     const hopStart = performance.now();
+    const startYaw = mesh ? mesh.rotation.y : getTileFacingAngle(destTileId);
+    const targetYaw = getTileFacingAngle(destTileId);
+    const deltaYaw = Math.atan2(Math.sin(targetYaw - startYaw), Math.cos(targetYaw - startYaw));
     let pressedTriggered = false;
 
     function stepHop(now) {
@@ -55,7 +58,7 @@ export function hopPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
 
       if (mesh) {
         mesh.position.set(curX, BASE_BUILDING_Y + arcHeight + (rawT > 0.8 ? tilePressOffset : 0), curZ);
-        mesh.rotation.y = getTileFacingAngle(destTileId);
+        mesh.rotation.y = startYaw + deltaYaw * easeT;
 
         const ud = mesh.userData;
         if (ud?.armGroupL && ud?.armGroupR) {

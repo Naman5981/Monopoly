@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Tycoon — HUD Design Comparison (Glassmorphic vs Board-Style-Aware)</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #121826;
+      --border: #232d42;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #172033 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 28px 24px 64px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header.page-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 26px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .pill-group {
+      display: inline-flex; background: #0d1320; border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; gap: 4px;
+    }
+    .pill-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    }
+    .pill-btn.active { background: var(--accent); color: #0b0f19; }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    .badge {
+      align-self: flex-start;
+      font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .b-cur { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
+    .b-optA { background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4); }
+    .b-optB { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+
+    /* Simulated Game Viewport Box */
+    .viewport {
+      position: relative;
+      height: 260px;
+      border-radius: 14px;
+      overflow: hidden;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .vp-wood { background: radial-gradient(circle at 50% 60%, #93c5fd 0%, #60a5fa 60%, #3b82f6 100%); }
+    .vp-cyberpunk { background: radial-gradient(circle at 50% 60%, #0f172a 0%, #020617 85%); }
+    .vp-elegant { background: radial-gradient(circle at 50% 60%, #e2e8f0 0%, #cbd5e1 85%); }
+
+    /* TopBar Pills */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap;
+    }
+    .hud-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      white-space: nowrap;
+    }
+    .glass-cur {
+      background: rgba(255,255,255,0.94); color: #1e293b; border: 1px solid rgba(226,232,240,0.95);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .glass-dark {
+      background: rgba(30,41,59,0.94); color: #f8fafc; border: 1px solid rgba(148,163,184,0.28);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    /* Board-Style-Aware Accents (Option B) */
+    .aware-wood {
+      background: linear-gradient(180deg, #fffcf5 0%, #f5ebd6 100%);
+      color: #2c1406;
+      border: 1.5px solid #c59b27;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 10px rgba(44,20,6,0.22);
+    }
+    .aware-cyberpunk {
+      background: linear-gradient(180deg, rgba(15,23,42,0.96) 0%, rgba(7,12,24,0.98) 100%);
+      color: #e0f2fe;
+      border: 1.5px solid rgba(56,189,248,0.65);
+      box-shadow: 0 0 12px rgba(56,189,248,0.22), inset 0 1px 0 rgba(56,189,248,0.3);
+    }
+    .aware-elegant {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      color: #0f172a;
+      border: 1.5px solid #d4af37;
+      box-shadow: inset 0 1px 0 #ffffff, 0 4px 12px rgba(15,23,42,0.15);
+    }
+
+    /* Player Card Snippet */
+    .p-card {
+      width: 220px; border-radius: 14px; overflow: hidden;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.22);
+    }
+    .p-card-top {
+      background: #3b82f6; color: #fff; padding: 7px 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 800;
+    }
+    .p-card-body {
+      background: #ffffff; color: #0f172a; padding: 8px 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 800;
+    }
+    .p-card.cyber .p-card-body { background: #0f172a; color: #f8fafc; }
+    .host-bad {
+      font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.85); color: #ffffff;
+    }
+    .host-good {
+      font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 999px;
+      background: #fbbf24; color: #451a03; border: 1px solid rgba(120,53,15,0.25);
+    }
+    .role-pill {
+      font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 999px;
+      background: #4f46e5; color: #ffffff;
+    }
+
+    /* Simulated Modal Backdrop Overlap Bug */
+    .fake-modal-backdrop {
+      position: absolute; inset: 0; background: rgba(2,6,23,0.65);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fake-modal {
+      width: 78%; background: #ffffff; color: #0f172a; border-radius: 12px;
+      padding: 12px; font-size: 11px; font-weight: 700; text-align: center;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    }
+    .z-bug { z-index: 20; position: relative; }
+    .z-backdrop-low { z-index: 10; }
+    .z-backdrop-high { z-index: 30; }
+    .z-bar-low { z-index: 10; position: relative; }
+
+    .notes { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+    .notes strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="page-head">
+      <div>
+        <h1>HUD Design Comparison: Glassmorphic vs. Board-Style-Aware</h1>
+        <p class="subtitle">Compare the Current HUD against Option A (Clean Glassmorphic Fixed) and Option B (Board-Style-Aware Accents) across all 3 board skins.</p>
+      </div>
+      <div class="pill-group" id="skin-pills">
+        <button class="pill-btn active" data-skin="wood">Wood (Brass)</button>
+        <button class="pill-btn" data-skin="cyberpunk">Cyberpunk (Cyan)</button>
+        <button class="pill-btn" data-skin="elegant">Elegant (Gold)</button>
+      </div>
+    </header>
+
+    <div class="grid-3">
+      <!-- CURRENT -->
+      <div class="card">
+        <span class="badge b-cur">Current HUD (Issues)</span>
+        <div class="viewport vp-wood" id="vp-cur">
+          <div class="topbar z-bug">
+            <div class="hud-pill glass-cur" id="cur-p1">🏠 Lobby • Cities</div>
+            <div class="hud-pill glass-cur" id="cur-p2">🟢 Room: K7M2</div>
+          </div>
+
+          <div class="fake-modal-backdrop z-backdrop-low">
+            <div class="fake-modal">Trade / Rules Modal (z-50)<br><span style="font-size:10px;color:#ef4444;">TopBar (z-1300) floats ABOVE backdrop!</span></div>
+          </div>
+
+          <div class="p-card" id="pc-cur" style="z-index:5;">
+            <div class="p-card-top">
+              <span>TYCOON</span>
+              <span class="host-bad">HOST (Low Contrast)</span>
+            </div>
+            <div class="p-card-body">
+              <span>$2.00M</span>
+              <span style="font-size:10px;color:#64748b;">2 Cities</span>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <strong>Issues:</strong> TopBar (`z-[1300]`) overlaps `z-50` modals; white text on amber `0.85` `HOST` badge fails contrast; no `HOST/GUEST` role indicator on Room pill.
+        </div>
+      </div>
+
+      <!-- OPTION A: CLEAN GLASSMORPHIC -->
+      <div class="card">
+        <span class="badge b-optA">Option A: Clean Glassmorphic Fixed</span>
+        <div class="viewport vp-wood" id="vp-a">
+          <div class="topbar z-bar-low">
+            <div class="hud-pill glass-cur" id="a-p1">Lobby • Cities</div>
+            <div class="hud-pill glass-cur" id="a-p2"><span class="role-pill">HOST</span> Room: K7M2</div>
+          </div>
+
+          <div class="fake-modal-backdrop z-backdrop-high" style="background: rgba(2,6,23,0.45); pointer-events:none;">
+            <div class="fake-modal" style="margin-top:26px;">Modal Backdrop (z-1000)<br><span style="font-size:10px;color:#10b981;">TopBar (z-40) sits cleanly behind backdrop</span></div>
+          </div>
+
+          <div class="p-card" id="pc-a" style="z-index:35;">
+            <div class="p-card-top">
+              <span>TYCOON</span>
+              <span class="host-good">HOST</span>
+            </div>
+            <div class="p-card-body">
+              <span>$2.00M</span>
+              <span style="font-size:10px;color:#64748b;">2 Cities</span>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <strong>Option A:</strong> Keeps neutral glassmorphic pills, fixes `z-40` vs `z-[1000]` layering, adds `HOST/GUEST` pill, and fixes WCAG AA contrast (`#451a03` on `#fbbf24`).
+        </div>
+      </div>
+
+      <!-- OPTION B: BOARD-STYLE-AWARE -->
+      <div class="card">
+        <span class="badge b-optB">Option B: Board-Style-Aware Accents</span>
+        <div class="viewport vp-wood" id="vp-b">
+          <div class="topbar z-bar-low">
+            <div class="hud-pill aware-wood" id="b-p1">Lobby • Cities</div>
+            <div class="hud-pill aware-wood" id="b-p2"><span class="role-pill">HOST</span> Room: K7M2</div>
+          </div>
+
+          <div class="fake-modal-backdrop z-backdrop-high" style="background: rgba(2,6,23,0.45); pointer-events:none;">
+            <div class="fake-modal" style="margin-top:26px;">Modal Backdrop (z-1000)<br><span style="font-size:10px;color:#10b981;">TopBar (z-40) sits cleanly behind backdrop</span></div>
+          </div>
+
+          <div class="p-card" id="pc-b" style="z-index:35; border: 2px solid #c59b27;">
+            <div class="p-card-top">
+              <span>TYCOON</span>
+              <span class="host-good">HOST</span>
+            </div>
+            <div class="p-card-body">
+              <span>$2.00M</span>
+              <span style="font-size:10px;color:#64748b;">2 Cities</span>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <strong>Option B:</strong> Includes all Option A fixes <strong>plus</strong> subtle HUD trim matching the 3D board skin (warm brass/ivory for Wood, cyan glow for Cyberpunk, 24K gold/pearl for Elegant).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const skinPills = document.getElementById('skin-pills');
+    skinPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-skin]');
+      if (!btn) return;
+      const skin = btn.dataset.skin;
+      document.querySelectorAll('#skin-pills .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+
+      ['cur', 'a', 'b'].forEach(k => {
+        const vp = document.getElementById(`vp-${k}`);
+        vp.className = `viewport vp-${skin}`;
+      });
+
+      const isCyber = skin === 'cyberpunk';
+      document.getElementById('cur-p1').className = `hud-pill ${isCyber ? 'glass-dark' : 'glass-cur'}`;
+      document.getElementById('cur-p2').className = `hud-pill ${isCyber ? 'glass-dark' : 'glass-cur'}`;
+      document.getElementById('a-p1').className = `hud-pill ${isCyber ? 'glass-dark' : 'glass-cur'}`;
+      document.getElementById('a-p2').className = `hud-pill ${isCyber ? 'glass-dark' : 'glass-cur'}`;
+
+      document.getElementById('b-p1').className = `hud-pill aware-${skin}`;
+      document.getElementById('b-p2').className = `hud-pill aware-${skin}`;
+
+      ['cur', 'a', 'b'].forEach(k => {
+        document.getElementById(`pc-${k}`).className = `p-card ${isCyber ? 'cyber' : ''}`;
+      });
+      const borderCol = skin === 'cyberpunk' ? '#38bdf8' : (skin === 'elegant' ? '#d4af37' : '#c59b27');
+      document.getElementById('pc-b').style.border = `2px solid ${borderCol}`;
+    });
+  </script>
+</body>
+</html>

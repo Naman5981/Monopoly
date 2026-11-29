@@ -28,7 +28,7 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<div id="modal-rules" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 items-center justify-center p-4 overscroll-contain {state.visible ? 'flex' : 'hidden'}" onclick={onBackdropClick}>
+<div id="modal-rules" role="dialog" aria-modal="true" aria-label="World Tycoon Rules" tabindex="-1" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[1000] items-center justify-center p-4 overscroll-contain {state.visible ? 'flex' : 'hidden'}" onclick={onBackdropClick} onkeydown={(e) => { if (e.key === 'Escape') onClose(); }}>
   <div class="game-modal-shell modal-shell-sky max-w-lg w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
     <!-- Grand Banner Header (Victory Style) -->
     <div class="game-modal-header bg-gradient-to-r from-sky-600 to-indigo-700 p-5 text-white relative overflow-hidden flex items-center justify-between shadow-md">
@@ -53,7 +53,7 @@
         </div>
       </div>
 
-      <button onclick={onClose} class="relative z-10 w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition shadow-xs border border-white/30 active:scale-[0.96]" title="Close rules [Esc]">
+      <button onclick={onClose} class="relative z-10 w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition shadow-xs border border-white/30 active:scale-[0.96]" title="Close rules [Esc]" aria-label="Close rules">
         <svg class="ui-icon w-4 h-4 text-white" aria-hidden="true"><use href="#icon-xmark"></use></svg>
       </button>
     </div>

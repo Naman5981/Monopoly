@@ -109,7 +109,7 @@
               {:else if player.isSelf}
                 <span class="role-badge">YOU</span>
               {:else if player.isHost}
-                <span class="role-badge" style="background: rgba(245, 158, 11, 0.85);">HOST</span>
+                <span class="role-badge" style="background: #fbbf24; color: #451a03;">HOST</span>
               {:else if player.isAI}
                 <span class="role-badge" style="background: rgba(0, 0, 0, 0.28);">BOT</span>
               {:else}
@@ -195,7 +195,7 @@
               {:else if player.isSelf}
                 <span class="role-badge">YOU</span>
               {:else if player.isHost}
-                <span class="role-badge" style="background: rgba(245, 158, 11, 0.85);">HOST</span>
+                <span class="role-badge" style="background: #fbbf24; color: #451a03;">HOST</span>
               {:else if player.isAI}
                 <span class="role-badge" style="background: rgba(0, 0, 0, 0.28);">BOT</span>
               {:else}

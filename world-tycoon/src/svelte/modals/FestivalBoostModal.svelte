@@ -36,7 +36,7 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 
 <!-- 1. World Festival City Selection Modal -->
-<div id="modal-festival-boost" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 items-center justify-center p-4 overscroll-contain {state.visible ? 'flex' : 'hidden'}">
+<div id="modal-festival-boost" role="dialog" aria-modal="true" aria-label="Host the Festival" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[1000] items-center justify-center p-4 overscroll-contain {state.visible ? 'flex' : 'hidden'}">
   <div id="modal-festival-boost-card" class="game-modal-shell modal-shell-emerald max-w-lg w-full flex flex-col overflow-hidden shadow-2xl max-h-[90vh]">
     <!-- Header -->
     <div class="game-modal-header h-28 p-3 flex flex-col justify-between items-center text-center text-white relative shadow-md shrink-0 bg-gradient-to-r from-emerald-600 to-teal-700">
@@ -65,7 +65,7 @@
     <!-- Properties list / Grid -->
     <div id="festival-boost-grid" class="p-4 sm:p-5 overflow-y-auto space-y-3 max-h-[50vh] {isDarkTheme ? 'bg-slate-950/95' : 'bg-gradient-to-b from-white to-slate-50/70'}">
       {#each state.ownedProperties || [] as prop}
-        <div onclick={() => onSelectCity(prop.id)} class="p-3 rounded-2xl border-2 cursor-pointer transition-all duration-150 hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-between shadow-2xs {isDarkTheme ? 'border-emerald-500/40 bg-slate-900 text-white hover:bg-emerald-950/40' : 'border-emerald-200 bg-white text-slate-800 hover:bg-emerald-50'}">
+        <button type="button" onclick={() => onSelectCity(prop.id)} class="w-full text-left p-3 rounded-2xl border-2 cursor-pointer transition-all duration-150 hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-between shadow-2xs {isDarkTheme ? 'border-emerald-500/40 bg-slate-900 text-white hover:bg-emerald-950/40' : 'border-emerald-200 bg-white text-slate-800 hover:bg-emerald-50'}">
           <div class="flex items-center gap-2.5">
             <span class="w-4 h-4 rounded-full border border-black/20" style="background-color: {prop.color};"></span>
             <div>
@@ -77,7 +77,7 @@
             <div class="text-xs font-black {isDarkTheme ? 'text-emerald-400' : 'text-emerald-600'}">Rent: {prop.rentFormatted}</div>
             <div class="text-xs font-bold {isDarkTheme ? 'text-amber-400' : 'text-amber-600'}">Boosts to 2×!</div>
           </div>
-        </div>
+        </button>
       {/each}
     </div>
 
