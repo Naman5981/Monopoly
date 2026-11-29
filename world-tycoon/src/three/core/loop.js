@@ -14,6 +14,7 @@ import { updateTileDepressionsAnimation } from '../board/tilePress.js';
 import { updateStreetLampGlow, updateAvatarBreathingLights, updateTileIlluminationsAndPressLight } from './lighting.js';
 import { updateActivePlayerBeacon } from '../board/highlights.js';
 import { updateBuildingAnimations, animatedBuildingPopups } from '../assets/buildings.js';
+import { updateCityUpgradeAnimations } from '../board/cityUpgradeAnim.js';
 import { updateSpeechBubbleScreenPosition } from '../pawns/speech.js';
 import { renderLobbyHeroStage } from '../stages/lobbyStage.js';
 import { gameState, displayedCash } from '../../game/state.js';
@@ -120,6 +121,7 @@ export function animateThreeLoop() {
 
   // 10. Building animations (elastic popups always update; secondary wind & beacons interleaved)
   updateBuildingAnimations(now, t);
+  updateCityUpgradeAnimations(dt);
 
   // 11. Smoothly interpolate cash display values
   if (gameState && gameState.players) {

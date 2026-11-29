@@ -146,6 +146,7 @@ export class FestivalLandingStrategy extends ITileLandingStrategy {
     // 4. Remote Human Player in Multiplayer: Host & peers wait for guest's selection
     const myLocalIdx = networkState.isMultiplayer ? networkState.localPlayerIdx : 0;
     if (networkState.isMultiplayer && playerIdx !== myLocalIdx) {
+      gameState.phase = 'FESTIVAL_SELECT';
       showSpeechBubble(`${player.name} is choosing a city to host the Festival...`, 3500);
       setStatusPill(`Waiting for <strong>${player.name}</strong> to select a Festival city...`, { isThinking: true, playerIdx });
       renderCornerHUDs();

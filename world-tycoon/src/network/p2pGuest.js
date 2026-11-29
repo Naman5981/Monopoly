@@ -3,7 +3,7 @@
  * Guest peer connection, room joining, profile synchronization, and incoming host message reception.
  */
 
-import { gameState, setupPlayers, matchSettings, setLobbyPlayerCount, setLocalPlayerIdx, getSavedPlayerName } from '../game/state.js';
+import { gameState, setupPlayers, matchSettings, lobbyPlayerCount, setLobbyPlayerCount, setLocalPlayerIdx, getSavedPlayerName } from '../game/state.js';
 import { PLAYER_THEMES, applyBoardEdition } from '../game/data.js';
 import { getSceneLighting, applyBoardStyle, refreshAllTileTexturesAndMaterials, updateLobbyHeroAvatar } from '../three/scene.js';
 import { applyLightingMode, stopVictoryCelebration } from '../three/effects.js';
@@ -11,6 +11,8 @@ import { logEvent, renderCornerHUDs } from '../ui/hud.js';
 import { networkState, networkCallbacks, formatPeerRoomId, ICE_SERVERS } from './p2pState.js';
 import { updateMultiplayerUI, leaveMultiplayerRoom, handleMatchDisconnectReturnToLobby } from './p2pUI.js';
 import { executeIncomingNetworkAction } from './p2pActions.js';
+import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
+import { updateModalSlice } from '../svelte/stores/modalStore.js';
 
 export function getOrCreateReconnectToken() {
   try {
@@ -232,6 +234,15 @@ function applyGameplayMatchSettings(src) {
 
 import { isValidPacket } from './protocol.js';
 
+function capturePreJoinLobbySnapshot() {
+  if (networkState.isHost || networkState.preJoinLobbySnapshot) return;
+  networkState.preJoinLobbySnapshot = {
+    lobbyPlayerCount,
+    setupPlayers: setupPlayers.map(p => ({ ...p })),
+    playerTheme0: PLAYER_THEMES[0] ? { ...PLAYER_THEMES[0] } : null
+  };
+}
+
 export function handleGuestReceivedMessage(msg) {
   if (!isValidPacket(msg)) {
     console.warn('[P2P Protocol] Guest received invalid packet:', msg);
@@ -240,6 +251,7 @@ export function handleGuestReceivedMessage(msg) {
 
   switch (msg.type) {
     case 'JOIN_ACCEPTED': {
+      capturePreJoinLobbySnapshot();
       networkState.localPlayerIdx = msg.assignedSlot;
       setLocalPlayerIdx(msg.assignedSlot);
       if (msg.lobbyPlayerCount) setLobbyPlayerCount(msg.lobbyPlayerCount);
@@ -296,11 +308,7 @@ export function handleGuestReceivedMessage(msg) {
           window.closeAllGameModals();
         }
         if (!gameState || !gameState.gameStarted) {
-          const landing = document.getElementById('landing-setup-screen');
-          if (landing) {
-            landing.classList.add('hidden');
-            landing.style.display = 'none';
-          }
+          updateLobbyStore({ visible: false });
           if (networkCallbacks.onStartGame) {
             networkCallbacks.onStartGame();
           }
@@ -328,6 +336,7 @@ export function handleGuestReceivedMessage(msg) {
     }
 
     case 'LOBBY_STATE': {
+      capturePreJoinLobbySnapshot();
       if (msg.lobbyPlayerCount) setLobbyPlayerCount(msg.lobbyPlayerCount);
       if (msg.matchSettings) applyGameplayMatchSettings(msg.matchSettings);
       if (msg.setupPlayers) {
@@ -409,13 +418,14 @@ export function handleGuestReceivedMessage(msg) {
         window.terminateMatchAndReturnToLobby(true);
       } else {
         stopVictoryCelebration();
-        document.getElementById('modal-victory')?.classList.add('hidden');
-        document.getElementById('modal-victory')?.classList.remove('flex');
+        updateModalSlice('victory', { visible: false });
         gameState.gameStarted = false;
         gameState.phase = 'SETUP';
         if (window.closeAllGameModals) window.closeAllGameModals();
         if (window.openLandingSetupScreen) {
           window.openLandingSetupScreen();
+        } else {
+          updateLobbyStore({ visible: true });
         }
       }
       if (msg.lobbyPlayerCount) setLobbyPlayerCount(msg.lobbyPlayerCount);
@@ -456,22 +466,15 @@ export function handleGuestReceivedMessage(msg) {
 
     case 'START_MATCH': {
       stopVictoryCelebration();
-      document.getElementById('modal-victory')?.classList.add('hidden');
-      document.getElementById('modal-victory')?.classList.remove('flex');
+      updateModalSlice('victory', {
+        visible: false,
+        playAgainText: 'PLAY AGAIN',
+        playAgainDisabled: false,
+        multiplayerStatus: '',
+        playAgainHighlight: false
+      });
       if (window.closeAllGameModals) window.closeAllGameModals();
-
-      const landing = document.getElementById('landing-setup-screen');
-      if (landing) {
-        landing.classList.add('hidden');
-        landing.style.display = 'none';
-      }
-
-      const btnText = document.getElementById('btn-victory-play-again-text');
-      if (btnText) btnText.textContent = 'PLAY AGAIN';
-      const playBtn = document.getElementById('btn-victory-play-again');
-      if (playBtn) playBtn.disabled = false;
-      const statusEl = document.getElementById('victory-multiplayer-status');
-      if (statusEl) statusEl.classList.add('hidden');
+      updateLobbyStore({ visible: false });
 
       if (msg.lobbyPlayerCount) setLobbyPlayerCount(msg.lobbyPlayerCount);
       if (msg.matchSettings) applyGameplayMatchSettings(msg.matchSettings);

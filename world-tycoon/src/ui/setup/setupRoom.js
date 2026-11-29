@@ -22,12 +22,13 @@ import { closeAllGameModals } from '../modals/common.js';
 import { get } from 'svelte/store';
 import { animateLobbyEntrance } from '../anim.js';
 import { lobbyStore, updateLobbyStore } from '../../svelte/stores/lobbyStore.js';
+import { updateModalSlice } from '../../svelte/stores/modalStore.js';
 
 import { setLobbyView, showTitleScreen, showMultiplayerSetup } from './lobbyNavigation.js';
 import { renderPlayerCards } from './playerCards.js';
 import { renderMatchSettingButtons } from './matchSettingsUI.js';
 import { addBotOrSlot, selectedSetupPlayerIdx, FIXED_AI_NAMES, ARCHETYPES, generateRandomBotAppearance } from './playerCustomization.js';
-import { showTurnLockToast } from '../hud.js';
+import { showTurnLockToast, revealGameHud, hideGameHud } from '../hud.js';
 import { validateTeamModeBalance } from '../../game/rules.js';
 
 export function initLandingSetup() {
@@ -304,27 +305,9 @@ export function startGameFromLandingPage() {
   // Trigger Theatre.js cinematic camera fly-in swoop
   playIntroCinematicFlyIn();
 
-  // Reveal in-game HUD layers
-  const hudBar = document.getElementById('main-game-hud-bar');
-  if (hudBar) {
-    hudBar.classList.remove('hidden');
-    hudBar.style.removeProperty('display');
-  }
-  const hudLeft = document.getElementById('hud-left-players');
-  if (hudLeft) {
-    hudLeft.classList.remove('hidden');
-    hudLeft.style.removeProperty('display');
-  }
-  const hudRight = document.getElementById('hud-right-players');
-  if (hudRight) {
-    hudRight.classList.remove('hidden');
-    hudRight.style.removeProperty('display');
-  }
-  const hudBottomLeft = document.getElementById('hud-bottom-left-container');
-  if (hudBottomLeft) {
-    hudBottomLeft.classList.remove('hidden');
-    hudBottomLeft.style.removeProperty('display');
-  }
+  // Reveal in-game HUD layers via reactive store/helper
+  updateLobbyStore({ visible: false });
+  revealGameHud();
 
   // Initialize and start match with configured players & starting cash
   startNewMatch();
@@ -342,80 +325,9 @@ export function openLandingSetupScreen() {
   gameState.phase = 'SETUP';
   closeAllGameModals();
 
-  const landingScreen = document.getElementById('landing-setup-screen');
-  if (landingScreen) {
-    landingScreen.classList.remove('hidden');
-    landingScreen.classList.add('flex');
-    landingScreen.style.removeProperty('display');
-    landingScreen.style.setProperty('display', 'flex', 'important');
-    landingScreen.style.opacity = '1';
-    landingScreen.style.transform = 'none';
-    landingScreen.style.pointerEvents = 'auto';
-  }
-
-  // Ensure victory modal and its inline styles are completely wiped
-  const victoryModal = document.getElementById('modal-victory');
-  if (victoryModal) {
-    victoryModal.classList.add('hidden');
-    victoryModal.classList.remove('flex');
-    victoryModal.style.removeProperty('display');
-    victoryModal.style.removeProperty('z-index');
-    victoryModal.style.display = 'none';
-  }
-  const victoryCard = document.getElementById('victory-card');
-  if (victoryCard) {
-    victoryCard.style.removeProperty('opacity');
-    victoryCard.style.removeProperty('pointer-events');
-  }
-
-  // Hide in-game HUD layers / badges
-  const hudBar = document.getElementById('main-game-hud-bar');
-  if (hudBar) {
-    hudBar.classList.add('hidden');
-    hudBar.style.setProperty('display', 'none', 'important');
-  }
-  const hudLeft = document.getElementById('hud-left-players');
-  if (hudLeft) {
-    hudLeft.classList.add('hidden');
-    hudLeft.style.setProperty('display', 'none', 'important');
-  }
-  const hudRight = document.getElementById('hud-right-players');
-  if (hudRight) {
-    hudRight.classList.add('hidden');
-    hudRight.style.setProperty('display', 'none', 'important');
-  }
-  const turnToast = document.getElementById('turn-lock-toast');
-  if (turnToast) turnToast.classList.add('hidden');
-  const flightBanner = document.getElementById('world-tour-banner');
-  if (flightBanner) flightBanner.classList.add('hidden');
-  const diceOverlay = document.getElementById('screen-dice-overlay');
-  if (diceOverlay) {
-    diceOverlay.classList.add('hidden');
-    diceOverlay.style.display = 'none';
-  }
-  const speechBubble = document.getElementById('token-speech-bubble');
-  if (speechBubble) speechBubble.classList.add('hidden');
-  const diceSumBadge = document.getElementById('dice-sum-badge');
-  if (diceSumBadge) {
-    diceSumBadge.classList.add('hidden');
-    diceSumBadge.style.setProperty('display', 'none', 'important');
-  }
-  const statusWrap = document.getElementById('hud-bottom-status-wrap');
-  if (statusWrap) {
-    statusWrap.classList.add('hidden');
-    statusWrap.style.setProperty('display', 'none', 'important');
-  }
-  const hudBottomLeft = document.getElementById('hud-bottom-left-container');
-  if (hudBottomLeft) {
-    hudBottomLeft.classList.add('hidden');
-    hudBottomLeft.style.setProperty('display', 'none', 'important');
-  }
-  const eventDrawer = document.getElementById('event-log-drawer');
-  if (eventDrawer) {
-    eventDrawer.classList.add('hidden');
-    eventDrawer.classList.remove('flex');
-    eventDrawer.style.setProperty('display', 'none', 'important');
-  }
+  updateModalSlice('victory', { visible: false });
+  updateLobbyStore({ visible: true });
+  hideGameHud();
 
   if (networkState.isMultiplayer) {
     showMultiplayerSetup();

@@ -127,7 +127,7 @@
         <span>LOBBY</span>
       </button>
 
-      <button id="btn-victory-play-again" onclick={onPlayAgain} disabled={state.playAgainDisabled} class="game-btn game-btn-green py-2.5 px-3 text-sm font-black shadow-lg flex items-center justify-center gap-2 group hover:scale-[1.02] enabled:active:scale-[0.96] transition-[transform,box-shadow,filter] duration-150 ease-out" title="Start immediate rematch">
+      <button id="btn-victory-play-again" onclick={onPlayAgain} disabled={state.playAgainDisabled} class="game-btn game-btn-green py-2.5 px-3 text-sm font-black shadow-lg flex items-center justify-center gap-2 group hover:scale-[1.02] enabled:active:scale-[0.96] transition-[transform,box-shadow,filter] duration-150 ease-out {state.playAgainHighlight ? 'ring-4 ring-amber-300 animate-pulse' : ''}" title="Start immediate rematch">
         <i class="fa-solid fa-rotate-right text-sm group-hover:rotate-45 transition-transform"></i>
         <span id="btn-victory-play-again-text">{state.playAgainText || 'PLAY AGAIN'}</span>
       </button>

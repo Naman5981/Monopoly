@@ -33,37 +33,12 @@ export function renderPlayerCards() {
     setSelectedSetupPlayerIdx(0);
   }
 
-  // Update top bar profile badge
+  // Update top bar profile badge via reactive lobbyStore
   const p0 = matchSettings.customPlayers[0];
   const mySelfIdx = isGuest ? (networkState.localPlayerIdx || 0) : 0;
   const selfP = matchSettings.customPlayers[mySelfIdx] || p0;
   const currentSavedName = getSavedPlayerName();
   const activeDisplayName = selfP?.name || currentSavedName || 'TYCOON';
-
-  const profileNameEl = document.getElementById('setup-profile-name');
-  const profileAvatarEl = document.getElementById('setup-profile-avatar');
-  if (profileNameEl) profileNameEl.textContent = activeDisplayName;
-  if (profileAvatarEl) {
-    profileAvatarEl.textContent = (activeDisplayName || 'T')[0].toUpperCase();
-    profileAvatarEl.style.borderColor = selfP?.colorHex || '#10b981';
-    profileAvatarEl.style.color = selfP?.colorHex || '#10b981';
-  }
-
-  // Update Home Screen Tycoon Name display if present
-  const homeNameEl = document.getElementById('home-tycoon-name-display');
-  if (homeNameEl) homeNameEl.textContent = activeDisplayName;
-
-  // Update multiplayer portal identity banner if visible
-  const portalNameDisplay = document.getElementById('portal-profile-name-display');
-  const portalNameInput = document.getElementById('portal-player-name-input');
-  const portalAvatar = document.getElementById('portal-profile-avatar');
-  if (portalNameDisplay) portalNameDisplay.textContent = activeDisplayName;
-  if (portalNameInput && document.activeElement !== portalNameInput && portalNameInput.value !== activeDisplayName) {
-    portalNameInput.value = activeDisplayName;
-  }
-  if (portalAvatar) {
-    portalAvatar.textContent = (activeDisplayName || 'T')[0].toUpperCase();
-  }
 
 
   // Sync state into reactive Svelte lobbyStore
@@ -150,38 +125,8 @@ export function setPlayerSetupName(idx, name, isSystemOrBot = false) {
     gameState.players[idx].name = savedName;
   }
 
-  // Synchronize header profile badge
-  const pNameEl = document.getElementById('setup-profile-name');
-  const pAvEl = document.getElementById('setup-profile-avatar');
-  if (pNameEl) pNameEl.textContent = savedName;
-  if (pAvEl) {
-    pAvEl.textContent = (savedName || 'T')[0];
-    pAvEl.style.borderColor = target.colorHex || '#10b981';
-    pAvEl.style.color = target.colorHex || '#10b981';
-  }
-
-  // Synchronize Home Screen Tycoon Name display if present
-  const homeNameEl = document.getElementById('home-tycoon-name-display');
-  if (homeNameEl) homeNameEl.textContent = savedName;
-
-  // Synchronize multiplayer portal display & input if present
-  const portalNameDisplay = document.getElementById('portal-profile-name-display');
-  const portalNameInput = document.getElementById('portal-player-name-input');
-  const portalAvatar = document.getElementById('portal-profile-avatar');
-  if (portalNameDisplay) portalNameDisplay.textContent = savedName;
-  if (portalNameInput && document.activeElement !== portalNameInput && portalNameInput.value !== savedName) {
-    portalNameInput.value = savedName;
-  }
-  if (portalAvatar) {
-    portalAvatar.textContent = (savedName || 'T')[0];
-  }
-
-  // Synchronize slot display text if present
-  const slotCard = document.getElementById(`player-setup-card-${idx}`);
-  if (slotCard) {
-    const textSpan = slotCard.querySelector('.player-name-display');
-    if (textSpan) textSpan.textContent = savedName;
-  }
+  // Synchronize reactive lobbyStore state
+  renderPlayerCards();
 
   if (networkState.isMultiplayer) {
     if (networkState.isHost) {

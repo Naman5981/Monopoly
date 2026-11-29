@@ -47,21 +47,32 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
   const isNight = bulbMode === 'night';
   const isSunset = bulbMode === 'sunset';
 
-  // 1. Tactile Cardstock / Stone / Obsidian Background
+  // 1. Tactile Cardstock / Stone / Obsidian Background (or Royal Marigold wash when Festival 2x is active)
+  const isFestivalBoost = Boolean(propState?.festivalBoost);
   let bgFill = '#faf8f3';
   if (isCyber) bgFill = '#080d1a';
   else if (isElegant) bgFill = '#fafaf9';
   else bgFill = '#faf8f3';
 
-  ctx.fillStyle = bgFill;
+  if (isFestivalBoost && typeof ctx.createRadialGradient === 'function') {
+    const festGrad = ctx.createRadialGradient(256, 260, 40, 256, 260, 320);
+    if (isNight || isCyber) {
+      festGrad.addColorStop(0, '#451a03');
+      festGrad.addColorStop(1, '#0f172a');
+    } else {
+      festGrad.addColorStop(0, '#fef3c7');
+      festGrad.addColorStop(1, '#fffbeb');
+    }
+    ctx.fillStyle = festGrad;
+  } else {
+    ctx.fillStyle = bgFill;
+  }
   ctx.fillRect(0, 0, 512, 512);
 
   // 2. Outer Border Frame
   const resolvedOwner = resolveOwnerTheme(propState);
   const isOwned = resolvedOwner.isOwned;
   const ownerTheme = isOwned ? resolvedOwner : null;
-
-  const isFestivalBoost = Boolean(propState?.festivalBoost);
 
   if (isOwned && ownerTheme) {
     ctx.strokeStyle = isFestivalBoost ? '#f59e0b' : ownerTheme.colorHex;

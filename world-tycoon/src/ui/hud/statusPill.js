@@ -49,11 +49,6 @@ export function setStatusPill(htmlContent, options = {}) {
     }
   });
 
-  if (typeof document !== 'undefined' && !document.getElementById('svelte-hud-mount')?.firstElementChild) {
-    const textEl = document.getElementById('hud-status-pill-text');
-    if (textEl) textEl.innerHTML = formatActivityEmoji(htmlContent);
-  }
-
   if (statusPillResetTimer) {
     clearTimeout(statusPillResetTimer);
     statusPillResetTimer = null;

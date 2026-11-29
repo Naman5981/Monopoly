@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { context } from '../context.js';
 import { BOARD_TILES, PLAYER_THEMES } from '../../../game/data.js';
 import { gameState, matchSettings } from '../../../game/state.js';
+import { resolveOwnerTheme } from '../../board/tiles/cityTileRenderer.js';
 import {
   currentBulbMode,
   currentBulbBoardStyle,
@@ -57,9 +58,9 @@ export function updateTileBordersForCurrentMode() {
     const frame = context.tileBorderFrames[tile.id];
     const mesh = context.tilesMeshMap[tile.id];
     const propState = gameState.properties[tile.id] || null;
-    const isOwned = propState?.owner !== null && propState?.owner !== undefined && gameState.players[propState.owner];
-    const ownerTheme = isOwned ? PLAYER_THEMES[propState.owner] : null;
-    const lightPlayerAccent = ownerTheme ? getLightPlayerAccent(ownerTheme.colorHex, 0.40) : null;
+    const resolvedOwner = resolveOwnerTheme(propState);
+    const isOwned = resolvedOwner.isOwned;
+    const lightPlayerAccent = isOwned ? getLightPlayerAccent(resolvedOwner.colorHex, 0.40) : null;
 
     if (Array.isArray(mesh?.material)) {
       [0, 1, 3, 4, 5].forEach(idx => {

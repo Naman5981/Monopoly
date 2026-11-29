@@ -4,10 +4,11 @@
  */
 
 import { context } from '../context.js';
-import { BOARD_TILES, PLAYER_THEMES } from '../../../game/data.js';
+import { BOARD_TILES } from '../../../game/data.js';
 import { gameState } from '../../../game/state.js';
 import { BASE_TILE_Y, getTileWorldPosition } from '../../board/coords.js';
 import { movingHopDestTileId } from '../../board/tilePress.js';
+import { resolveOwnerTheme } from '../../board/tiles/cityTileRenderer.js';
 import {
   currentBulbMode,
   currentBulbBoardStyle,
@@ -141,9 +142,9 @@ export function updateTileIlluminationsAndPressLight(t) {
     }
 
     const propState = gameState.properties[tile.id] || null;
-    const isOwned = propState?.owner !== null && propState?.owner !== undefined && gameState.players[propState.owner];
-    const ownerTheme = isOwned ? PLAYER_THEMES[propState.owner] : null;
-    const ownerColor = ownerTheme ? ownerTheme.colorHex : null;
+    const resolvedOwner = resolveOwnerTheme(propState);
+    const isOwned = resolvedOwner.isOwned;
+    const ownerColor = isOwned ? resolvedOwner.colorHex : null;
 
     const frame = context.tileBorderFrames[tile.id];
     const topMat = mesh.userData?.topMat || (Array.isArray(mesh.material) ? mesh.material[2] : null);
@@ -249,9 +250,8 @@ export function updateTileIlluminationsAndPressLight(t) {
       const pressOffset = context.activeTileDepressions[maxIllumTileId]?.currentOffset ?? 0;
       context.tilePressPointLight.position.set(pos.x, BASE_TILE_Y + 1.2 + pressOffset, pos.z);
       const propState = gameState.properties[maxIllumTileId] || null;
-      const isOwned = propState?.owner !== null && propState?.owner !== undefined && gameState.players[propState.owner];
-      const ownerTheme = isOwned ? PLAYER_THEMES[propState.owner] : null;
-      const lightCol = ownerTheme ? ownerTheme.colorHex : null;
+      const resolvedOwner = resolveOwnerTheme(propState);
+      const lightCol = resolvedOwner.isOwned ? resolvedOwner.colorHex : null;
       if (lightCol) {
         context.tilePressPointLight.color.setStyle(lightCol);
       } else {

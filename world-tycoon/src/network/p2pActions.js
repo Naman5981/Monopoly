@@ -461,16 +461,13 @@ export function executeIncomingNetworkAction(msg) {
     case 'ACTION_REQUEST_PLAY_AGAIN': {
       const pName = msg.playerName || setupPlayers[msg.senderIdx]?.name || 'Tycoon Friend';
       logEvent(`🔔 <strong>${pName}</strong> wants to Play Again!`);
-      const statusEl = document.getElementById('victory-multiplayer-status');
-      if (statusEl) {
-        statusEl.innerHTML = `🔔 <strong>${pName}</strong> wants to Play Again! Click <strong>PLAY AGAIN</strong> to start.`;
-        statusEl.classList.remove('hidden');
-      }
-      const playBtn = document.getElementById('btn-victory-play-again');
-      if (playBtn) {
-        playBtn.classList.add('ring-4', 'ring-amber-300', 'animate-pulse');
-        setTimeout(() => playBtn.classList.remove('ring-4', 'ring-amber-300', 'animate-pulse'), 5000);
-      }
+      updateModalSlice('victory', {
+        multiplayerStatus: `🔔 ${pName} wants to Play Again! Click PLAY AGAIN to start.`,
+        playAgainHighlight: true
+      });
+      setTimeout(() => {
+        updateModalSlice('victory', { playAgainHighlight: false });
+      }, 5000);
       playSFX('hop');
       break;
     }

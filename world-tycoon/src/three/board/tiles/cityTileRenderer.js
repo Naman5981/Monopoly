@@ -179,26 +179,45 @@ export function drawOwnerRibbon(ctx, propState, isNight, isSunset, isCyber) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} [badgeY=320]
  */
-export function drawFestivalBadge(ctx, badgeY = 320) {
-  const badgeW = 220;
-  const badgeH = 38;
+export function drawFestivalBadge(ctx, badgeY = 298) {
+  const badgeW = 270;
+  const badgeH = 44;
   const badgeX = 256 - badgeW / 2;
 
   ctx.save();
   ctx.fillStyle = '#f59e0b';
-  ctx.shadowColor = 'rgba(245, 158, 11, 0.45)';
-  ctx.shadowBlur = 8;
+  ctx.shadowColor = 'rgba(245, 158, 11, 0.55)';
+  ctx.shadowBlur = 10;
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 19);
+  if (ctx.roundRect) ctx.roundRect(badgeX, badgeY, badgeW, badgeH, badgeH / 2);
   else ctx.rect(badgeX, badgeY, badgeW, badgeH);
   ctx.fill();
 
   ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 3;
+  ctx.stroke?.();
+
   ctx.fillStyle = '#0b1120';
-  ctx.font = `900 18px ${BOARD_FONT_FAMILY}`;
+  ctx.font = `900 22px ${BOARD_FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('🎪 2× FESTIVAL', 256, badgeY + badgeH / 2 + 1);
+  ctx.restore();
+}
+
+export function drawFestivalCornerSash(ctx) {
+  if (!ctx) return;
+  ctx.save();
+  ctx.translate(415, 75);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(-100, -18, 200, 36);
+  ctx.fillStyle = '#fef08a';
+  ctx.font = `900 20px ${BOARD_FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('2× RENT', 0, 1);
   ctx.restore();
 }
 
@@ -225,11 +244,14 @@ function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isS
 
   const isFestivalBoost = Boolean(isOwned && propState?.festivalBoost);
   const nameY = isOwned ? 245 : 220;
-  const valY = isFestivalBoost ? 395 : 365;
-  const rentColor = isFestivalBoost ? '#f59e0b' : (isOwned ? getOwnerThemeColor(propState) : '#b91c1c');
+  const valY = isFestivalBoost ? 398 : 365;
+  const rentColor = isFestivalBoost
+    ? ((isNight || isSunset || isCyber) ? '#fde047' : '#92400e')
+    : (isOwned ? getOwnerThemeColor(propState) : '#b91c1c');
 
   if (isFestivalBoost) {
-    drawFestivalBadge(ctx, 305);
+    drawFestivalCornerSash(ctx);
+    drawFestivalBadge(ctx, 298);
   }
 
   if (isNight || isSunset) {

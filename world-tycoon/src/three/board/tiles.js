@@ -281,8 +281,14 @@ export function refreshTileTextureAndBuildings(tileId) {
 
   const pool = context.tileGroundLightPools[tileId];
   if (pool && pool.material) {
-    pool.visible = false;
-    pool.material.opacity = 0;
+    if (isFestival) {
+      pool.visible = true;
+      pool.material.color?.setStyle?.('#f59e0b');
+      pool.material.opacity = isNight ? 0.55 : 0.35;
+    } else {
+      pool.visible = false;
+      pool.material.opacity = 0;
+    }
   }
 
   if ([0, 8, 16, 24].includes(tileId)) return;
@@ -340,6 +346,49 @@ export function refreshTileTextureAndBuildings(tileId) {
     towerGroup.scale.set(0.01, 0.01, 0.01);
     bGroup.add(towerGroup);
     animatedBuildingPopups.push({ mesh: towerGroup, startTime: performance.now(), duration: 480, targetScale: 0.85 });
+  }
+
+  if (isFestival && typeof document !== 'undefined') {
+    const sprite = createFestivalBadgeSprite();
+    if (sprite) {
+      const yOffset = lvl >= 4 ? 3.55 : (lvl >= 1 ? 2.45 : 1.95);
+      sprite.position.set(0, yOffset, -1.35);
+      bGroup.add(sprite);
+    }
+  }
+}
+
+function createFestivalBadgeSprite() {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 192;
+    canvas.height = 72;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(6, 6, 180, 60, 30);
+    else ctx.rect(6, 6, 180, 60);
+    ctx.fill();
+    ctx.strokeStyle = '#fffbeb';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#0b1120';
+    ctx.font = '900 32px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🎪 2×', 96, 37);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(1.65, 0.62, 1);
+    return sprite;
+  } catch (_) {
+    return null;
   }
 }
 

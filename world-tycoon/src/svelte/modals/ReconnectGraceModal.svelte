@@ -43,7 +43,11 @@
     </div>
 
     <p id="reconnect-status-desc" class="text-xs sm:text-sm font-semibold leading-snug {isDarkTheme ? 'text-slate-300' : 'text-slate-600'}">
-      {state.statusDesc || 'Host refreshed or disconnected. Attempting to re-link to room...'}
+      {#if state.timedOut}
+        <span class="text-rose-400 font-bold">Reconnection timed out.</span> The host did not return.
+      {:else}
+        {state.statusDesc || 'Host refreshed or disconnected. Attempting to re-link to room...'}
+      {/if}
     </p>
 
     <button

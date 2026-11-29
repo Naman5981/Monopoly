@@ -12,57 +12,15 @@ export let currentLobbyView = 'title'; // 'title' | 'local' | 'multiplayer-porta
 
 export function setLobbyView(viewName, triggerSound = true) {
   currentLobbyView = viewName;
-  updateLobbyStore({ currentView: viewName });
-  const screen = document.getElementById('landing-setup-screen');
-  if (screen) {
-    screen.classList.remove('lobby-view-title', 'lobby-view-local', 'lobby-view-multiplayer-portal', 'lobby-view-multiplayer-room');
-    screen.classList.add(`lobby-view-${viewName}`);
-  }
+  let isSeen = false;
+  try {
+    isSeen = !!localStorage.getItem('WORLD_TYCOON_NAME_HEADS_UP_SEEN');
+  } catch (_) {}
 
-  // Manage first-time name heads up banner visibility
-  const headsUpEl = document.getElementById('home-name-heads-up');
-  if (headsUpEl) {
-    let isSeen = false;
-    try {
-      isSeen = !!localStorage.getItem('WORLD_TYCOON_NAME_HEADS_UP_SEEN');
-    } catch (_) {}
-    if (viewName === 'title' && !isSeen) {
-      headsUpEl.classList.remove('hidden');
-    } else {
-      headsUpEl.classList.add('hidden');
-    }
-  }
-
-  // Visual cues for name editing capability (only on home screen)
-  const profileEditIcon = document.getElementById('setup-profile-edit-icon');
-  const profileNameBtn = document.getElementById('setup-profile-name-btn');
-  if (profileEditIcon) {
-    if (viewName === 'title') {
-      profileEditIcon.className = 'fa-solid fa-pen text-[9px] text-amber-500 ml-0.5';
-    } else {
-      profileEditIcon.className = 'fa-solid fa-lock text-[9px] text-slate-400 ml-0.5';
-    }
-  }
-  if (profileNameBtn) {
-    if (viewName === 'title') {
-      profileNameBtn.title = 'Click to edit your Tycoon name';
-      profileNameBtn.classList.add('cursor-pointer');
-    } else {
-      profileNameBtn.title = 'Names are locked in lobby - return to Home Screen to change';
-      profileNameBtn.classList.remove('cursor-pointer');
-    }
-  }
-
-  const backBtn = document.getElementById('btn-lobby-back-to-title');
-  if (backBtn) {
-    if (viewName === 'title') {
-      backBtn.classList.add('hidden');
-      backBtn.classList.remove('flex', 'inline-flex');
-    } else {
-      backBtn.classList.remove('hidden');
-      backBtn.classList.add('inline-flex');
-    }
-  }
+  updateLobbyStore({
+    currentView: viewName,
+    showNameHeadsUp: viewName === 'title' && !isSeen
+  });
 
   animateLobbyViewTransition(viewName);
 

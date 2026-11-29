@@ -99,14 +99,7 @@ export function openChanceWheelModal(isDoubles, targetPlayerIdx = null) {
       : `${playerName} is testing their luck on the Wheel!`;
   }
 
-  const hasSvelte = typeof document !== 'undefined' && Boolean(document.getElementById('svelte-modals-mount')?.firstElementChild);
-  const headlessBtn = (!hasSvelte && typeof document !== 'undefined') ? document.getElementById('btn-spin-wheel') : null;
-
   if (isAI) {
-    if (headlessBtn) {
-      headlessBtn.disabled = true;
-      headlessBtn.innerHTML = `${playerName.toUpperCase()} IS DRAWING & BOT-${pIdx} IS SPINNING...`;
-    }
     setStatusPill(`🃏 <strong>${playerName}</strong> is drawing & spinning the Chance Wheel...`, { isThinking: true, playerIdx: pIdx });
     if (!networkState.isMultiplayer || networkState.isHost) {
       chanceCountdownTimer = setTimeout(() => {
@@ -117,10 +110,6 @@ export function openChanceWheelModal(isDoubles, targetPlayerIdx = null) {
     }
   } else if (isLocalUser) {
     let secondsLeft = 10;
-    if (headlessBtn) {
-      headlessBtn.disabled = false;
-      headlessBtn.innerHTML = `DRAW CHANCE CARD (${secondsLeft}s)`;
-    }
     updateModalSlice('chanceWheel', { countdownSeconds: secondsLeft });
     setStatusPill(`🃏 Draw a Chance Card! Spin the wheel to test your luck on Chance!`, { isThinking: false, playerIdx: pIdx });
 
@@ -129,7 +118,6 @@ export function openChanceWheelModal(isDoubles, targetPlayerIdx = null) {
       if (secondsLeft > 0) {
         if (!isWheelSpinning) {
           updateModalSlice('chanceWheel', { countdownSeconds: secondsLeft });
-          if (headlessBtn) headlessBtn.innerHTML = `DRAW CHANCE CARD (${secondsLeft}s)`;
         }
       } else {
         clearChanceTimers();
@@ -139,10 +127,6 @@ export function openChanceWheelModal(isDoubles, targetPlayerIdx = null) {
       }
     }, 1000);
   } else {
-    if (headlessBtn) {
-      headlessBtn.disabled = true;
-      headlessBtn.innerHTML = `WAITING FOR ${playerName.toUpperCase()}...`;
-    }
     setStatusPill(`⏳ Waiting for <strong>${playerName}</strong> to draw a Chance Card...`, { isThinking: true, playerIdx: pIdx });
 
     if (networkState.isHost) {
@@ -246,13 +230,6 @@ export function spinChanceWheel(forcedPrizeIdx = null, forcedSpins = null, pIdx 
     ? pIdx
     : ((gameState.currentPlayerIdx !== undefined && gameState.currentPlayerIdx !== null) ? gameState.currentPlayerIdx : 0);
   const isDoub = isDoubles !== null ? isDoubles : Boolean(gameState.pendingDoubles);
-  if (typeof document !== 'undefined' && !document.getElementById('svelte-modals-mount')?.firstElementChild) {
-    const headlessBtn = document.getElementById('btn-spin-wheel');
-    if (headlessBtn) {
-      headlessBtn.disabled = true;
-      headlessBtn.innerHTML = 'REVEALING CARD (SPINNING)...';
-    }
-  }
 
   const prizes = getActiveChancePrizes();
   const prizeIdx = forcedPrizeIdx !== null ? forcedPrizeIdx : Math.floor(Math.random() * prizes.length);
@@ -378,6 +355,10 @@ export async function revealChanceWinnerCard(prizeIdx, prize, activePIdx, isDoub
     icon = prize.icon || '🌀';
     title = `GO TO ${destName.toUpperCase()}!`;
     tag = 'MYSTERY WARP';
+  } else if (prize.type === 'upgrade') {
+    icon = prize.icon || '🏗️';
+    title = (prize.title || prize.label || 'FREE UPGRADE').toUpperCase();
+    tag = prize.sub || 'FREE UPGRADE';
   }
 
   // Highlight the result in modalStore

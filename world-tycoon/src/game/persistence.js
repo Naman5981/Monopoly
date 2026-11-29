@@ -3,12 +3,13 @@
  * Match state persistence in localStorage and resume management.
  */
 
-import { gameState, matchSettings, displayedCash, matchSeconds, setMatchSeconds, isHumanTurnActionable, localPlayerIdx } from './state.js';
-import { BOARD_TILES, applyBoardEdition } from './data.js';
+import { gameState, matchSettings, setupPlayers, setLobbyPlayerCount, displayedCash, matchSeconds, setMatchSeconds, isHumanTurnActionable, localPlayerIdx } from './state.js';
+import { BOARD_TILES, PLAYER_THEMES, applyBoardEdition } from './data.js';
 import { fmtMoney } from './utils.js';
 import { refreshTileTextureAndBuildings, spawnAllPlayerTokens3D, updatePlayerTokenPositions3D, showSpeechBubble, applyBoardStyle } from '../three/scene.js';
 import { renderCornerHUDs, updateRollButtonsUI, revealGameHud, logEvent } from '../ui/hud.js';
 import { updateModalSlice } from '../svelte/stores/modalStore.js';
+import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
 import { playSFX, startAdaptiveMusic } from './audio.js';
 import { resumeActiveTurn } from './engine.js';
 import { closeAllGameModals } from '../ui/modals/common.js';
@@ -36,6 +37,11 @@ export function saveCurrentMatchToStorage() {
         lightingTheme: matchSettings.lightingTheme,
         boardStyle: matchSettings.boardStyle,
         boardEdition: matchSettings.boardEdition,
+        monopolySetsToWin: matchSettings.monopolySetsToWin,
+        lineMonopolyEnabled: Boolean(matchSettings.lineMonopolyEnabled),
+        matchDurationMinutes: matchSettings.matchDurationMinutes,
+        teamMode: Boolean(matchSettings.teamMode),
+        teamCount: matchSettings.teamCount || 2,
         customPlayers: matchSettings.customPlayers,
         playerCount: gameState.players.length
       },
@@ -106,6 +112,19 @@ export function resumeSavedMatch() {
       matchSettings.startingCash = data.matchSettings.startingCash;
       matchSettings.turnDuration = data.matchSettings.turnDuration;
       matchSettings.lightingTheme = data.matchSettings.lightingTheme;
+      if (typeof data.matchSettings.monopolySetsToWin === 'number') {
+        matchSettings.monopolySetsToWin = data.matchSettings.monopolySetsToWin;
+      }
+      if (typeof data.matchSettings.lineMonopolyEnabled === 'boolean') {
+        matchSettings.lineMonopolyEnabled = data.matchSettings.lineMonopolyEnabled;
+      }
+      if (typeof data.matchSettings.matchDurationMinutes === 'number') {
+        matchSettings.matchDurationMinutes = data.matchSettings.matchDurationMinutes;
+      }
+      matchSettings.teamMode = Boolean(data.matchSettings.teamMode);
+      if (typeof data.matchSettings.teamCount === 'number') {
+        matchSettings.teamCount = data.matchSettings.teamCount;
+      }
       if (data.matchSettings.boardStyle) {
         matchSettings.boardStyle = data.matchSettings.boardStyle;
         applyBoardStyle(matchSettings.boardStyle);
@@ -115,7 +134,13 @@ export function resumeSavedMatch() {
         applyBoardEdition(matchSettings.boardEdition);
       }
       if (Array.isArray(data.matchSettings.customPlayers)) {
-        matchSettings.customPlayers = data.matchSettings.customPlayers;
+        // Mutate in-place so setupPlayers (aliased to matchSettings.customPlayers) stays in sync
+        const restoredCustom = data.matchSettings.customPlayers.map(cp => ({ ...cp }));
+        matchSettings.customPlayers.splice(0, matchSettings.customPlayers.length, ...restoredCustom);
+      }
+      const restoredCount = Number(data.matchSettings.playerCount || data.gameState.players?.length || 0);
+      if (restoredCount >= 2 && restoredCount <= 6) {
+        setLobbyPlayerCount(restoredCount);
       }
     }
 
@@ -131,6 +156,46 @@ export function resumeSavedMatch() {
     gameState.achievedMonopolies = data.gameState.achievedMonopolies || {};
     gameState.players = data.gameState.players.map(p => ({ ...p }));
     gameState.properties = JSON.parse(JSON.stringify(data.gameState.properties));
+
+    // Synchronize teamMode, teamId, colorHex, charColor, and PLAYER_THEMES before 3D board & HUD render
+    const isTeam = Boolean(matchSettings.teamMode);
+    gameState.players.forEach((p, idx) => {
+      const cp = matchSettings.customPlayers[idx] || setupPlayers[idx] || {};
+      const teamId = typeof p.teamId === 'number'
+        ? p.teamId
+        : (typeof cp.teamId === 'number' ? cp.teamId : (idx % 2));
+      p.teamId = teamId;
+
+      const colorHex = isTeam
+        ? (teamId === 0 ? '#ef4444' : '#3b82f6')
+        : (p.colorHex || cp.colorHex || PLAYER_THEMES[idx]?.colorHex || '#3b82f6');
+      const charColor = isTeam
+        ? (teamId === 0 ? 0xef4444 : 0x3b82f6)
+        : (typeof p.charColor === 'number'
+          ? p.charColor
+          : (typeof cp.charColor === 'number' ? cp.charColor : (PLAYER_THEMES[idx]?.charColor ?? 0x3b82f6)));
+
+      p.colorHex = colorHex;
+      p.charColor = charColor;
+
+      if (matchSettings.customPlayers[idx]) {
+        matchSettings.customPlayers[idx].teamId = teamId;
+        matchSettings.customPlayers[idx].colorHex = colorHex;
+        matchSettings.customPlayers[idx].charColor = charColor;
+        if (p.name) matchSettings.customPlayers[idx].name = p.name;
+        matchSettings.customPlayers[idx].isAI = Boolean(p.isAI);
+      }
+      if (PLAYER_THEMES[idx]) {
+        PLAYER_THEMES[idx].teamId = teamId;
+        PLAYER_THEMES[idx].colorHex = colorHex;
+        PLAYER_THEMES[idx].charColor = charColor;
+        PLAYER_THEMES[idx].color = charColor;
+        if (p.name) PLAYER_THEMES[idx].name = p.name;
+        PLAYER_THEMES[idx].isAI = Boolean(p.isAI);
+        if (typeof p.hatColor === 'number') PLAYER_THEMES[idx].hatColor = p.hatColor;
+        if (typeof p.hatStyle === 'number') PLAYER_THEMES[idx].hatStyle = p.hatStyle;
+      }
+    });
 
     // 3. Restore clock & displayed cash
     if (typeof data.matchSeconds === 'number') {
@@ -155,6 +220,7 @@ export function resumeSavedMatch() {
     // 6. Close all setup/resume modals
     closeAllGameModals();
     closeResumeModal();
+    updateLobbyStore({ visible: false });
     const landing = document.getElementById('landing-setup-screen');
     if (landing) {
       landing.classList.add('hidden');

@@ -6,6 +6,7 @@
 import { writable } from 'svelte/store';
 
 export const initialLobbyState = {
+  visible: true,
   playerCount: 4,
   selectedPlayerIdx: 0,
   currentView: 'title', // 'title' | 'local' | 'multiplayer-portal' | 'multiplayer-room'

@@ -11,9 +11,12 @@ import { setupBrowserMocks } from '../setup.js';
 setupBrowserMocks();
 
 import { hudStore, resetHudState } from '../../src/svelte/stores/hudStore.js';
+import { lobbyStore, resetLobbyStore } from '../../src/svelte/stores/lobbyStore.js';
 import { networkState } from '../../src/network/p2pState.js';
 import { updateMultiplayerUI, leaveMultiplayerRoom } from '../../src/network/p2pUI.js';
-import { CHANCE_WHEEL_PRIZES } from '../../src/game/data.js';
+import { handleGuestReceivedMessage } from '../../src/network/p2pGuest.js';
+import { setupPlayers, savePlayerName, PLAYER_NAME_STORAGE_KEY } from '../../src/game/state.js';
+import { CHANCE_WHEEL_PRIZES, PLAYER_THEMES } from '../../src/game/data.js';
 
 describe('Chance Wheel Visuals & Multiplayer HUD Synchronization (/better-interface /bug-hunter)', () => {
   beforeEach(() => {
@@ -99,5 +102,65 @@ describe('Chance Wheel Visuals & Multiplayer HUD Synchronization (/better-interf
 
     assert.equal(state.isMultiplayer, false);
     assert.equal(state.roomCode, '');
+  });
+
+  it('restores guest local player name instead of host name when leaving a multiplayer room', () => {
+    resetLobbyStore();
+    savePlayerName('ALEX');
+    setupPlayers[0].name = 'ALEX';
+    setupPlayers[0].isAI = false;
+    setupPlayers[0].isOnlinePeer = false;
+    PLAYER_THEMES[0].name = 'ALEX';
+
+    networkState.isMultiplayer = true;
+    networkState.isHost = false;
+    networkState.roomCode = 'ABCD';
+    networkState.preJoinLobbySnapshot = null;
+
+    handleGuestReceivedMessage({
+      type: 'JOIN_ACCEPTED',
+      assignedSlot: 1,
+      lobbyPlayerCount: 2,
+      setupPlayers: [
+        { name: 'NAMAN', isAI: false, isOnlinePeer: true, peerId: 'host-1', colorHex: '#ef4444', charColor: 0xef4444, hatStyle: 1 },
+        { name: 'ALEX', isAI: false, isOnlinePeer: true, peerId: 'guest-1', colorHex: '#3b82f6', charColor: 0x3b82f6, hatStyle: 0 }
+      ]
+    });
+
+    // While in the room, slot 0 is the host (NAMAN) and slot 1 is the local guest (ALEX)
+    assert.equal(setupPlayers[0].name, 'NAMAN');
+    assert.equal(networkState.localPlayerIdx, 1);
+
+    // Leaving the room (Back button / Leave Room) must restore slot 0 to ALEX
+    leaveMultiplayerRoom();
+
+    let lobby;
+    const unsub = lobbyStore.subscribe(val => { lobby = val; });
+    unsub();
+
+    assert.equal(setupPlayers[0].name, 'ALEX');
+    assert.equal(setupPlayers[0].isAI, false);
+    assert.equal(setupPlayers[0].isOnlinePeer, false);
+    assert.equal(PLAYER_THEMES[0].name, 'ALEX');
+    assert.equal(lobby.activeDisplayName, 'ALEX');
+    assert.equal(lobby.selectedPlayerIdx, 0);
+  });
+
+  it('falls back to getSavedPlayerName when guest leaves without a preJoinLobbySnapshot', () => {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(PLAYER_NAME_STORAGE_KEY, 'PRIYA');
+    }
+    networkState.isMultiplayer = true;
+    networkState.isHost = false;
+    networkState.localPlayerIdx = 1;
+    networkState.preJoinLobbySnapshot = null;
+    setupPlayers[0].name = 'NAMAN';
+    setupPlayers[0].isOnlinePeer = true;
+
+    leaveMultiplayerRoom();
+
+    assert.equal(setupPlayers[0].name, 'PRIYA');
+    assert.equal(setupPlayers[0].isAI, false);
+    assert.equal(setupPlayers[0].isOnlinePeer, false);
   });
 });

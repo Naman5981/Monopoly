@@ -230,6 +230,7 @@ export function getTileScreenPosition(tileId) {
 }
 export { triggerTileButtonPress } from './board/tilePress.js';
 export { spawnFlyingThreatCard, cancelFlyingThreatCard } from './board/flyingThreatCard.js';
+export { playCityFreeUpgradeAnimation } from './board/cityUpgradeAnim.js';
 export {
   refreshTileTextureAndBuildings,
   refreshTileAndGroup,

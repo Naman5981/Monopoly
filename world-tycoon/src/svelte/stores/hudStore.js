@@ -7,6 +7,7 @@
 import { writable } from 'svelte/store';
 
 const initialHudState = {
+  hudVisible: false,
   clock: '00:00',
   gameSpeed: 1,
   monopolySets: '0/3 Sets',

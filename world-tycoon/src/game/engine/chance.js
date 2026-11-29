@@ -17,7 +17,8 @@ import {
   setTileHighlightRing,
   flyPlayerDirectFlightAnimation,
   spawnShatterDebris,
-  triggerBoardShockwave
+  triggerBoardShockwave,
+  playCityFreeUpgradeAnimation
 } from '../../three/scene.js';
 import { renderCornerHUDs, spawnFloatingCashOnHUD, logEvent, setStatusPill, updateRollButtonsUI } from '../../ui/hud.js';
 import { networkState, broadcastAction, broadcastFullGameState, isResponsibleForLandingMutation } from '../../network/p2p.js';
@@ -211,6 +212,7 @@ export async function applyChancePrize(playerIdx, prize, isDoubles, isRemote = f
       }
     }
   } else if (prize.type === 'upgrade') {
+    const isRajasthan = matchSettings?.boardEdition === 'rajasthan';
     const owned = BOARD_TILES.filter(t => t.type === 'city' && gameState.properties[t.id]?.owner === playerIdx);
     const upgradeable = owned.filter(t => (gameState.properties[t.id]?.level || 0) < 4);
 
@@ -225,16 +227,23 @@ export async function applyChancePrize(playerIdx, prize, isDoubles, isRemote = f
       st.level = (st.level || 0) + 1;
       refreshTileTextureAndBuildings(targetTile.id);
       playSFX('build');
-      showSpeechBubble(`🏛️ Free Haveli on ${targetTile.name}!`, 2500);
-      logEvent(`🏛️ <strong>${p.name}</strong> received a free Haveli upgrade on <strong>${targetTile.name}</strong> (now Level ${st.level})!`);
+      if (isRajasthan) {
+        showSpeechBubble(`🏛️ Free Haveli on ${targetTile.name}!`, 2500);
+        logEvent(`🏛️ <strong>${p.name}</strong> received a free Haveli upgrade on <strong>${targetTile.name}</strong> (now Level ${st.level})!`);
+      } else {
+        showSpeechBubble(`🏗️ Free Upgrade on ${targetTile.name}!`, 2500);
+        logEvent(`🏗️ <strong>${p.name}</strong> received a free 1-level upgrade on <strong>${targetTile.name}</strong> (now Level ${st.level})!`);
+      }
+      await playCityFreeUpgradeAnimation(targetTile.id, p.colorHex || '#f59e0b');
     } else {
       const grant = prize.amount || 250000;
       p.cash += grant;
       if (displayedCash) displayedCash[playerIdx] = p.cash;
       playSFX('jackpot');
-      showSpeechBubble(`💰 +${fmtMoney(grant)} Architect Grant!`, 2500);
+      const grantTitle = isRajasthan ? 'Royal Architect Grant' : 'Urban Renewal Grant';
+      showSpeechBubble(`💰 +${fmtMoney(grant)} ${isRajasthan ? 'Architect Grant' : 'Renewal Grant'}!`, 2500);
       spawnFloatingCashOnHUD(playerIdx, `+${fmtMoney(grant)}`, true);
-      logEvent(`💰 <strong>${p.name}</strong> received <strong>${fmtMoney(grant)}</strong> Royal Architect Grant.`);
+      logEvent(`💰 <strong>${p.name}</strong> received <strong>${fmtMoney(grant)}</strong> ${grantTitle}.`);
     }
     renderCornerHUDs();
     if (networkState.isMultiplayer && networkState.isHost) {

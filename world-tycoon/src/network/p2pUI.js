@@ -3,7 +3,8 @@
  * Multiplayer UI state indicators, badges, invite link copying, and disconnect handlers.
  */
 
-import { gameState, setupPlayers, setLocalPlayerIdx, matchSettings } from '../game/state.js';
+import { gameState, setupPlayers, setLocalPlayerIdx, matchSettings, getSavedPlayerName, setLobbyPlayerCount } from '../game/state.js';
+import { PLAYER_THEMES } from '../game/data.js';
 import { logEvent } from '../ui/hud.js';
 import { playSFX } from '../game/audio.js';
 import { networkState, networkCallbacks, stopHostHeartbeat } from './p2pState.js';
@@ -12,6 +13,10 @@ import { updateModalSlice } from '../svelte/stores/modalStore.js';
 import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
 
 export function leaveMultiplayerRoom() {
+  const wasHost = Boolean(networkState.isHost);
+  const snapshot = networkState.preJoinLobbySnapshot;
+  networkState.preJoinLobbySnapshot = null;
+
   stopHostHeartbeat();
   if (networkState.hostConn) {
     try { networkState.hostConn.close(); } catch (_) {}
@@ -35,12 +40,46 @@ export function leaveMultiplayerRoom() {
   networkState.status = 'offline';
   networkState.statusText = '';
 
+  if (!wasHost) {
+    if (snapshot && Array.isArray(snapshot.setupPlayers) && snapshot.setupPlayers.length > 0) {
+      setupPlayers.splice(0, setupPlayers.length, ...snapshot.setupPlayers.map(p => ({ ...p })));
+      if (typeof snapshot.lobbyPlayerCount === 'number') {
+        setLobbyPlayerCount(snapshot.lobbyPlayerCount);
+      }
+      if (snapshot.playerTheme0 && PLAYER_THEMES[0]) {
+        Object.assign(PLAYER_THEMES[0], snapshot.playerTheme0);
+      }
+    }
+    if (setupPlayers[0]) {
+      const restoredName = (snapshot && setupPlayers[0].name && setupPlayers[0].name !== 'YOU')
+        ? setupPlayers[0].name
+        : getSavedPlayerName();
+      setupPlayers[0].name = restoredName;
+      setupPlayers[0].isAI = false;
+      setupPlayers[0].isOnlinePeer = false;
+      setupPlayers[0].peerId = null;
+      if (PLAYER_THEMES[0]) {
+        PLAYER_THEMES[0].name = restoredName;
+      }
+    }
+  }
+
   setupPlayers.forEach((p, idx) => {
     if (idx > 0) {
       p.isOnlinePeer = false;
       p.peerId = null;
       p.isAI = true;
     }
+  });
+
+  if (typeof window !== 'undefined' && typeof window.selectSetupPlayer === 'function') {
+    window.selectSetupPlayer(0);
+  }
+
+  const localDisplayName = setupPlayers[0]?.name || getSavedPlayerName();
+  updateLobbyStore({
+    selectedPlayerIdx: 0,
+    activeDisplayName: localDisplayName
   });
 
   updateHudState({
@@ -72,21 +111,12 @@ export function returnToLobbyFromDisconnect() {
   if (window.openLandingSetupScreen) {
     window.openLandingSetupScreen();
   } else {
-    // Fallback: Close modals and open landing
-    ['modal-tile-inspector', 'modal-buy-city', 'modal-trade', 'modal-monopoly-celebration', 'modal-rules'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.classList.add('hidden');
-        el.classList.remove('flex');
-      }
-    });
-    const landing = document.getElementById('landing-setup-screen');
-    if (landing) {
-      landing.classList.remove('hidden');
-      landing.style.display = 'flex';
-      landing.style.opacity = '1';
-      landing.style.transform = 'scale(1) translateY(0)';
-    }
+    updateModalSlice('inspector', { visible: false });
+    updateModalSlice('buyCity', { visible: false });
+    updateModalSlice('trade', { visible: false });
+    updateModalSlice('monopolyCelebration', { visible: false });
+    updateModalSlice('rules', { visible: false });
+    updateLobbyStore({ visible: true });
   }
 }
 
@@ -142,29 +172,4 @@ export function updateMultiplayerUI() {
       : (networkState.statusText || 'Ready'),
     networkStatusKind: networkState.status === 'error' ? 'error' : 'neutral'
   });
-
-  // Toggle setup panel controls (Host Room & Enter Room Code hidden when room is active)
-  const unconnectedControls = document.getElementById('p2p-unconnected-controls');
-  const connectedControls = document.getElementById('p2p-connected-controls');
-  const copyBtn = document.getElementById('btn-p2p-copy-link');
-  const copyCodeBtn = document.getElementById('btn-p2p-copy-code');
-  const leaveBtn = document.getElementById('btn-p2p-leave');
-
-  if (unconnectedControls && connectedControls) {
-    if (isRoomActive) {
-      unconnectedControls.classList.add('hidden');
-      connectedControls.classList.remove('hidden');
-      connectedControls.classList.add('grid');
-      if (copyBtn) copyBtn.classList.remove('hidden');
-      if (copyCodeBtn) copyCodeBtn.classList.remove('hidden');
-      if (leaveBtn) leaveBtn.classList.remove('hidden');
-    } else {
-      unconnectedControls.classList.remove('hidden');
-      connectedControls.classList.add('hidden');
-      connectedControls.classList.remove('grid');
-      if (copyBtn) copyBtn.classList.add('hidden');
-      if (copyCodeBtn) copyCodeBtn.classList.add('hidden');
-      if (leaveBtn) leaveBtn.classList.add('hidden');
-    }
-  }
 }

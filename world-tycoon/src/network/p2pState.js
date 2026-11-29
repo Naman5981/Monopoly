@@ -15,7 +15,8 @@ export const networkState = {
   connectedPeersCount: 0,
   status: 'offline',      // 'offline' | 'connecting' | 'hosting' | 'connected' | 'error'
   statusText: '',
-  isReconnecting: false
+  isReconnecting: false,
+  preJoinLobbySnapshot: null
 };
 
 export let networkCallbacks = {

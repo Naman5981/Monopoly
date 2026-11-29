@@ -376,31 +376,45 @@ export function handleHostReceivedMessage(conn, msg) {
         if (msg.hatColor) setupPlayers[slotIdx].hatColor = msg.hatColor;
         if (msg.pedestal) setupPlayers[slotIdx].pedestal = msg.pedestal;
 
+        const isTeam = Boolean(matchSettings.teamMode);
+        const slotTeamId = typeof setupPlayers[slotIdx].teamId === 'number'
+          ? setupPlayers[slotIdx].teamId
+          : (typeof matchSettings.customPlayers[slotIdx]?.teamId === 'number'
+            ? matchSettings.customPlayers[slotIdx].teamId
+            : (slotIdx % 2));
+
         let guestColorHex = msg.colorHex || (typeof msg.charColor === 'string' ? msg.charColor : null);
         let guestCharColor = typeof msg.charColor === 'number' ? msg.charColor : null;
-        if (guestColorHex && !guestCharColor) {
-          guestCharColor = parseInt(guestColorHex.replace('#', ''), 16);
-        }
-        if (!guestColorHex && guestCharColor) {
-          guestColorHex = `#${guestCharColor.toString(16).padStart(6, '0')}`;
-        }
-        if (!guestColorHex) {
-          guestColorHex = '#3b82f6';
-          guestCharColor = 0x3b82f6;
-        }
+        if (isTeam) {
+          guestColorHex = slotTeamId === 0 ? '#ef4444' : '#3b82f6';
+          guestCharColor = slotTeamId === 0 ? 0xef4444 : 0x3b82f6;
+        } else {
+          if (guestColorHex && !guestCharColor) {
+            guestCharColor = parseInt(guestColorHex.replace('#', ''), 16);
+          }
+          if (!guestColorHex && guestCharColor) {
+            guestCharColor = guestCharColor;
+            guestColorHex = `#${guestCharColor.toString(16).padStart(6, '0')}`;
+          }
+          if (!guestColorHex) {
+            guestColorHex = '#3b82f6';
+            guestCharColor = 0x3b82f6;
+          }
 
-        // Avoid color conflicts with already taken slots (e.g. host slot 0)
-        const usedColors = setupPlayers
-          .slice(0, slotIdx)
-          .map(p => (p.colorHex || '').toLowerCase());
-        if (usedColors.includes(guestColorHex.toLowerCase())) {
-          const free = CANDY_PALETTE.find(c => !usedColors.includes(c.hex.toLowerCase()));
-          if (free) {
-            guestColorHex = free.hex;
-            guestCharColor = free.charColor;
+          // Avoid color conflicts with already taken slots (e.g. host slot 0)
+          const usedColors = setupPlayers
+            .slice(0, slotIdx)
+            .map(p => (p.colorHex || '').toLowerCase());
+          if (usedColors.includes(guestColorHex.toLowerCase())) {
+            const free = CANDY_PALETTE.find(c => !usedColors.includes(c.hex.toLowerCase()));
+            if (free) {
+              guestColorHex = free.hex;
+              guestCharColor = free.charColor;
+            }
           }
         }
 
+        setupPlayers[slotIdx].teamId = slotTeamId;
         setupPlayers[slotIdx].colorHex = guestColorHex;
         setupPlayers[slotIdx].charColor = guestCharColor;
 
@@ -411,6 +425,7 @@ export function handleHostReceivedMessage(conn, msg) {
           matchSettings.customPlayers[slotIdx].name = setupPlayers[slotIdx].name;
           matchSettings.customPlayers[slotIdx].hatStyle = guestHatStyle;
           if (msg.hatColor) matchSettings.customPlayers[slotIdx].hatColor = msg.hatColor;
+          matchSettings.customPlayers[slotIdx].teamId = slotTeamId;
           matchSettings.customPlayers[slotIdx].colorHex = guestColorHex;
           matchSettings.customPlayers[slotIdx].charColor = guestCharColor;
           if (msg.pedestal) matchSettings.customPlayers[slotIdx].pedestal = msg.pedestal;
@@ -419,6 +434,7 @@ export function handleHostReceivedMessage(conn, msg) {
           PLAYER_THEMES[slotIdx].name = setupPlayers[slotIdx].name;
           PLAYER_THEMES[slotIdx].isAI = false;
           if (msg.hatColor) PLAYER_THEMES[slotIdx].hatColor = msg.hatColor;
+          PLAYER_THEMES[slotIdx].teamId = slotTeamId;
           PLAYER_THEMES[slotIdx].colorHex = guestColorHex;
           PLAYER_THEMES[slotIdx].charColor = guestCharColor;
           PLAYER_THEMES[slotIdx].color = guestCharColor;
@@ -433,6 +449,11 @@ export function handleHostReceivedMessage(conn, msg) {
           gameState.players[slotIdx].peerId = conn.peer;
           gameState.players[slotIdx].isOnlinePeer = true;
           gameState.players[slotIdx].name = setupPlayers[slotIdx].name;
+          gameState.players[slotIdx].teamId = slotTeamId;
+          if (isTeam) {
+            gameState.players[slotIdx].colorHex = guestColorHex;
+            gameState.players[slotIdx].charColor = guestCharColor;
+          }
         }
 
         conn.send({
@@ -604,6 +625,7 @@ export function broadcastFullGameState() {
       turnTimeLeft: gameState.turnTimeLeft || 15,
       matchSeconds: typeof matchSeconds === 'number' ? matchSeconds : (gameState.matchSeconds || 0),
       festivalPot: gameState.festivalPot,
+      teamMode: Boolean(matchSettings.teamMode),
       auction: (gameState.auction && gameState.auction.active && gameState.auction.tile) ? {
         active: true,
         tileId: gameState.auction.tile.id,
@@ -634,7 +656,9 @@ export function broadcastFullGameState() {
         inIsland: Boolean(p.inIsland),
         islandTurns: p.islandTurns || 0,
         isAI: Boolean(p.isAI),
-        teamId: typeof p.teamId === 'number' ? p.teamId : (idx % 2)
+        teamId: typeof p.teamId === 'number' ? p.teamId : (idx % 2),
+        colorHex: p.colorHex,
+        charColor: p.charColor
       })),
       properties: Object.keys(gameState.properties).reduce((acc, k) => {
         const prop = gameState.properties[k];

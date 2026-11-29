@@ -320,6 +320,9 @@ function syncModalDom(modalKey, slice) {
     case 'festivalBoost': {
       toggleElementVisibility('modal-festival-boost', slice.visible);
       toggleElementVisibility('modal-festival-no-properties', slice.noPropertiesVisible);
+      if (slice.bannerVisible !== undefined) {
+        toggleElementVisibility('festival-select-banner', slice.bannerVisible);
+      }
       break;
     }
     case 'buyCity': {

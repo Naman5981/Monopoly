@@ -274,6 +274,7 @@ export function initFastHUDButtonInteractions() {
  * Unhides and reveals all in-game HUD layers (TopBar, PlayerCards, StatusPill, MatchCapsule).
  */
 export function revealGameHud() {
+  updateHudState({ hudVisible: true });
   if (typeof document === 'undefined') return;
   const elements = [
     'main-game-hud-bar',
@@ -296,6 +297,12 @@ export function revealGameHud() {
  * Hides all in-game HUD layers and badges when returning to setup/lobby.
  */
 export function hideGameHud() {
+  updateHudState({
+    hudVisible: false,
+    toast: { visible: false, text: '' },
+    isEventLogOpen: false,
+    isEmotePopoverOpen: false
+  });
   if (typeof document === 'undefined') return;
   const elements = [
     'main-game-hud-bar',

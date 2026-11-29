@@ -34,9 +34,12 @@ export function handleTileClick(tileId) {
     return;
   }
 
-  // Festival boost selection phase
-  if (gameState.phase === 'FESTIVAL_SELECT') {
+  // Festival boost selection phase or visible festival banner failsafe
+  const festivalBanner = typeof document !== 'undefined' ? document.getElementById('festival-select-banner') : null;
+  const isFestivalBannerActive = Boolean(festivalBanner && !festivalBanner.classList.contains('hidden'));
+  if (gameState.phase === 'FESTIVAL_SELECT' || isFestivalBannerActive) {
     if (isHumanTurn) {
+      gameState.phase = 'FESTIVAL_SELECT';
       const activeIdx = networkState.isMultiplayer ? networkState.localPlayerIdx : gameState.currentPlayerIdx;
       const prop = gameState.properties[tileId];
       if (prop && prop.owner === activeIdx) {

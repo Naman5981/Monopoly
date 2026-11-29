@@ -9,7 +9,7 @@
  * - game/engine/turnCycle.js: Dice tumbling, hop steps, turns progression, and Island bail
  */
 
-import { BOARD_TILES } from './data.js';
+import { BOARD_TILES, PLAYER_THEMES } from './data.js';
 import {
   gameState,
   matchSettings,
@@ -445,10 +445,10 @@ export function initEngine() {
     },
     onFestivalBoost: (playerIdx, tileId, isDoubles) => {
       if (networkState.isMultiplayer && networkState.isHost) {
-        broadcastFullGameState();
         if (concludeActionPhase) {
           concludeActionPhase(Boolean(isDoubles));
         }
+        broadcastFullGameState();
       }
     },
     onEndTurn: (nextPlayerIdx, turnNumber) => {
@@ -491,6 +491,9 @@ export function initEngine() {
         if (stateSeq < lastProcessedStateSeq) return;
         lastProcessedStateSeq = stateSeq;
       }
+      if (typeof incomingState.teamMode === 'boolean') {
+        matchSettings.teamMode = incomingState.teamMode;
+      }
       if (Array.isArray(incomingState.netWorthHistory)) {
         gameState.netWorthHistory = incomingState.netWorthHistory.map(pt => ({
           turn: pt.turn,
@@ -499,6 +502,7 @@ export function initEngine() {
         }));
       }
       if (incomingState.players && Array.isArray(incomingState.players)) {
+        const isTeam = Boolean(matchSettings.teamMode);
         incomingState.players.forEach((srcP, idx) => {
           const p = gameState.players[idx];
           if (p && srcP) {
@@ -521,11 +525,29 @@ export function initEngine() {
             if (typeof srcP.teamId === 'number') {
               p.teamId = srcP.teamId;
             }
+            const resolvedColorHex = isTeam
+              ? ((p.teamId ?? (idx % 2)) === 0 ? '#ef4444' : '#3b82f6')
+              : (srcP.colorHex || p.colorHex);
+            const resolvedCharColor = isTeam
+              ? ((p.teamId ?? (idx % 2)) === 0 ? 0xef4444 : 0x3b82f6)
+              : (typeof srcP.charColor === 'number' ? srcP.charColor : p.charColor);
+            if (resolvedColorHex) p.colorHex = resolvedColorHex;
+            if (typeof resolvedCharColor === 'number') p.charColor = resolvedCharColor;
+            if (PLAYER_THEMES[idx]) {
+              if (p.name) PLAYER_THEMES[idx].name = p.name;
+              if (typeof p.teamId === 'number') PLAYER_THEMES[idx].teamId = p.teamId;
+              if (resolvedColorHex) PLAYER_THEMES[idx].colorHex = resolvedColorHex;
+              if (typeof resolvedCharColor === 'number') {
+                PLAYER_THEMES[idx].charColor = resolvedCharColor;
+                PLAYER_THEMES[idx].color = resolvedCharColor;
+              }
+            }
           }
         });
         if (gameState.phase !== 'MOVING') {
           updatePlayerTokenPositions3D();
         }
+        renderCornerHUDs();
       }
       if (incomingState.properties) {
         const syncedTileIds = [];
@@ -602,14 +624,17 @@ export function initEngine() {
             gameState.pendingUpgradeTile
           ));
           const isLocalPlayerInWorldTour = (gameState.phase === 'WORLD_TOUR' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
+          const isLocalPlayerInFestivalSelect = (gameState.phase === 'FESTIVAL_SELECT' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
           if (isAuctionActive) {
             gameState.phase = 'AUCTION';
           } else if (incomingState.phase === 'WORLD_TOUR' || isLocalPlayerInWorldTour) {
             gameState.phase = 'WORLD_TOUR';
+          } else if (incomingState.phase === 'FESTIVAL_SELECT' || isLocalPlayerInFestivalSelect) {
+            gameState.phase = 'FESTIVAL_SELECT';
           } else if (!isLocalPlayerMoving && (!isLocalPlayerInModal || incomingState.phase === 'MODAL')) {
             gameState.phase = incomingState.phase;
           }
-          if (!isAuctionActive && incomingState.phase && incomingState.phase !== 'MODAL' && !isLocalPlayerInModal && !isLocalPlayerInWorldTour && !isLocalPlayerMoving) {
+          if (!isAuctionActive && incomingState.phase && incomingState.phase !== 'MODAL' && !isLocalPlayerInModal && !isLocalPlayerInWorldTour && !isLocalPlayerInFestivalSelect && !isLocalPlayerMoving) {
             closeTurnActionModals();
           }
         }

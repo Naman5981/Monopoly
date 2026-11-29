@@ -91,13 +91,6 @@ export function openFestivalBoostModal(ownedProperties, isDoubles, playerIdx = n
   if (engineCallbacks.updateUI) engineCallbacks.updateUI();
   renderFestivalBoostModal(cachedFestivalProperties, pIdx);
   updateModalSlice('festivalBoost', { visible: false, bannerVisible: true });
-  if (typeof document !== 'undefined' && !document.getElementById('svelte-modals-mount')?.firstElementChild) {
-    const banner = document.getElementById('festival-select-banner');
-    if (banner) {
-      banner.classList.remove('hidden');
-      banner.classList.add('flex');
-    }
-  }
   playSFX('hop');
   setStatusPill(`🎪 Click any flashing owned city on the board to double rent (2×)!`, { isThinking: false, playerIdx: pIdx });
 }
@@ -179,13 +172,6 @@ export function chooseFestivalBoostCity(tileId) {
   // 2. Shut off 3D breathing rings and dismiss top banner
   setFestivalSelectionHighlights(false);
   updateModalSlice('festivalBoost', { bannerVisible: false });
-  if (typeof document !== 'undefined' && !document.getElementById('svelte-modals-mount')?.firstElementChild) {
-    const banner = document.getElementById('festival-select-banner');
-    if (banner) {
-      banner.classList.add('hidden');
-      banner.classList.remove('flex');
-    }
-  }
 
   const newRent = calculateTileRent(tileId);
   const worldPos = getTileWorldPosition(tileId);

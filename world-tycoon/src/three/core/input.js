@@ -128,6 +128,9 @@ export function handleCanvasHover(event) {
       const flightBanner = document.getElementById('world-tour-banner');
       const isFlightBannerActive = Boolean(flightBanner && !flightBanner.classList.contains('hidden'));
       const isWorldTourActive = (gameState.phase === 'WORLD_TOUR') || isFlightBannerActive;
+      const festivalBanner = document.getElementById('festival-select-banner');
+      const isFestivalBannerActive = Boolean(festivalBanner && !festivalBanner.classList.contains('hidden'));
+      const isFestivalSelectActive = (gameState.phase === 'FESTIVAL_SELECT') || isFestivalBannerActive;
 
       // Tactile button hover response: elevate hovered tile (0.24 in World Tour, 0.08 in standard play)
       BOARD_TILES.forEach(t => {
@@ -135,7 +138,7 @@ export function handleCanvasHover(event) {
           const isTarget = (t.id === tileId);
           if (isTarget) {
             const isElevated = isWorldTourActive ||
-              (gameState.phase === 'FESTIVAL_SELECT' && gameState.properties[t.id]?.owner === (typeof networkState !== 'undefined' && networkState.isMultiplayer ? networkState.localPlayerIdx : gameState.currentPlayerIdx));
+              (isFestivalSelectActive && gameState.properties[t.id]?.owner === (typeof networkState !== 'undefined' && networkState.isMultiplayer ? networkState.localPlayerIdx : gameState.currentPlayerIdx));
             context.activeTileDepressions[t.id].targetOffset = isElevated ? 0.24 : 0.08;
           } else if (context.activeTileDepressions[t.id].targetOffset > 0) {
             context.activeTileDepressions[t.id].targetOffset = 0;
@@ -159,7 +162,7 @@ export function handleCanvasHover(event) {
         return;
       }
 
-      if (gameState.phase === 'FESTIVAL_SELECT') {
+      if (isFestivalSelectActive) {
         const pIdx = networkState?.isMultiplayer ? networkState.localPlayerIdx : gameState.currentPlayerIdx;
         const isOwnedByMe = gameState.properties[tileId]?.owner === pIdx;
         if (isOwnedByMe) {

@@ -123,10 +123,10 @@ export function startGuestReconnectGracePeriod(roomCode, timeoutSeconds = 30) {
 
     if (reconnectCountdownSeconds <= 0) {
       cancelGuestReconnectGracePeriod();
-      const statusEl = document.getElementById('reconnect-status-desc');
-      if (statusEl) {
-        statusEl.innerHTML = '<span class="text-rose-400 font-bold">Reconnection timed out.</span> The host did not return.';
-      }
+      updateModalSlice('reconnectGrace', {
+        timedOut: true,
+        statusDesc: 'Reconnection timed out. The host did not return.'
+      });
       return;
     }
 

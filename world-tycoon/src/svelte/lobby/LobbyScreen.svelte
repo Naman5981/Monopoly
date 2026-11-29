@@ -16,7 +16,7 @@
 
 <div
   id="landing-setup-screen"
-  class="lobby-view-{state.currentView || 'title'} fixed inset-0 h-[100dvh] z-50 flex flex-col justify-between p-2 sm:p-3 md:p-4 lg:p-5 overflow-y-auto lg:overflow-hidden overflow-x-hidden"
+  class="lobby-view-{state.currentView || 'title'} fixed inset-0 h-[100dvh] z-50 {state.visible === false ? 'hidden' : 'flex'} flex-col justify-between p-2 sm:p-3 md:p-4 lg:p-5 overflow-y-auto lg:overflow-hidden overflow-x-hidden"
 >
   <!-- Floating Atmosphere Clouds -->
   <div id="setup-atmosphere-sky-elements" class="absolute bottom-0 left-0 right-0 pointer-events-none opacity-45 flex justify-between select-none transition-opacity duration-700 px-4 sm:px-6 2xl:px-12">
