@@ -12,6 +12,7 @@ import { fmtMoney } from '../../utils.js';
 import { playSFX } from '../../audio.js';
 import { getTileWorldPosition } from '../../../three/board/coords.js';
 import { calculateTileRent, isTeammate, getTeamMembers } from '../../rules.js';
+import { showBotCallout } from '../../botCallouts.js';
 import {
   refreshTileTextureAndBuildings,
   showSpeechBubble,
@@ -169,6 +170,9 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
               showSpeechBubble(`${partner.name} bailed out ${player.name}! 🤝`, 2400);
               logEvent(`🤝 <strong>TEAM BAILOUT!</strong> <strong>${partner.name}</strong> transferred <strong>${fmtMoney(deficit)}</strong> to rescue teammate <strong>${player.name}</strong> from rent bankruptcy!`);
               renderCornerHUDs();
+      if (owner?.isAI && rent >= 120000) {
+        showBotCallout('rent', st.owner, { tile, amount: rent });
+      }
               if (networkState.isMultiplayer) {
                 broadcastAction('ACTION_TEAM_BAILOUT', { partnerIdx, playerIdx, deficit });
                 if (networkState.isHost) {
@@ -265,6 +269,9 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
         displayedCash[st.owner] = owner.cash;
       }
       renderCornerHUDs();
+      if (owner?.isAI && rent >= 120000) {
+        showBotCallout('rent', st.owner, { tile, amount: rent });
+      }
 
       if (networkState.isMultiplayer) {
         broadcastAction('ACTION_PAY_RENT', {

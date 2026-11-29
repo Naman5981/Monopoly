@@ -29,6 +29,7 @@ import { animateFestivalPotGoldenRain } from '../../../ui/anim.js';
 import { openFestivalBoostModal, showFestivalNoPropertiesModal } from '../../../ui/modals/festivalBoost.js';
 import { networkState, broadcastAction, broadcastFullGameState } from '../../../network/p2p.js';
 import { triggerBanner } from '../../../svelte/stores/bannerStore.js';
+import { showBotCallout } from '../../botCallouts.js';
 
 export class FestivalLandingStrategy extends ITileLandingStrategy {
   async execute(context) {
@@ -127,7 +128,7 @@ export class FestivalLandingStrategy extends ITileLandingStrategy {
       } else {
         logEvent(`🎉 <strong>${player.name}</strong> selected <strong>${target.name}</strong> to host the World Festival! Rent boosted 2× to <strong>${fmtMoney(newRent)}</strong>!`);
       }
-      showSpeechBubble(`Boosted ${target.name} (2× Rent)! ✨`, 2200);
+      showBotCallout('festival', playerIdx, { tile: target });
       renderCornerHUDs();
 
       if (networkState.isMultiplayer && networkState.isHost) {

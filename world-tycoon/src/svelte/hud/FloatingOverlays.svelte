@@ -4,13 +4,35 @@
    * Declarative floating 3D canvas overlays: token speech bubble, tile hover tooltip,
    * World Tour flight banner, and World Festival boost banner.
    */
+  import { hudStore } from '../stores/hudStore.js';
+
+  let hud = $state({});
+  hudStore.subscribe(val => { hud = val || {}; });
+
+  const speech = $derived(hud.speechBubble || {});
+  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+
   function openFestivalBoostModal() {
     window.openFestivalBoostModalFromBanner?.();
   }
 </script>
 
-<!-- Floating Speech Bubble Over Active Player Token -->
-<div id="token-speech-bubble" class="token-speech-bubble hidden">Rolling dice...</div>
+<!-- Floating Speech Bubble Over Active / Speaking Player Token -->
+<div
+  id="token-speech-bubble"
+  role="status"
+  aria-live="polite"
+  class="token-speech-bubble {isDarkTheme ? 'token-speech-dark' : ''} {speech.visible ? '' : 'hidden'}"
+>
+  {#key speech.key}
+    <span class="token-speech-inner">
+      {#if speech.isBotCallout}
+        <span class="token-speech-dot" style="background-color: {speech.colorHex || '#f97316'};"></span>
+      {/if}
+      <span>{speech.text || ''}</span>
+    </span>
+  {/key}
+</div>
 
 <!-- High-Contrast 3D Tile Hover Tooltip -->
 <div id="tile-hover-tooltip" class="tile-hover-tooltip hidden"></div>

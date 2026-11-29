@@ -9,6 +9,7 @@ import { renderCornerHUDs, logEvent, setPlayerPortraitMood } from '../../../ui/h
 import { animateIslandDetentionBars } from '../../../ui/anim.js';
 import { playSFX } from '../../audio.js';
 import { concludeActionPhase } from '../turnCycle.js';
+import { showBotCallout } from '../../botCallouts.js';
 
 export class IslandLandingStrategy extends ITileLandingStrategy {
   async execute(context) {
@@ -19,7 +20,11 @@ export class IslandLandingStrategy extends ITileLandingStrategy {
 
     playSFX('island');
     setPlayerPortraitMood(playerIdx, 'shocked', 3500);
-    showSpeechBubble('Detained on Tropical Island! 🏝️', 2200);
+    if (player.isAI) {
+      showBotCallout('jail', playerIdx);
+    } else {
+      showSpeechBubble('Detained on Tropical Island! 🏝️', 2200);
+    }
     logEvent(`🏝️ <strong>${player.name}</strong> landed on the <strong>ISLAND</strong>!`);
 
     renderCornerHUDs();

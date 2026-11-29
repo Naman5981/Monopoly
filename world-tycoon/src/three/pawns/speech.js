@@ -6,44 +6,95 @@
 import * as THREE from 'three';
 import { context } from '../core/context.js';
 import { gameState } from '../../game/state.js';
+import { PLAYER_THEMES } from '../../game/data.js';
+import { updateHudState } from '../../svelte/stores/hudStore.js';
 
 let hideBubbleTimer = null;
+let activeBubblePlayerIdx = null;
+let bubbleKeySeq = 0;
 const projectedWorldPos = new THREE.Vector3();
 
 /**
- * Projects 3D world position of active player token onto 2D screen coordinates and repositions the bubble.
+ * Projects 3D world position of the speaking/active player token onto 2D screen coordinates
+ * with viewport edge clamping so callouts never clip off-screen.
  */
 export function updateSpeechBubbleScreenPosition() {
+  if (typeof document === 'undefined') return;
   const bubble = document.getElementById('token-speech-bubble');
   if (!bubble || bubble.classList.contains('hidden')) return;
 
-  const activeMesh = context.playerMeshes[gameState.currentPlayerIdx];
+  const targetIdx = (activeBubblePlayerIdx !== null && activeBubblePlayerIdx !== undefined)
+    ? activeBubblePlayerIdx
+    : gameState.currentPlayerIdx;
+  const activeMesh = context.playerMeshes[targetIdx];
   if (!activeMesh || !context.camera) return;
 
   activeMesh.getWorldPosition(projectedWorldPos);
-  projectedWorldPos.y += 1.85;
+  projectedWorldPos.y += 1.95;
   projectedWorldPos.project(context.camera);
 
-  const screenX = Math.round((projectedWorldPos.x * 0.5 + 0.5) * window.innerWidth);
-  const screenY = Math.round((-projectedWorldPos.y * 0.5 + 0.5) * window.innerHeight);
+  if (projectedWorldPos.z > 1) return;
+
+  const rawX = (projectedWorldPos.x * 0.5 + 0.5) * window.innerWidth;
+  const rawY = (-projectedWorldPos.y * 0.5 + 0.5) * window.innerHeight;
+  const screenX = Math.round(Math.max(130, Math.min(window.innerWidth - 130, rawX)));
+  const screenY = Math.round(Math.max(76, Math.min(window.innerHeight - 36, rawY)));
 
   bubble.style.transform = `translate3d(${screenX}px, ${screenY}px, 0) translate(-50%, -100%)`;
 }
 
 /**
- * Displays speech text / emote reaction anchored to the current player's token.
+ * Displays speech text / bot callout anchored to a player's 3D token.
  * @param {string} text
  * @param {number} duration - Time in milliseconds before auto-hide
+ * @param {{ playerIdx?: number|null, colorHex?: string, isBotCallout?: boolean }} [options]
  */
-export function showSpeechBubble(text, duration = 2600) {
-  const bubble = document.getElementById('token-speech-bubble');
-  if (!bubble) return;
-  bubble.textContent = text;
-  bubble.classList.remove('hidden');
-  updateSpeechBubbleScreenPosition();
+export function showSpeechBubble(text, duration = 2600, options = {}) {
+  const pIdx = (options.playerIdx !== undefined && options.playerIdx !== null)
+    ? options.playerIdx
+    : gameState.currentPlayerIdx;
+  const player = gameState.players?.[pIdx];
+  const colorHex = options.colorHex || player?.colorHex || PLAYER_THEMES[pIdx]?.colorHex || '#f97316';
+  const isBotCallout = Boolean(options.isBotCallout ?? player?.isAI);
+
+  activeBubblePlayerIdx = pIdx;
+  bubbleKeySeq++;
+
+  updateHudState({
+    speechBubble: {
+      visible: true,
+      text,
+      colorHex,
+      playerIdx: pIdx,
+      isBotCallout,
+      key: bubbleKeySeq
+    }
+  });
+
+  if (typeof document !== 'undefined') {
+    const bubble = document.getElementById('token-speech-bubble');
+    if (bubble) {
+      bubble.classList.remove('hidden');
+      updateSpeechBubbleScreenPosition();
+    }
+  }
 
   if (hideBubbleTimer) clearTimeout(hideBubbleTimer);
   hideBubbleTimer = setTimeout(() => {
-    bubble.classList.add('hidden');
+    activeBubblePlayerIdx = null;
+    updateHudState({
+      speechBubble: {
+        visible: false,
+        text: '',
+        colorHex,
+        playerIdx: null,
+        isBotCallout: false,
+        key: bubbleKeySeq
+      }
+    });
+    if (typeof document !== 'undefined') {
+      const bubble = document.getElementById('token-speech-bubble');
+      if (bubble) bubble.classList.add('hidden');
+    }
   }, duration);
 }

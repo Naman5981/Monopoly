@@ -55,7 +55,15 @@ const initialHudState = {
     text: ''
   },
   isEventLogOpen: false,
-  isEmotePopoverOpen: false
+  isEmotePopoverOpen: false,
+  speechBubble: {
+    visible: false,
+    text: '',
+    colorHex: '#f97316',
+    playerIdx: null,
+    isBotCallout: false,
+    key: 0
+  }
 };
 
 export const hudStore = writable(initialHudState);

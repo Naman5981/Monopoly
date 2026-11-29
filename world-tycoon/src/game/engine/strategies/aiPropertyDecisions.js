@@ -7,6 +7,7 @@ import { BOARD_TILES } from '../../data.js';
 import { gameState, matchSettings } from '../../state.js';
 import { fmtMoney } from '../../utils.js';
 import { playSFX } from '../../audio.js';
+import { showBotCallout } from '../../botCallouts.js';
 import { getTileWorldPosition } from '../../../three/board/coords.js';
 import { isTeammate, ownsFullColorGroup } from '../../rules.js';
 import {
@@ -170,7 +171,7 @@ export async function handleAICityDecision(playerIdx, tile, isDoubles) {
     gameState.properties[tile.id].owner = playerIdx;
     playSFX('build', 1.0, getTileWorldPosition(tile.id));
     spawnFloatingCashOnHUD(playerIdx, `-${fmtMoney(tile.price)}`, false);
-    showSpeechBubble(`Bought ${tile.name}!`, 1800);
+    showBotCallout('buy', playerIdx, { tile });
     logEvent(`🤖 <strong>${player.name}</strong> bought <strong>${tile.name}</strong> for <strong>${fmtMoney(tile.price)}</strong>.`);
     refreshTileAndGroup(tile.id);
     renderCornerHUDs();
@@ -230,7 +231,7 @@ export async function handleAIBuyoutDecision(playerIdx, tile, st, buyoutCost, is
     animateBuyoutHostileStamp(tile.name, player.name, prevOwner ? prevOwner.name : 'Opponent');
     spawnFloatingCashOnHUD(playerIdx, `-${fmtMoney(buyoutCost)} Buyout`, false);
     if (prevOwner) spawnFloatingCashOnHUD(previousOwnerIdx, `+${fmtMoney(sellerPayout)} Sold`, true);
-    showSpeechBubble(`Hostile Buyout on ${tile.name}! 💰`, 2000);
+    showBotCallout('buyout', playerIdx, { tile });
     if (st.takeoverCount >= 2) {
       logEvent(`🏛️ <strong>${player.name}</strong> executed the FINAL takeover on <strong>${tile.name}</strong>! It is now a <strong>Protected Landmark</strong>!`);
     } else {

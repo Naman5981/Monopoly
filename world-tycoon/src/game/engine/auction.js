@@ -9,6 +9,7 @@ import { GROUP_META, BOARD_TILES } from '../data.js';
 import { gameState, localPlayerIdx, displayedCash } from '../state.js';
 import { fmtMoney } from '../utils.js';
 import { playSFX } from '../audio.js';
+import { showBotCallout } from '../botCallouts.js';
 import { networkState, broadcastAction, broadcastFullGameState } from '../../network/p2p.js';
 import { refreshTileAndGroup } from '../../three/scene.js';
 import { renderCornerHUDs, logEvent, updateRollButtonsUI, setStatusPill } from '../../ui/hud.js';
@@ -496,7 +497,10 @@ function scheduleBotAuctionBids() {
       if (!gameState.auction || !gameState.auction.active) return;
       const chosenBid = evaluateBotAuctionBid(p, idx);
       if (chosenBid !== null && chosenBid > gameState.auction.currentBid) {
-        placeAuctionBid(chosenBid, idx);
+        const auctionTile = gameState.auction.tile;
+        if (placeAuctionBid(chosenBid, idx)) {
+          showBotCallout('auction', idx, { tile: auctionTile, amount: chosenBid });
+        }
       } else {
         passAuctionBid(idx);
       }
