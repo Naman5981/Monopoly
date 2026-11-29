@@ -13,6 +13,14 @@ import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
 
 export function leaveMultiplayerRoom() {
   stopHostHeartbeat();
+  if (networkState.hostConn) {
+    try { networkState.hostConn.close(); } catch (_) {}
+  }
+  if (networkState.connections && networkState.connections.size > 0) {
+    networkState.connections.forEach(conn => {
+      try { conn.close(); } catch (_) {}
+    });
+  }
   if (networkState.peer) {
     try { networkState.peer.destroy(); } catch (_) {}
   }

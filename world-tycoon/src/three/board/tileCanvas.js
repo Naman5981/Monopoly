@@ -47,11 +47,11 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
   const isNight = bulbMode === 'night';
   const isSunset = bulbMode === 'sunset';
 
-  // 1. Solid Clean Background (Always keep cards clean white, never turn black!)
-  let bgFill = '#ffffff';
+  // 1. Tactile Cardstock / Stone / Obsidian Background
+  let bgFill = '#faf8f3';
   if (isCyber) bgFill = '#080d1a';
   else if (isElegant) bgFill = '#fafaf9';
-  else bgFill = '#ffffff';
+  else bgFill = '#faf8f3';
 
   ctx.fillStyle = bgFill;
   ctx.fillRect(0, 0, 512, 512);
@@ -118,6 +118,14 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
       ctx.lineWidth = 4;
       ctx.strokeRect(20, 20, 472, 472);
     }
+
+    // Skeuomorphic inner bevel highlight (top-left) and edge shadow (bottom-right)
+    ctx.fillStyle = isCyber ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255, 255, 255, 0.72)';
+    ctx.fillRect(22, 22, 468, 4);
+    ctx.fillRect(22, 22, 4, 468);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.fillRect(22, 486, 468, 4);
+    ctx.fillRect(486, 22, 4, 468);
   }
 
   // 3. Tile rotation facing center/street (only on board; screen-facing flyout remains 100% upright)

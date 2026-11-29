@@ -38,6 +38,7 @@ export let networkCallbacks = {
   onMonopoly: () => {},
   onEndTurn: () => {},
   onSyncState: () => {},
+  onResetStateSeq: () => {},
   onPlayerConvertedToAI: () => {}
 };
 

@@ -13,6 +13,12 @@ import { executeIncomingNetworkAction } from './p2pActions.js';
 import { isValidPacket, sanitizeProfileUpdate, createSafeLobbyStatePacket } from './protocol.js';
 import { CANDY_PALETTE, ensureBotsHaveUniqueColors } from '../ui/setup/playerCustomization.js';
 
+let fullStateSeq = 0;
+
+export function resetHostStateSeq() {
+  fullStateSeq = 0;
+}
+
 export function hostRoom(customCode = null) {
   return new Promise((resolve, reject) => {
     if (typeof Peer === 'undefined') {
@@ -35,6 +41,7 @@ export function hostRoom(customCode = null) {
     networkState.localPlayerIdx = 0;
     setLocalPlayerIdx(0);
     networkState.connections.clear();
+    fullStateSeq = 0;
 
     const peer = new Peer(peerId, {
       debug: 1,
@@ -173,7 +180,8 @@ function initHostPeerConnection(conn) {
       setupPlayers[leavingIdx].isAI = true;
       setupPlayers[leavingIdx].isOnlinePeer = false;
       setupPlayers[leavingIdx].peerId = null;
-      setupPlayers[leavingIdx].name = `${setupPlayers[leavingIdx].name} (AI)`;
+      const baseName = (setupPlayers[leavingIdx].name || `PLAYER ${leavingIdx + 1}`).replace(/\s*\(AI\)$/i, '');
+      setupPlayers[leavingIdx].name = `${baseName} (AI)`;
       if (matchSettings.customPlayers[leavingIdx]) {
         matchSettings.customPlayers[leavingIdx].isAI = true;
         matchSettings.customPlayers[leavingIdx].isOnlinePeer = false;
@@ -195,6 +203,66 @@ function initHostPeerConnection(conn) {
     updateMultiplayerUI();
     if (networkCallbacks.onLobbyUpdate) networkCallbacks.onLobbyUpdate();
   });
+}
+
+const TURN_GATED_ACTIONS = new Set([
+  'ACTION_ROLL',
+  'ACTION_DOUBLES_ROLL',
+  'ACTION_BUY_CITY',
+  'ACTION_PASS_BUY_CITY',
+  'ACTION_BUYOUT_CITY',
+  'ACTION_PASS_BUYOUT',
+  'ACTION_UPGRADE_CITY',
+  'ACTION_END_UPGRADE',
+  'ACTION_WORLD_TOUR',
+  'ACTION_CHANCE_SPIN',
+  'ACTION_CHANCE_PRIZE',
+  'ACTION_FESTIVAL_BOOST',
+  'ACTION_END_TURN'
+]);
+
+/**
+ * Verifies that the sending connection owns the claimed player slot and is authorized for the action.
+ * @param {object} conn
+ * @param {object} msg
+ * @returns {boolean}
+ */
+export function isAuthorizedSender(conn, msg) {
+  if (!conn || !msg) return false;
+  const ownerIdx = setupPlayers.findIndex(p => p.peerId === conn.peer);
+  if (ownerIdx === -1) return false;
+
+  if (typeof msg.senderIdx === 'number' && msg.senderIdx !== ownerIdx) {
+    return false;
+  }
+
+  if (TURN_GATED_ACTIONS.has(msg.type)) {
+    if (typeof msg.playerIdx === 'number' && msg.playerIdx !== ownerIdx) return false;
+    if (gameState.gameStarted && gameState.currentPlayerIdx !== ownerIdx) return false;
+    return true;
+  }
+
+  switch (msg.type) {
+    case 'ACTION_PAY_BAIL':
+    case 'ACTION_PAY_RENT':
+    case 'ACTION_SELL_CITY_FOR_RENT':
+    case 'ACTION_DOWNGRADE_CITY':
+    case 'ACTION_AUCTION_PASS':
+    case 'ACTION_GUEST_TEAM_SELECT':
+      return typeof msg.playerIdx !== 'number' || msg.playerIdx === ownerIdx;
+    case 'ACTION_AUCTION_BID':
+      return msg.bidderIdx === ownerIdx;
+    case 'ACTION_SETTLE_RENT':
+      return msg.debtorIdx === ownerIdx;
+    case 'ACTION_BANKRUPTCY':
+      return msg.bankruptIdx === ownerIdx;
+    case 'ACTION_TRADE_OFFER':
+      return !msg.proposal || msg.proposal.proposerIdx === undefined || msg.proposal.proposerIdx === ownerIdx;
+    case 'ACTION_TRADE_RESPONSE':
+      return !msg.proposal || msg.proposal.targetIdx === undefined || msg.proposal.targetIdx === ownerIdx;
+    default:
+      return true;
+  }
 }
 
 export function handleHostReceivedMessage(conn, msg) {
@@ -269,8 +337,18 @@ export function handleHostReceivedMessage(conn, msg) {
     }
 
     case 'GUEST_JOIN': {
-      // Find an available player slot for the guest (slots 1 to 5)
-      let slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.isAI && !p.isOnlinePeer);
+      // 1. Check for returning guest via reconnectToken
+      const incomingToken = typeof msg.reconnectToken === 'string' && msg.reconnectToken.length >= 4
+        ? msg.reconnectToken.slice(0, 64)
+        : null;
+      let slotIdx = incomingToken
+        ? setupPlayers.findIndex((p, idx) => idx > 0 && p.reconnectToken === incomingToken)
+        : -1;
+
+      // 2. Otherwise find an available AI slot (slots 1 to 5)
+      if (slotIdx === -1) {
+        slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.isAI && !p.isOnlinePeer);
+      }
       if (slotIdx === -1 && lobbyPlayerCount < 6) {
         // Automatically expand player count if room allows
         slotIdx = lobbyPlayerCount;
@@ -284,6 +362,9 @@ export function handleHostReceivedMessage(conn, msg) {
         setupPlayers[slotIdx].isAI = false;
         setupPlayers[slotIdx].isOnlinePeer = true;
         setupPlayers[slotIdx].peerId = conn.peer;
+        if (incomingToken) {
+          setupPlayers[slotIdx].reconnectToken = incomingToken;
+        }
         const incomingName = (msg.name || '').trim().toUpperCase().slice(0, 14);
         const guestName = (incomingName && incomingName !== 'YOU') ? incomingName : `PLAYER ${slotIdx + 1}`;
         setupPlayers[slotIdx].name = guestName;
@@ -424,6 +505,10 @@ export function handleHostReceivedMessage(conn, msg) {
     case 'ACTION_REQUEST_PLAY_AGAIN':
     case 'ACTION_TEAM_BAILOUT':
     case 'ACTION_GUEST_LOBBY': {
+      if (!isAuthorizedSender(conn, msg)) {
+        console.warn(`[P2P Authority] Rejected unauthorized/out-of-turn action ${msg.type} from ${conn.peer}`);
+        break;
+      }
       networkState.connections.forEach((c) => {
         if (c.peer !== conn.peer && c.open) {
           try { c.send(msg); } catch (e) { console.warn('[P2P Relay Error]', e); }
@@ -436,6 +521,10 @@ export function handleHostReceivedMessage(conn, msg) {
       break;
     }
     case 'ACTION_GUEST_TEAM_SELECT': {
+      if (!isAuthorizedSender(conn, msg)) {
+        console.warn(`[P2P Authority] Rejected unauthorized team select from ${conn.peer}`);
+        break;
+      }
       if (typeof msg.playerIdx === 'number' && typeof msg.teamId === 'number') {
         const teamHex = msg.teamId === 0 ? '#ef4444' : '#3b82f6';
         const teamChar = msg.teamId === 0 ? 0xef4444 : 0x3b82f6;
@@ -482,6 +571,7 @@ export function broadcastLobbySettings() {
 
 export function broadcastStartOnlineMatch() {
   if (!networkState.isHost) return;
+  fullStateSeq = 0;
   broadcastToAll({
     type: 'START_MATCH',
     matchSettings,
@@ -499,8 +589,6 @@ export function broadcastReturnToLobby() {
     lobbyPlayerCount
   });
 }
-
-let fullStateSeq = 0;
 
 export function broadcastFullGameState() {
   if (!networkState.isHost) return;

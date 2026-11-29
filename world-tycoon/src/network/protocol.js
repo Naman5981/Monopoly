@@ -52,15 +52,60 @@ const VALID_PACKET_TYPES = new Set([
   'MATCH_DISCONNECTED_TO_LOBBY'
 ]);
 
+const isValidPlayerIdx = (v) => Number.isInteger(v) && v >= 0 && v < 6;
+const isValidTileId = (v) => Number.isInteger(v) && v >= 0 && v < 32;
+const isNonNegFinite = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+
 /**
- * Validates that an incoming network packet conforms to protocol structure.
+ * Validates action-specific payload bounds and invariants.
+ * @param {object} packet
+ * @returns {boolean}
+ */
+export function validateActionPayload(packet) {
+  switch (packet.type) {
+    case 'ACTION_ROLL':
+      return (
+        isValidPlayerIdx(packet.playerIdx) &&
+        Number.isInteger(packet.d1) && packet.d1 >= 1 && packet.d1 <= 6 &&
+        Number.isInteger(packet.d2) && packet.d2 >= 1 && packet.d2 <= 6 &&
+        packet.total === packet.d1 + packet.d2
+      );
+    case 'ACTION_BUY_CITY':
+    case 'ACTION_PASS_BUY_CITY':
+    case 'ACTION_BUYOUT_CITY':
+    case 'ACTION_PASS_BUYOUT':
+    case 'ACTION_UPGRADE_CITY':
+    case 'ACTION_DOWNGRADE_CITY':
+    case 'ACTION_END_UPGRADE':
+    case 'ACTION_FESTIVAL_BOOST':
+      return isValidPlayerIdx(packet.playerIdx) && isValidTileId(packet.tileId);
+    case 'ACTION_WORLD_TOUR':
+      return isValidPlayerIdx(packet.playerIdx) && isValidTileId(packet.destTileId);
+    case 'ACTION_PAY_RENT':
+      return isValidPlayerIdx(packet.playerIdx) && isNonNegFinite(packet.rent);
+    case 'ACTION_SETTLE_RENT':
+      return isValidPlayerIdx(packet.debtorIdx) && isNonNegFinite(packet.rentOwed);
+    case 'ACTION_AUCTION_BID':
+      return isValidPlayerIdx(packet.bidderIdx) && isNonNegFinite(packet.bidAmount) && packet.bidAmount > 0;
+    case 'ACTION_AUCTION_PASS':
+      return isValidPlayerIdx(packet.playerIdx);
+    case 'ACTION_END_TURN':
+      return isValidPlayerIdx(packet.nextPlayerIdx);
+    default:
+      return true;
+  }
+}
+
+/**
+ * Validates that an incoming network packet conforms to protocol structure and bounds.
  * @param {any} packet - Incoming raw packet
  * @returns {boolean}
  */
 export function isValidPacket(packet) {
-  if (!packet || typeof packet !== 'object') return false;
+  if (!packet || typeof packet !== 'object' || Array.isArray(packet)) return false;
   if (typeof packet.type !== 'string') return false;
-  return VALID_PACKET_TYPES.has(packet.type);
+  if (!VALID_PACKET_TYPES.has(packet.type)) return false;
+  return validateActionPayload(packet);
 }
 
 /**

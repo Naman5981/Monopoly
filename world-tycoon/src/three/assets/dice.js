@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { context } from '../core/context.js';
 import { playSFX } from '../../game/audio.js';
-import { simulateDicePhysicsToss, triggerBoardShockwave, spawnDiceTrailSpark } from '../physics/physicsEngine.js';
+import { simulateDicePhysicsToss, triggerBoardShockwave, spawnDiceTrailSpark, getPhysicsEulerForFace } from '../physics/physicsEngine.js';
 import { showDiceSumBadge, hideDiceSumBadge } from '../../ui/hud.js';
 import { gameState, matchSettings } from '../../game/state.js';
 
@@ -48,15 +48,28 @@ export function createDiceMaterialsForSkin(skinId = 'dice_classic') {
       6: [[70, 58], [186, 58], [70, 128], [186, 128], [70, 198], [186, 198]]
     }[face];
 
+    const pipColor = (face === 1 || face === 4) ? palette.pipSpecial : palette.pipNormal;
     pips.forEach(([px, py]) => {
+      const r = face === 1 ? 28 : 22;
+      // Subtle lower rim highlight for recessed pip illusion
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
       ctx.beginPath();
-      ctx.arc(px, py, face === 1 ? 28 : 22, 0, Math.PI * 2);
+      ctx.arc(px, py + 2, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = pipColor;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fill();
     });
 
     const tex = new THREE.CanvasTexture(c);
     if (context.maxAnisotropy) tex.anisotropy = context.maxAnisotropy;
-    materials.push(new THREE.MeshLambertMaterial({ map: tex }));
+    materials.push(new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: skinId === 'dice_midas' ? 0.18 : 0.16,
+      metalness: skinId === 'dice_midas' ? 0.65 : 0.08
+    }));
   }
   diceMaterialCache.set(skinId, materials);
   return materials;
@@ -93,15 +106,8 @@ export function build3DDicePair(boardGroup) {
 }
 
 export function getTargetRotationForDieFace(faceVal) {
-  switch (faceVal) {
-    case 1: return { x: 0, z: Math.PI / 2 };
-    case 2: return { x: 0, z: -Math.PI / 2 };
-    case 3: return { x: 0, z: 0 };
-    case 4: return { x: Math.PI, z: 0 };
-    case 5: return { x: -Math.PI / 2, z: 0 };
-    case 6: return { x: Math.PI / 2, z: 0 };
-    default: return { x: 0, z: 0 };
-  }
+  const e = getPhysicsEulerForFace(faceVal);
+  return { x: e.x, z: e.z };
 }
 
 /**
@@ -146,6 +152,18 @@ export function animate3DDiceTumble(d1, d2) {
       if (trail !== 'trail_classic' && progress < 0.85) {
         if (dieMesh1) spawnDiceTrailSpark(dieMesh1.position, trail);
         if (dieMesh2) spawnDiceTrailSpark(dieMesh2.position, trail);
+      }
+
+      // Subtle landing squash-and-stretch on impact (0.42..0.62)
+      if (progress >= 0.42 && progress <= 0.62) {
+        const s = Math.sin(((progress - 0.42) / 0.20) * Math.PI);
+        const xz = 1 + 0.08 * s;
+        const y = 1 - 0.10 * s;
+        if (dieMesh1) dieMesh1.scale.set(xz, y, xz);
+        if (dieMesh2) dieMesh2.scale.set(xz, y, xz);
+      } else {
+        if (dieMesh1) dieMesh1.scale.set(1, 1, 1);
+        if (dieMesh2) dieMesh2.scale.set(1, 1, 1);
       }
 
       // Small shockwave pulse when dice hit the board

@@ -4,9 +4,9 @@
  */
 
 import { gameState, setLocalPlayerIdx, isHumanTurnActionable } from '../game/state.js';
-import { networkState } from './p2pState.js';
+import { networkState, stopHostHeartbeat } from './p2pState.js';
 import { hostRoom, broadcastFullGameState } from './p2pHost.js';
-import { joinRoom } from './p2pGuest.js';
+import { joinRoom, getOrCreateReconnectToken } from './p2pGuest.js';
 import { updateMultiplayerUI, handleMatchDisconnectReturnToLobby } from './p2pUI.js';
 import { renderCornerHUDs, updateRollButtonsUI, logEvent } from '../ui/hud.js';
 import { resumeActiveTurn } from '../game/engine.js';
@@ -37,10 +37,24 @@ export function convertRemotePlayersToBots() {
     });
   }
 
+  stopHostHeartbeat();
+  if (networkState.hostConn) {
+    try { networkState.hostConn.close(); } catch (_) {}
+  }
+  if (networkState.connections && networkState.connections.size > 0) {
+    networkState.connections.forEach(conn => {
+      try { conn.close(); } catch (_) {}
+    });
+  }
+  if (networkState.peer) {
+    try { networkState.peer.destroy(); } catch (_) {}
+  }
   networkState.isMultiplayer = false;
   networkState.isHost = false;
   networkState.status = 'offline';
   networkState.statusText = 'Playing vs AI bots';
+  networkState.peer = null;
+  networkState.hostConn = null;
   networkState.connections.clear();
 
   renderCornerHUDs();
@@ -122,8 +136,12 @@ export function startGuestReconnectGracePeriod(roomCode, timeoutSeconds = 30) {
       try {
         const myName = gameState.players[networkState.localPlayerIdx]?.name || 'Player';
         const myColor = gameState.players[networkState.localPlayerIdx]?.colorHex || '#3b82f6';
-        
-        await joinRoom(roomCode, myName, myColor);
+
+        await joinRoom(roomCode, {
+          name: myName,
+          colorHex: myColor,
+          reconnectToken: getOrCreateReconnectToken()
+        });
         cancelGuestReconnectGracePeriod();
         closeReconnectGraceModal();
         logEvent(`🎉 <strong>Reconnected to Room ${roomCode}!</strong> Resuming match.`);

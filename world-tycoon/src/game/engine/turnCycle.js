@@ -126,6 +126,38 @@ export function shouldAIPayIslandBail(player) {
   return unownedCount >= 4;
 }
 
+/**
+ * Rolls 2d6 with a light anti-drought guard so players are not trapped in extreme cold streaks.
+ * @param {object} [player]
+ * @param {Function} [rng=Math.random]
+ * @returns {{ d1: number, d2: number }}
+ */
+export function rollFairDicePair(player, rng = Math.random) {
+  const rollOne = () => Math.floor(rng() * 6) + 1;
+  let d1 = rollOne();
+  let d2 = rollOne();
+
+  if (player && !player.inIsland) {
+    const lowStreak = player.lowRollStreak || 0;
+    const drought = player.doublesDrought || 0;
+
+    // Prevent 4th consecutive low roll (<= 4)
+    if (lowStreak >= 3 && (d1 + d2) <= 4) {
+      d2 = Math.max(d2, Math.floor(rng() * 4) + 3); // 3..6
+    }
+
+    // Gentle doubles drought relief after 12+ non-doubles turns
+    if (drought >= 12 && d1 !== d2 && rng() < 0.25) {
+      d2 = d1;
+    }
+
+    player.lowRollStreak = (d1 + d2) <= 4 ? lowStreak + 1 : 0;
+    player.doublesDrought = (d1 === d2) ? 0 : drought + 1;
+  }
+
+  return { d1, d2 };
+}
+
 export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
   if (networkState && networkState.isReconnecting) return;
   if (!gameState.gameStarted || gameState.phase === 'SETUP' || gameState.phase === 'VICTORY') return;
@@ -139,8 +171,16 @@ export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
   gameState.phase = 'MOVING';
   updateRollButtonsUI(isHumanTurnActionable());
 
-  const d1 = forcedD1 !== null ? forcedD1 : Math.floor(Math.random() * 6) + 1;
-  const d2 = forcedD2 !== null ? forcedD2 : Math.floor(Math.random() * 6) + 1;
+  let d1;
+  let d2;
+  if (forcedD1 !== null && forcedD2 !== null) {
+    d1 = forcedD1;
+    d2 = forcedD2;
+  } else {
+    const rolled = rollFairDicePair(p);
+    d1 = forcedD1 !== null ? forcedD1 : rolled.d1;
+    d2 = forcedD2 !== null ? forcedD2 : rolled.d2;
+  }
   const total = d1 + d2;
   const isDoubles = (d1 === d2);
 
@@ -163,6 +203,24 @@ export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
 
   if (isDoubles) {
     animateDoublesBurstBanner(p.name);
+  }
+
+  // 3rd consecutive doubles -> straight to Island (prevents runaway streaks on 32-tile board)
+  if (isDoubles && !p.inIsland && (gameState.doublesCount || 0) >= 2) {
+    p.position = 8;
+    p.inIsland = true;
+    p.islandTurns = 0;
+    p.doublesDrought = 0;
+    updatePlayerTokenPositions3D();
+    playSFX('jailRattle', 1.0, getTileWorldPosition(8));
+    triggerTokenHurtAnimation(pIdx);
+    setPlayerPortraitMood(pIdx, 'shocked', 3000);
+    showSpeechBubble('⚡ 3× Doubles! Sent to Island!', 2400);
+    logEvent(`🏝️ <strong>${p.name}</strong> rolled <strong>3 consecutive doubles</strong> and was sent to <strong>Island</strong>!`);
+    renderCornerHUDs();
+    refreshActivePlayerTurnStatus();
+    concludeActionPhase(false);
+    return;
   }
 
   // Check Tropical Island Detention

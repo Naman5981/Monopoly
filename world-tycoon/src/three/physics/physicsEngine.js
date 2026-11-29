@@ -84,6 +84,65 @@ export function getPhysicsEulerForFace(face) {
 }
 
 /**
+ * Returns the congruent angle (target + 2πk) in the direction of spin (dir) so Euler settle never anti-rolls backwards.
+ * @param {number} current
+ * @param {number} target
+ * @param {number} [dir=0] - Angular velocity sign (>0 forward, <0 backward, 0 nearest)
+ * @returns {number}
+ */
+export function nearestAngleTarget(current, target, dir = 0) {
+  const twoPi = Math.PI * 2;
+  const k = (current - target) / twoPi;
+  if (dir > 0) return target + Math.ceil(k) * twoPi;
+  if (dir < 0) return target + Math.floor(k) * twoPi;
+  return target + Math.round(k) * twoPi;
+}
+
+/**
+ * Resolves overlap between two 3D dice spheres so they bounce apart instead of clipping.
+ * @param {object} dA
+ * @param {object} dB
+ * @param {number} [minDist=1.55]
+ */
+export function resolveDicePairCollision(dA, dB, minDist = 1.55) {
+  if (!dA?.pos || !dB?.pos) return;
+  const dx = dB.pos.x - dA.pos.x;
+  const dy = dB.pos.y - dA.pos.y;
+  const dz = dB.pos.z - dA.pos.z;
+  const distSq = dx * dx + dy * dy + dz * dz;
+  if (distSq >= minDist * minDist || distSq < 1e-6) return;
+
+  const dist = Math.sqrt(distSq);
+  const nx = dx / dist;
+  const ny = dy / dist;
+  const nz = dz / dist;
+  const overlap = (minDist - dist) * 0.5;
+
+  dA.pos.x -= nx * overlap;
+  dA.pos.y -= ny * overlap;
+  dA.pos.z -= nz * overlap;
+  dB.pos.x += nx * overlap;
+  dB.pos.y += ny * overlap;
+  dB.pos.z += nz * overlap;
+
+  if (dA.vel && dB.vel) {
+    const rvx = dB.vel.x - dA.vel.x;
+    const rvy = dB.vel.y - dA.vel.y;
+    const rvz = dB.vel.z - dA.vel.z;
+    const velAlongNormal = rvx * nx + rvy * ny + rvz * nz;
+    if (velAlongNormal < 0) {
+      const impulse = -(1 + 0.55) * velAlongNormal * 0.5;
+      dA.vel.x -= impulse * nx;
+      dA.vel.y -= impulse * ny;
+      dA.vel.z -= impulse * nz;
+      dB.vel.x += impulse * nx;
+      dB.vel.y += impulse * ny;
+      dB.vel.z += impulse * nz;
+    }
+  }
+}
+
+/**
  * Simulates a realistic physical toss of the 3D dice pair with gravity, board bounce,
  * angular velocity damping, and settling to the designated outcome.
  * @param {THREE.Group} dieMesh1 
@@ -180,16 +239,27 @@ export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs =
           d.mesh.position.copy(d.pos);
           d.mesh.rotation.copy(d.currentRot);
         } else {
-          // Settle phase: Smooth hermite interpolation to target resting position and face
+          // Settle phase: Directional congruent angle + smooth hermite interpolation (zero anti-roll)
+          if (!d.settleRot) {
+            d.settleRot = {
+              x: nearestAngleTarget(d.currentRot.x, d.targetRot.x, d.angVel.x),
+              y: nearestAngleTarget(d.currentRot.y, idx === 0 ? 0.28 : -0.22, d.angVel.y),
+              z: nearestAngleTarget(d.currentRot.z, d.targetRot.z, d.angVel.z)
+            };
+          }
           const settleT = (progress - 0.78) / 0.22;
           const smooth = settleT * settleT * (3 - 2 * settleT);
 
           d.mesh.position.lerpVectors(d.pos, d.targetPos, smooth);
-          d.mesh.rotation.x = THREE.MathUtils.lerp(d.currentRot.x, d.targetRot.x, smooth);
-          d.mesh.rotation.y = THREE.MathUtils.lerp(d.currentRot.y, idx === 0 ? 0.28 : -0.22, smooth);
-          d.mesh.rotation.z = THREE.MathUtils.lerp(d.currentRot.z, d.targetRot.z, smooth);
+          d.mesh.rotation.x = THREE.MathUtils.lerp(d.currentRot.x, d.settleRot.x, smooth);
+          d.mesh.rotation.y = THREE.MathUtils.lerp(d.currentRot.y, d.settleRot.y, smooth);
+          d.mesh.rotation.z = THREE.MathUtils.lerp(d.currentRot.z, d.settleRot.z, smooth);
         }
       });
+
+      if (progress < 0.78 && dice.length >= 2) {
+        resolveDicePairCollision(dice[0], dice[1], 1.55);
+      }
 
       if (onStep) {
         onStep(progress, now);

@@ -22,6 +22,7 @@ import {
 import { disposeHierarchy } from '../core/dispose.js';
 import { updateDioramaCenterForEdition } from './diorama.js';
 import { drawTileToCanvas, createTileEmissiveTexture, resolveOwnerTheme } from './tileCanvas.js';
+import { createLinenCardstockBumpTexture } from './skinTextures.js';
 
 /**
  * Renders a crisp 2D canvas texture for a tile synchronously.
@@ -110,10 +111,12 @@ export function buildAllBoardTiles3D(boardGroup) {
     const isNight = (currentBulbMode === 'night');
     const topMat = new THREE.MeshStandardMaterial({
       map: topTex,
+      bumpMap: createLinenCardstockBumpTexture(),
+      bumpScale: isCyber ? 0.008 : 0.018,
       emissiveMap: emissiveTex || null,
       emissive: new THREE.Color(emissiveTex ? 0xffffff : 0x000000),
       emissiveIntensity: emissiveTex ? (isNight ? 0.85 : 0.55) : 0,
-      roughness: isCyber ? 0.20 : (isElegant ? 0.15 : 0.28),
+      roughness: isCyber ? 0.20 : (isElegant ? 0.16 : 0.34),
       metalness: isCyber ? 0.15 : (isElegant ? 0.08 : 0.02)
     });
     const isCorner = [0, 8, 16, 24].includes(tile.id);

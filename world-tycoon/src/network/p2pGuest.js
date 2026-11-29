@@ -12,6 +12,20 @@ import { networkState, networkCallbacks, formatPeerRoomId, ICE_SERVERS } from '.
 import { updateMultiplayerUI, leaveMultiplayerRoom, handleMatchDisconnectReturnToLobby } from './p2pUI.js';
 import { executeIncomingNetworkAction } from './p2pActions.js';
 
+export function getOrCreateReconnectToken() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      let token = sessionStorage.getItem('wt_reconnect_token');
+      if (!token) {
+        token = `wt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        sessionStorage.setItem('wt_reconnect_token', token);
+      }
+      return token;
+    }
+  } catch (_) {}
+  return null;
+}
+
 export function joinRoom(roomCode, playerProfile = {}) {
   return new Promise((resolve, reject) => {
     if (typeof Peer === 'undefined') {
@@ -99,9 +113,12 @@ export function joinRoom(roomCode, playerProfile = {}) {
 
         networkState.status = 'connected';
         networkState.statusText = `Joined Room: ${code}`;
+        const safeProfile = (playerProfile && typeof playerProfile === 'object') ? playerProfile : {};
+        const reconnectToken = safeProfile.reconnectToken || getOrCreateReconnectToken();
         conn.send({
           type: 'GUEST_JOIN',
-          ...playerProfile
+          ...safeProfile,
+          ...(reconnectToken ? { reconnectToken } : {})
         });
         updateMultiplayerUI();
         resolve(code);
@@ -271,7 +288,26 @@ export function handleGuestReceivedMessage(msg) {
       if (window.selectSetupPlayer) {
         window.selectSetupPlayer(msg.assignedSlot);
       }
-      if (msg.gameStarted || (gameState && gameState.gameStarted)) {
+      if (networkCallbacks.onResetStateSeq) {
+        networkCallbacks.onResetStateSeq();
+      }
+      if (msg.gameStarted) {
+        if (typeof window !== 'undefined' && typeof window.closeAllGameModals === 'function') {
+          window.closeAllGameModals();
+        }
+        if (!gameState || !gameState.gameStarted) {
+          const landing = document.getElementById('landing-setup-screen');
+          if (landing) {
+            landing.classList.add('hidden');
+            landing.style.display = 'none';
+          }
+          if (networkCallbacks.onStartGame) {
+            networkCallbacks.onStartGame();
+          }
+        } else {
+          renderCornerHUDs();
+        }
+      } else if (gameState && gameState.gameStarted) {
         if (typeof window !== 'undefined' && typeof window.closeAllGameModals === 'function') {
           window.closeAllGameModals();
         }

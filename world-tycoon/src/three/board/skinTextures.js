@@ -423,3 +423,173 @@ export function createElegantParkTexture() {
   tex.anisotropy = 4;
   return tex;
 }
+
+/**
+ * Procedural grayscale relief/bump map for mahogany wood grain & pores.
+ */
+export function createWoodReliefTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#909090';
+  ctx.fillRect(0, 0, 512, 256);
+
+  for (let i = 0; i < 90; i++) {
+    const xBase = (i / 90) * 512;
+    const waveFreq = 0.015 + (i % 5) * 0.004;
+    const waveAmp = 3 + (i % 6) * 2;
+    ctx.beginPath();
+    ctx.moveTo(xBase, 0);
+    for (let y = 0; y <= 256; y += 8) {
+      ctx.lineTo(xBase + Math.sin(y * waveFreq) * waveAmp, y);
+    }
+    ctx.lineWidth = (i % 3 === 0) ? 2.0 : 1.0;
+    ctx.strokeStyle = (i % 4 === 0) ? '#c8c8c8' : '#585858';
+    ctx.stroke();
+  }
+
+  for (let n = 0; n < 900; n++) {
+    ctx.fillStyle = n % 2 === 0 ? 'rgba(30,30,30,0.45)' : 'rgba(220,220,220,0.25)';
+    ctx.fillRect(Math.random() * 512, Math.random() * 256, 1, 5 + Math.random() * 10);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 1);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Procedural grayscale relief map for Carrara marble & veined channels.
+ */
+export function createMarbleReliefTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d8d8d8';
+  ctx.fillRect(0, 0, 512, 256);
+
+  ctx.strokeStyle = '#9a9a9a';
+  ctx.lineWidth = 1.6;
+  for (let v = 0; v < 5; v++) {
+    let x = 50 + v * 95;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    for (let y = 0; y <= 256; y += 16) {
+      x += Math.sin(y * 0.05 + v) * 8;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Procedural grayscale relief map for cyberpunk carbon-weave & recessed circuits.
+ */
+export function createCyberpunkReliefTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#707070';
+  ctx.fillRect(0, 0, 256, 256);
+
+  for (let x = 0; x < 256; x += 8) {
+    for (let y = 0; y < 256; y += 8) {
+      ctx.fillStyle = ((x + y) % 16 === 0) ? '#b0b0b0' : '#484848';
+      ctx.fillRect(x, y, 4, 4);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(10, 4);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Shared seamless linen cardstock bump texture for property deed tile tops.
+ */
+let cachedLinenBump = null;
+export function createLinenCardstockBumpTexture() {
+  if (cachedLinenBump) return cachedLinenBump;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.strokeStyle = 'rgba(220, 220, 220, 0.28)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 256; i += 4) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(40, 40, 40, 0.22)';
+  for (let i = 2; i < 256; i += 4) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  tex.needsUpdate = true;
+  cachedLinenBump = tex;
+  return tex;
+}
+
+/**
+ * Procedural inlaid board rim bed texture (stitched walnut/leather, titanium, or gold-inlaid pearl).
+ * @param {'wood'|'cyberpunk'|'elegant'} style
+ */
+export function createInlaidRimTexture(style = 'wood') {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  if (style === 'cyberpunk') {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(8, 8, 496, 496);
+  } else if (style === 'elegant') {
+    ctx.fillStyle = '#ece6da';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, 496, 496);
+  } else {
+    // Wood: dark walnut / saddle-leather bed with fine brass/tan stitching
+    ctx.fillStyle = '#2a160c';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = 'rgba(180, 128, 72, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([8, 6]);
+    ctx.strokeRect(10, 10, 492, 492);
+    ctx.setLineDash([]);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = context.maxAnisotropy || 4;
+  tex.needsUpdate = true;
+  return tex;
+}

@@ -22,7 +22,11 @@ import {
   createProceduralMarbleBaseTexture,
   createWoodParkTexture,
   createCyberpunkParkTexture,
-  createElegantParkTexture
+  createElegantParkTexture,
+  createWoodReliefTexture,
+  createMarbleReliefTexture,
+  createCyberpunkReliefTexture,
+  createInlaidRimTexture
 } from './skinTextures.js';
 
 export * from './skinTextures.js';
@@ -31,10 +35,16 @@ export const BOARD_STYLES = ['wood', 'cyberpunk', 'elegant'];
 
 let cachedTextures = {
   woodBase: null,
+  woodRelief: null,
+  woodRim: null,
   woodPark: null,
   cyberBase: null,
+  cyberRelief: null,
+  cyberRim: null,
   cyberPark: null,
   marbleBase: null,
+  marbleRelief: null,
+  marbleRim: null,
   marblePark: null
 };
 
@@ -49,11 +59,16 @@ export function applyBoardStyle(styleName = 'wood') {
   // 1. Base plinth & body materials
   if (style === 'cyberpunk') {
     if (!cachedTextures.cyberBase) cachedTextures.cyberBase = createProceduralCyberpunkBaseTexture();
+    if (!cachedTextures.cyberRelief) cachedTextures.cyberRelief = createCyberpunkReliefTexture();
+    if (!cachedTextures.cyberRim) cachedTextures.cyberRim = createInlaidRimTexture('cyberpunk');
     if (!cachedTextures.cyberPark) cachedTextures.cyberPark = createCyberpunkParkTexture();
 
     const cyberMat = new THREE.MeshStandardMaterial({
       map: cachedTextures.cyberBase,
-      roughness: 0.22,
+      bumpMap: cachedTextures.cyberRelief,
+      bumpScale: 0.025,
+      roughnessMap: cachedTextures.cyberRelief,
+      roughness: 0.30,
       metalness: 0.65
     });
 
@@ -75,15 +90,15 @@ export function applyBoardStyle(styleName = 'wood') {
     });
 
     dioramaMeshes.cornerGroups.forEach(cg => {
-      if (cg.children[0]) cg.children[0].material = cyberCornerMat;
-      if (cg.children[1]) cg.children[1].material = cyberCornerMat;
-      if (cg.children[2]) cg.children[2].material = cyberNodeMat;
+      cg.children.forEach((child, idx) => {
+        child.material = idx === 2 ? cyberNodeMat : cyberCornerMat;
+      });
     });
 
-    // Rim: Gunmetal titanium with subtle edge accent
+    // Rim: Gunmetal titanium with recessed cyan edge accent
     if (dioramaMeshes.rimMesh) {
       dioramaMeshes.rimMesh.material = new THREE.MeshStandardMaterial({
-        color: 0x0f172a,
+        map: cachedTextures.cyberRim,
         roughness: 0.28,
         metalness: 0.85
       });
@@ -137,10 +152,14 @@ export function applyBoardStyle(styleName = 'wood') {
 
   } else if (style === 'elegant') {
     if (!cachedTextures.marbleBase) cachedTextures.marbleBase = createProceduralMarbleBaseTexture();
+    if (!cachedTextures.marbleRelief) cachedTextures.marbleRelief = createMarbleReliefTexture();
+    if (!cachedTextures.marbleRim) cachedTextures.marbleRim = createInlaidRimTexture('elegant');
     if (!cachedTextures.marblePark) cachedTextures.marblePark = createElegantParkTexture();
 
     const marbleMat = new THREE.MeshStandardMaterial({
       map: cachedTextures.marbleBase,
+      bumpMap: cachedTextures.marbleRelief,
+      bumpScale: 0.018,
       roughness: 0.15,
       metalness: 0.15
     });
@@ -157,17 +176,15 @@ export function applyBoardStyle(styleName = 'wood') {
     });
 
     dioramaMeshes.cornerGroups.forEach(cg => {
-      if (cg.children[0]) cg.children[0].material = goldCornerMat;
-      if (cg.children[1]) cg.children[1].material = goldCornerMat;
-      if (cg.children[2]) cg.children[2].material = goldCornerMat;
+      cg.children.forEach(child => { child.material = goldCornerMat; });
     });
 
-    // Rim: Champagne Gold
+    // Rim: Champagne Gold inlaid pearl marble
     if (dioramaMeshes.rimMesh) {
       dioramaMeshes.rimMesh.material = new THREE.MeshStandardMaterial({
-        color: 0xfacc15,
+        map: cachedTextures.marbleRim,
         roughness: 0.18,
-        metalness: 0.85
+        metalness: 0.35
       });
     }
 
@@ -217,11 +234,16 @@ export function applyBoardStyle(styleName = 'wood') {
   } else {
     // Default: 'wood' (Mahogany & Brass)
     if (!cachedTextures.woodBase) cachedTextures.woodBase = createProceduralWoodTexture();
+    if (!cachedTextures.woodRelief) cachedTextures.woodRelief = createWoodReliefTexture();
+    if (!cachedTextures.woodRim) cachedTextures.woodRim = createInlaidRimTexture('wood');
     if (!cachedTextures.woodPark) cachedTextures.woodPark = createWoodParkTexture();
 
     const woodMat = new THREE.MeshStandardMaterial({
       map: cachedTextures.woodBase,
-      roughness: 0.24,
+      bumpMap: cachedTextures.woodRelief,
+      bumpScale: 0.035,
+      roughnessMap: cachedTextures.woodRelief,
+      roughness: 0.34,
       metalness: 0.06
     });
 
@@ -236,16 +258,14 @@ export function applyBoardStyle(styleName = 'wood') {
     });
 
     dioramaMeshes.cornerGroups.forEach(cg => {
-      if (cg.children[0]) cg.children[0].material = brassCornerMat;
-      if (cg.children[1]) cg.children[1].material = brassCornerMat;
-      if (cg.children[2]) cg.children[2].material = brassCornerMat;
+      cg.children.forEach(child => { child.material = brassCornerMat; });
     });
 
     if (dioramaMeshes.rimMesh) {
       dioramaMeshes.rimMesh.material = new THREE.MeshStandardMaterial({
-        color: 0xdde3ea,
-        roughness: 0.55,
-        metalness: 0.05
+        map: cachedTextures.woodRim,
+        roughness: 0.42,
+        metalness: 0.08
       });
     }
 

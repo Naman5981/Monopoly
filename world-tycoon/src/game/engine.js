@@ -122,6 +122,9 @@ export function initEngine() {
   });
 
   registerNetworkCallbacks({
+    onResetStateSeq: () => {
+      resetStateSequenceTracker();
+    },
     onStartGame: () => {
       startNewMatch();
     },

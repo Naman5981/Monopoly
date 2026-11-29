@@ -99,13 +99,24 @@ export function drawOwnerRibbon(ctx, propState, isNight, isSunset, isCyber) {
   }
   ctx.fill();
 
-  // 3. Crisp Inner Border
+  // 3. Crisp Inner Border & Skeuomorphic Stitched Plaque Trim
   ctx.shadowColor = 'transparent';
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
   ctx.lineWidth = 2;
   ctx.stroke();
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+  ctx.lineWidth = 1.4;
+  if (typeof ctx.setLineDash === 'function') ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(rx + 4, ry + 4, rw - 8, rh - 8, Math.max(4, radius - 3));
+  else ctx.rect(rx + 4, ry + 4, rw - 8, rh - 8);
+  ctx.stroke();
+  if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
+  ctx.restore();
 
   // 4. Left Slot Badge (P1, P2...)
   const slotW = 50;

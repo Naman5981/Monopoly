@@ -10,6 +10,7 @@ import { context } from '../core/context.js';
 import { buildFestivalBalloon3D } from '../environment/clouds.js';
 import { buildRajasthanCenterpiece3D, createRajasthanDesertTexture } from './rajasthanCenter.js';
 import { buildCenterpiece3D, setCenterpieceConcept } from './centerpiece.js';
+import { createWoodReliefTexture, createInlaidRimTexture } from './skinTextures.js';
 import { matchSettings } from '../../game/state.js';
 
 /**
@@ -221,6 +222,19 @@ export function createWorldParkTexture() {
   rctx.lineWidth = 8;
   rctx.strokeRect(pm, pm, ps, ps);
 
+  // Subtle inner-rim ambient occlusion so the central park feels physically recessed
+  const aoTop = rctx.createLinearGradient(0, 0, 0, 28);
+  aoTop.addColorStop(0, 'rgba(0, 0, 0, 0.42)');
+  aoTop.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  rctx.fillStyle = aoTop;
+  rctx.fillRect(0, 0, 1024, 28);
+
+  const aoLeft = rctx.createLinearGradient(0, 0, 28, 0);
+  aoLeft.addColorStop(0, 'rgba(0, 0, 0, 0.36)');
+  aoLeft.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  rctx.fillStyle = aoLeft;
+  rctx.fillRect(0, 0, 28, 1024);
+
   const parkTex = new THREE.CanvasTexture(roadCanvas);
   parkTex.colorSpace = THREE.SRGBColorSpace;
   parkTex.anisotropy = 4;
@@ -258,9 +272,13 @@ export function buildDioramaBaseAndPark(boardGroup) {
   dioramaMeshes.shadowPlane = shadowPlane;
 
   const woodTex = createProceduralWoodTexture();
+  const woodRelief = createWoodReliefTexture();
   const woodMat = new THREE.MeshStandardMaterial({
     map: woodTex,
-    roughness: 0.24,
+    bumpMap: woodRelief,
+    bumpScale: 0.035,
+    roughnessMap: woodRelief,
+    roughness: 0.34,
     metalness: 0.06
   });
 
@@ -310,7 +328,16 @@ export function buildDioramaBaseAndPark(boardGroup) {
     wing2.position.set(0, 0, 0.55);
     const stud = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), cornerMat);
     stud.position.set(0.12, 0.14, 0.12);
-    cg.add(wing1, wing2, stud);
+    const rivet1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 8), cornerMat);
+    rivet1.rotation.x = Math.PI / 2;
+    rivet1.position.set(1.02, 0.14, 0.05);
+    const rivet2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 8), cornerMat);
+    rivet2.rotation.z = Math.PI / 2;
+    rivet2.position.set(0.05, 0.14, 1.02);
+    const rivet3 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 8), cornerMat);
+    rivet3.rotation.x = Math.PI / 2;
+    rivet3.position.set(1.02, -0.14, 0.05);
+    cg.add(wing1, wing2, stud, rivet1, rivet2, rivet3);
     cg.position.set(c.x, -0.62, c.z);
     cg.rotation.y = c.rot;
     boardGroup.add(cg);
@@ -318,7 +345,11 @@ export function buildDioramaBaseAndPark(boardGroup) {
   });
 
   const rimGeo = new THREE.BoxGeometry(29.9, 0.36, 29.9);
-  const rimMat = new THREE.MeshStandardMaterial({ color: 0xdde3ea, roughness: 0.55, metalness: 0.05 });
+  const rimMat = new THREE.MeshStandardMaterial({
+    map: createInlaidRimTexture('wood'),
+    roughness: 0.42,
+    metalness: 0.08
+  });
   const rimMesh = new THREE.Mesh(rimGeo, rimMat);
   rimMesh.position.y = 0.12;
   rimMesh.receiveShadow = true;

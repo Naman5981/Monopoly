@@ -22,7 +22,7 @@ import {
 } from '../three/scene.js';
 import { checkVictoryConditions, calculateTileRent } from '../game/rules.js';
 import { showVictoryModal } from '../ui/modals.js';
-import { animatePlayerEliminatedBanner, animateBankruptcyQuake } from '../ui/anim.js';
+import { animatePlayerEliminatedBanner, animateBankruptcyQuake, animateIslandJailbreak } from '../ui/anim.js';
 import { startSoldPropertiesAuctionSequence } from '../game/engine/auction.js';
 import { clearRentDebtWatchdog } from '../game/engine/strategies/PropertyLandingStrategy.js';
 import { networkState, networkCallbacks } from './p2pState.js';
@@ -137,7 +137,10 @@ export function executeIncomingNetworkAction(msg) {
         p.inIsland = false;
         p.islandTurns = 0;
         p.cash -= 150000;
+        if (displayedCash) displayedCash[msg.playerIdx] = p.cash;
         gameState.festivalPot += 150000;
+        animateIslandJailbreak(msg.playerIdx);
+        spawnFloatingCashOnHUD(msg.playerIdx, '-150K Bail', false);
         renderCornerHUDs();
         refreshActivePlayerTurnStatus();
       }
