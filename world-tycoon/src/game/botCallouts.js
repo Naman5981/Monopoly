@@ -6,7 +6,7 @@
 import { gameState, matchSettings } from './state.js';
 import { PLAYER_THEMES } from './data.js';
 import { fmtMoney } from './utils.js';
-import { showSpeechBubble } from '../three/pawns/speech.js';
+import { showBotCalloutBubble } from '../three/pawns/speech.js';
 
 const SCENARIO_TEMPLATES = {
   buyout: [
@@ -72,6 +72,6 @@ export function showBotCallout(scenario, playerIdx, opts = {}) {
   const text = pickBotCallout(scenario, opts);
   if (!text) return null;
   const colorHex = player.colorHex || PLAYER_THEMES[playerIdx]?.colorHex || '#f97316';
-  showSpeechBubble(text, opts.duration || 2800, { playerIdx, colorHex, isBotCallout: true });
+  showBotCalloutBubble(text, playerIdx, colorHex, opts.duration || 3500);
   return text;
 }

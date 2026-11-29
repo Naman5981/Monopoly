@@ -10,22 +10,17 @@ import { PLAYER_THEMES } from '../../game/data.js';
 import { updateHudState } from '../../svelte/stores/hudStore.js';
 
 let hideBubbleTimer = null;
+let hideBotCalloutTimer = null;
 let activeBubblePlayerIdx = null;
+let activeBotCalloutPlayerIdx = null;
 let bubbleKeySeq = 0;
+let botCalloutKeySeq = 0;
 const projectedWorldPos = new THREE.Vector3();
 
-/**
- * Projects 3D world position of the speaking/active player token onto 2D screen coordinates
- * with viewport edge clamping so callouts never clip off-screen.
- */
-export function updateSpeechBubbleScreenPosition() {
-  if (typeof document === 'undefined') return;
-  const bubble = document.getElementById('token-speech-bubble');
+function projectPawnBubble(elementId, targetIdx) {
+  const bubble = document.getElementById(elementId);
   if (!bubble || bubble.classList.contains('hidden')) return;
 
-  const targetIdx = (activeBubblePlayerIdx !== null && activeBubblePlayerIdx !== undefined)
-    ? activeBubblePlayerIdx
-    : gameState.currentPlayerIdx;
   const activeMesh = context.playerMeshes[targetIdx];
   if (!activeMesh || !context.camera) return;
 
@@ -44,7 +39,73 @@ export function updateSpeechBubbleScreenPosition() {
 }
 
 /**
- * Displays speech text / bot callout anchored to a player's 3D token.
+ * Projects 3D world position of the speaking/active player token and active bot callout
+ * onto 2D screen coordinates with viewport edge clamping.
+ */
+export function updateSpeechBubbleScreenPosition() {
+  if (typeof document === 'undefined') return;
+  const speechTarget = (activeBubblePlayerIdx !== null && activeBubblePlayerIdx !== undefined)
+    ? activeBubblePlayerIdx
+    : gameState.currentPlayerIdx;
+  projectPawnBubble('token-speech-bubble', speechTarget);
+
+  if (activeBotCalloutPlayerIdx !== null && activeBotCalloutPlayerIdx !== undefined) {
+    projectPawnBubble('bot-callout-bubble', activeBotCalloutPlayerIdx);
+  }
+}
+
+/**
+ * Displays a dedicated bot trash-talk callout anchored to the bot's 3D token,
+ * independent of routine turn/chance speech bubbles.
+ * @param {string} text
+ * @param {number} playerIdx
+ * @param {string} colorHex
+ * @param {number} duration
+ */
+export function showBotCalloutBubble(text, playerIdx, colorHex = '#f97316', duration = 3500) {
+  activeBotCalloutPlayerIdx = playerIdx;
+  botCalloutKeySeq++;
+
+  updateHudState({
+    botCallout: {
+      visible: true,
+      text,
+      colorHex,
+      playerIdx,
+      key: botCalloutKeySeq
+    }
+  });
+
+  if (typeof document !== 'undefined') {
+    const bubble = document.getElementById('bot-callout-bubble');
+    if (bubble) {
+      bubble.classList.remove('hidden');
+      projectPawnBubble('bot-callout-bubble', playerIdx);
+    }
+  }
+
+  if (hideBotCalloutTimer) clearTimeout(hideBotCalloutTimer);
+  hideBotCalloutTimer = setTimeout(() => {
+    activeBotCalloutPlayerIdx = null;
+    updateHudState({
+      botCallout: {
+        visible: false,
+        text: '',
+        colorHex,
+        playerIdx: null,
+        key: botCalloutKeySeq
+      }
+    });
+    if (typeof document !== 'undefined') {
+      const bubble = document.getElementById('bot-callout-bubble');
+      if (bubble) bubble.classList.add('hidden');
+    }
+  }, duration);
+}
+
+/**
+ * Displays speech text / emote reaction anchored to a player's 3D token.
+ * Skips overwriting if a bot callout is currently active on the exact same pawn.
  * @param {string} text
  * @param {number} duration - Time in milliseconds before auto-hide
  * @param {{ playerIdx?: number|null, colorHex?: string, isBotCallout?: boolean }} [options]
@@ -53,6 +114,11 @@ export function showSpeechBubble(text, duration = 2600, options = {}) {
   const pIdx = (options.playerIdx !== undefined && options.playerIdx !== null)
     ? options.playerIdx
     : gameState.currentPlayerIdx;
+
+  if (activeBotCalloutPlayerIdx !== null && activeBotCalloutPlayerIdx === pIdx && !options.isBotCallout) {
+    return;
+  }
+
   const player = gameState.players?.[pIdx];
   const colorHex = options.colorHex || player?.colorHex || PLAYER_THEMES[pIdx]?.colorHex || '#f97316';
   const isBotCallout = Boolean(options.isBotCallout ?? player?.isAI);

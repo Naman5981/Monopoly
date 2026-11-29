@@ -63,6 +63,13 @@ const initialHudState = {
     playerIdx: null,
     isBotCallout: false,
     key: 0
+  },
+  botCallout: {
+    visible: false,
+    text: '',
+    colorHex: '#f97316',
+    playerIdx: null,
+    key: 0
   }
 };
 

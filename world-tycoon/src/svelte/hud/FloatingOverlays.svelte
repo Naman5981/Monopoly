@@ -10,6 +10,7 @@
   hudStore.subscribe(val => { hud = val || {}; });
 
   const speech = $derived(hud.speechBubble || {});
+  const botCallout = $derived(hud.botCallout || {});
   const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
 
   function openFestivalBoostModal() {
@@ -30,6 +31,21 @@
         <span class="token-speech-dot" style="background-color: {speech.colorHex || '#f97316'};"></span>
       {/if}
       <span>{speech.text || ''}</span>
+    </span>
+  {/key}
+</div>
+
+<!-- Dedicated Bot Trash-Talk Callout (persists independently across turn/chance transitions) -->
+<div
+  id="bot-callout-bubble"
+  role="status"
+  aria-live="polite"
+  class="token-speech-bubble {isDarkTheme ? 'token-speech-dark' : ''} {botCallout.visible ? '' : 'hidden'}"
+>
+  {#key botCallout.key}
+    <span class="token-speech-inner">
+      <span class="token-speech-dot" style="background-color: {botCallout.colorHex || '#f97316'};"></span>
+      <span>{botCallout.text || ''}</span>
     </span>
   {/key}
 </div>
