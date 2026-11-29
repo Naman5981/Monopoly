@@ -18,6 +18,7 @@ import { ARCHETYPES } from '../setup.js';
 import { animateModalPunchIn } from '../anim.js';
 import { playVictoryCinematicOrbit, playIntroCinematicFlyIn, playMonopolyThreatCinematic, playMonopolyGroupFocus, cancelActiveCutscene } from '../../three/theatre.js';
 import { getTileWorldPosition } from '../../three/board/coords.js';
+import { updateLobbyStore } from '../../svelte/stores/lobbyStore.js';
 import { context } from '../../three/core/context.js';
 import { setPlayerPortraitMood } from '../portraitRenderer.js';
 import { get } from 'svelte/store';
@@ -45,13 +46,8 @@ export function showVictoryModal(winner, victoryDetails = null) {
     window.cancelAllGameTimers();
   }
 
-  // Ensure lobby screen is hidden so victory dialog box is unconditionally visible
-  const landingScreen = document.getElementById('landing-setup-screen');
-  if (landingScreen) {
-    landingScreen.classList.add('hidden');
-    landingScreen.style.display = 'none';
-    landingScreen.style.opacity = '0';
-  }
+  // Ensure lobby screen is hidden via reactive store so victory dialog box is unconditionally visible
+  updateLobbyStore({ visible: false });
 
   updateModalSlice('monopolyCelebration', { visible: false });
 

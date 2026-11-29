@@ -282,30 +282,14 @@ export function startGameFromLandingPage() {
     broadcastStartOnlineMatch();
   }
 
-  const landingScreen = document.getElementById('landing-setup-screen');
-
   // Play celebratory sound (start audio reduced by 20%) & burst confetti
   playSFX('gameStart');
   fireConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.45, 120);
 
-  // Smooth exit animation
-  if (landingScreen) {
-    landingScreen.style.pointerEvents = 'none';
-    landingScreen.style.transition = 'opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
-    landingScreen.style.opacity = '0';
-    landingScreen.style.transform = 'scale(0.94) translateY(-20px)';
-    setTimeout(() => {
-      landingScreen.classList.add('hidden');
-      landingScreen.classList.remove('flex');
-      landingScreen.style.setProperty('display', 'none', 'important');
-      landingScreen.style.pointerEvents = '';
-    }, 400);
-  }
-
   // Trigger Theatre.js cinematic camera fly-in swoop
   playIntroCinematicFlyIn();
 
-  // Reveal in-game HUD layers via reactive store/helper
+  // Hide lobby and reveal in-game HUD layers via reactive store/helper
   updateLobbyStore({ visible: false });
   revealGameHud();
 
@@ -327,6 +311,18 @@ export function openLandingSetupScreen() {
 
   updateModalSlice('victory', { visible: false });
   updateLobbyStore({ visible: true });
+  if (typeof document !== 'undefined') {
+    const landingScreen = document.getElementById('landing-setup-screen');
+    if (landingScreen) {
+      landingScreen.classList.remove('hidden');
+      landingScreen.classList.add('flex');
+      landingScreen.style.display = '';
+      landingScreen.style.opacity = '';
+      landingScreen.style.transform = '';
+      landingScreen.style.pointerEvents = '';
+      landingScreen.style.transition = '';
+    }
+  }
   hideGameHud();
 
   if (networkState.isMultiplayer) {

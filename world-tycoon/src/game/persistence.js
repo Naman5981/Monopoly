@@ -221,12 +221,6 @@ export function resumeSavedMatch() {
     closeAllGameModals();
     closeResumeModal();
     updateLobbyStore({ visible: false });
-    const landing = document.getElementById('landing-setup-screen');
-    if (landing) {
-      landing.classList.add('hidden');
-      landing.classList.remove('flex');
-      landing.style.setProperty('display', 'none', 'important');
-    }
 
     try {
       playSFX('win');
