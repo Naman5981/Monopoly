@@ -3,7 +3,7 @@
  * Multiplayer UI state indicators, badges, invite link copying, and disconnect handlers.
  */
 
-import { gameState, setupPlayers, setLocalPlayerIdx, matchSettings, getSavedPlayerName, setLobbyPlayerCount } from '../game/state.js';
+import { gameState, setupPlayers, setLocalPlayerIdx, matchSettings, getSavedPlayerName, getSavedPlayerPawnStyle, setLobbyPlayerCount } from '../game/state.js';
 import { PLAYER_THEMES } from '../game/data.js';
 import { logEvent } from '../ui/hud.js';
 import { playSFX } from '../game/audio.js';
@@ -55,6 +55,9 @@ export function leaveMultiplayerRoom() {
         ? setupPlayers[0].name
         : getSavedPlayerName();
       setupPlayers[0].name = restoredName;
+      if (!snapshot) {
+        setupPlayers[0].hatStyle = getSavedPlayerPawnStyle();
+      }
       setupPlayers[0].isAI = false;
       setupPlayers[0].isOnlinePeer = false;
       setupPlayers[0].peerId = null;

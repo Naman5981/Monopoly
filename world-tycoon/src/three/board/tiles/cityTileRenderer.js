@@ -7,7 +7,7 @@ import { GROUP_META, PLAYER_THEMES } from '../../../game/data.js';
 import { gameState, matchSettings } from '../../../game/state.js';
 import { fmtMoney } from '../../../game/utils.js';
 import { calculateTileRent } from '../../../game/rules.js';
-import { BOARD_FONT_FAMILY, drawCadastralGrid, drawWhiteNeonText, drawCrispNeonPrice } from './canvasUtils.js';
+import { BOARD_FONT_FAMILY, drawCadastralGrid, drawWhiteNeonText, drawCrispNeonPrice, fillRoundRect } from './canvasUtils.js';
 
 const THEME_ICONS = ['🎩', '✈️', '🧭', '⚡', '👑', '💎'];
 
@@ -233,25 +233,25 @@ export function drawUnownedPill(ctx, isCyber) {
 
 function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isSunset, isCyber }) {
   const nameLen = tile.name.length;
-  const nameFontSize = nameLen <= 6 ? 84 : (nameLen <= 9 ? 70 : (nameLen <= 11 ? 58 : 48));
+  const nameFontSize = nameLen <= 6 ? 88 : (nameLen <= 9 ? 74 : (nameLen <= 11 ? 62 : 52));
   const nameFont = `900 ${nameFontSize}px ${BOARD_FONT_FAMILY}`;
   const maxTextW = isOwned ? 424 : 452;
 
   const valStr = isOwned ? fmtMoney(calculateTileRent(tile.id)) : fmtMoney(tile.price);
   const valLen = valStr.length;
-  const valFontSize = valLen <= 4 ? 148 : (valLen <= 5 ? 134 : (valLen <= 6 ? 120 : 106));
+  const valFontSize = valLen <= 4 ? 122 : (valLen <= 5 ? 110 : (valLen <= 6 ? 98 : 86));
   const valFont = `900 ${valFontSize}px ${BOARD_FONT_FAMILY}`;
 
   const isFestivalBoost = Boolean(isOwned && propState?.festivalBoost);
-  const nameY = isOwned ? 245 : 220;
-  const valY = isFestivalBoost ? 398 : 365;
+  const nameY = isOwned ? 242 : 210;
+  const valY = isFestivalBoost ? 402 : (isOwned ? 378 : 368);
   const rentColor = isFestivalBoost
-    ? ((isNight || isSunset || isCyber) ? '#fde047' : '#92400e')
-    : (isOwned ? getOwnerThemeColor(propState) : '#b91c1c');
+    ? ((isNight || isSunset || isCyber) ? '#fde047' : '#78350f')
+    : (isOwned ? getOwnerThemeColor(propState) : '#064e3b');
 
   if (isFestivalBoost) {
     drawFestivalCornerSash(ctx);
-    drawFestivalBadge(ctx, 298);
+    drawFestivalBadge(ctx, 294);
   }
 
   if (isNight || isSunset) {
@@ -266,19 +266,49 @@ function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isS
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  // High-contrast City Name
   ctx.strokeStyle = isCyber ? '#020617' : '#ffffff';
-  ctx.lineWidth = isCyber ? 10 : 12;
+  ctx.lineWidth = isCyber ? 10 : 10;
   ctx.font = nameFont;
   ctx.strokeText(tile.name, 256, nameY, maxTextW);
-  ctx.fillStyle = isCyber ? '#ffffff' : '#0f172a';
+  ctx.fillStyle = isCyber ? '#ffffff' : '#020617';
   ctx.fillText(tile.name, 256, nameY, maxTextW);
 
-  ctx.strokeStyle = isCyber ? '#020617' : '#ffffff';
-  ctx.lineWidth = isCyber ? 12 : 14;
+  // High-contrast Price / Rent Pill Badge for instant isometric legibility
+  const pillH = isFestivalBoost ? 96 : 112;
+  const pillW = 420;
+  const pillX = 256 - pillW / 2;
+  const pillY = valY - pillH / 2;
+
+  ctx.save();
+  if (isCyber) {
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = isOwned ? rentColor : '#38bdf8';
+  } else if (isFestivalBoost) {
+    ctx.fillStyle = '#fef3c7';
+    ctx.strokeStyle = '#d97706';
+  } else if (isOwned) {
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = rentColor;
+  } else {
+    ctx.fillStyle = '#dcfce7';
+    ctx.strokeStyle = '#059669';
+  }
+  ctx.lineWidth = 5;
+  fillRoundRect(ctx, pillX, pillY, pillW, pillH, 22, true, true);
+  ctx.restore();
+
   ctx.font = valFont;
-  ctx.strokeText(valStr, 256, valY, maxTextW);
-  ctx.fillStyle = isOwned ? rentColor : (isCyber ? '#38bdf8' : '#047857');
-  ctx.fillText(valStr, 256, valY, maxTextW);
+  if (isCyber) {
+    ctx.fillStyle = isOwned ? '#ffffff' : '#38bdf8';
+  } else if (isFestivalBoost) {
+    ctx.fillStyle = '#78350f';
+  } else if (isOwned) {
+    ctx.fillStyle = adjustColorBrightness(rentColor, -0.26);
+  } else {
+    ctx.fillStyle = '#064e3b';
+  }
+  ctx.fillText(valStr, 256, valY + 2, pillW - 28);
 }
 
 export function drawCityTile(ctx, tile, propState, isOwned, isNight, isSunset, isCyber) {
@@ -290,23 +320,23 @@ export function drawCityTile(ctx, tile, propState, isOwned, isNight, isSunset, i
   const stripX = isOwned ? 28 : 16;
   const stripY = isOwned ? 28 : 16;
   const stripW = isOwned ? 456 : 480;
-  const stripH = isOwned ? 80 : 70;
+  const stripH = isOwned ? 80 : 76;
   const dividerColor = (isCyber || isNight) ? '#ffffff' : '#0f172a';
 
   ctx.fillStyle = groupColor;
   ctx.fillRect(stripX, stripY, stripW, stripH);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.40)';
-  ctx.fillRect(stripX, stripY, stripW, 7);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.fillRect(stripX, stripY, stripW, 6);
   ctx.fillStyle = dividerColor;
-  ctx.fillRect(stripX, stripY + stripH, stripW, 4);
+  ctx.fillRect(stripX, stripY + stripH, stripW, 5);
 
   // Bottom District Color Footer Bar (360° visibility when camera rotates behind skyscrapers)
-  const footerY = isOwned ? 464 : 478;
-  const footerH = isOwned ? 18 : 16;
+  const footerY = isOwned ? 464 : 474;
+  const footerH = isOwned ? 18 : 22;
   ctx.fillStyle = groupColor;
   ctx.fillRect(stripX, footerY, stripW, footerH);
   ctx.fillStyle = dividerColor;
-  ctx.fillRect(stripX, footerY - 3, stripW, 3);
+  ctx.fillRect(stripX, footerY - 4, stripW, 4);
 
   // High-contrast Owner Ribbon (if owned)
   if (isOwned && propState) {

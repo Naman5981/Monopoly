@@ -8,6 +8,16 @@
   import { onMount } from 'svelte';
   import { initLobbyHeroStage, updateLobbyHeroAvatar } from '../../three/scene.js';
 
+  const ARCHETYPE_OPTIONS = [
+    { id: 0, name: 'Maharaja', icon: '🪷' },
+    { id: 1, name: 'Astro-Tycoon', icon: '🚀' },
+    { id: 2, name: 'Shogun', icon: '⛩️' },
+    { id: 3, name: 'Alchemist', icon: '🔮' },
+    { id: 4, name: 'Beat Mogul', icon: '🎧' },
+    { id: 5, name: 'Pharaoh', icon: '🏺' },
+    { id: 6, name: 'Viking Jarl', icon: '🛡️' }
+  ];
+
   const CANDY_PALETTE = [
     { hex: '#ef4444', charColor: 0xef4444, name: 'Ruby Red' },
     { hex: '#3b82f6', charColor: 0x3b82f6, name: 'Sky Blue' },
@@ -51,8 +61,9 @@
     }
   });
 
-  function prevArchetype() {
-    window.cycleAvatarPrev?.();
+  function selectArchetype(archIdx) {
+    const targetIdx = state.selectedPlayerIdx || 0;
+    window.setPlayerArchetype?.(targetIdx, archIdx);
   }
 
   function nextArchetype() {
@@ -89,17 +100,34 @@
 
   <!-- Hero 3D Stage Section with Integrated Archetype Badge Dock -->
   <div id="lobby-hero-stage-group" class="relative z-20 flex flex-col items-center justify-center my-auto w-full">
-    <!-- Archetype Selector Header Anchored Above 3D Model -->
-    <div class="flex items-center justify-center gap-2 sm:gap-2.5 mb-1 sm:mb-1.5">
-      <button id="setup-archetype-carousel-prev" onclick={prevArchetype} class="game-circle-btn bg-white hover:bg-slate-50 text-sky-600 font-black text-sm shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95" title="Previous Archetype" aria-label="Previous Archetype">
-        <i class="fa-solid fa-chevron-left text-xs sm:text-sm"></i>
-      </button>
-      <button type="button" id="setup-character-archetype-name" disabled={!isTitle} class="px-4 sm:px-5 py-1 sm:py-1.5 rounded-full bg-white/95 text-slate-900 font-black text-xs sm:text-sm shadow-md border-2 border-white flex items-center gap-1.5 {isTitle ? 'cursor-pointer hover:bg-white transition-transform hover:scale-[1.02] active:scale-[0.98]' : 'cursor-default'} select-none" onclick={nextArchetype} title={isTitle ? 'Click to cycle next archetype' : 'Archetype'} aria-label="Cycle avatar archetype">
-        <span>{state.archetypeIcon || '🎩'}</span>
-        <span class="tracking-wide">{state.archetypeName || 'BANKER'}</span>
-      </button>
-      <button id="setup-archetype-carousel-next" onclick={nextArchetype} class="game-circle-btn bg-white hover:bg-slate-50 text-sky-600 font-black text-sm shadow-md cursor-pointer transition-transform hover:scale-105 active:scale-95" title="Next Archetype" aria-label="Next Archetype">
-        <i class="fa-solid fa-chevron-right text-xs sm:text-sm"></i>
+    <!-- Archetype Selector Header Anchored Above 3D Model (Option 2: Direct 7-Icon Dock) -->
+    <div class="flex flex-col items-center gap-1.5 mb-1 sm:mb-1.5">
+      {#if isTitle}
+        <div id="setup-archetype-dock" role="radiogroup" aria-label="Select Pawn Style" class="flex items-center gap-1 bg-white/90 backdrop-blur-xs p-1 rounded-full border-2 border-white shadow-md">
+          {#each ARCHETYPE_OPTIONS as arch}
+            {@const isActive = ((activePlayer?.hatStyle ?? 0) % 7) === arch.id}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={isActive}
+              aria-label={arch.name}
+              title={arch.name}
+              onclick={() => selectArchetype(arch.id)}
+              class="w-9 h-9 rounded-full flex items-center justify-center text-base transition-[transform,background-color,box-shadow] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 active:scale-[0.96] {isActive ? 'bg-sky-500 text-white shadow-md scale-105' : 'bg-transparent hover:bg-slate-200/80 hover:-translate-y-0.5'}"
+            >
+              <span class="select-none leading-none">{arch.icon}</span>
+            </button>
+          {/each}
+        </div>
+      {/if}
+      <button type="button" id="setup-character-archetype-name" disabled={!isTitle} class="px-4 py-0.5 rounded-full {isTitle ? 'bg-slate-900/75 text-white border border-white/25 cursor-pointer hover:bg-slate-900/90 active:scale-[0.96]' : 'bg-white/15 text-slate-200 border border-white/20 cursor-default'} font-black text-[11px] sm:text-xs shadow-sm flex items-center justify-center gap-1.5 tracking-widest uppercase select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" onclick={nextArchetype} title={isTitle ? 'Click to cycle next archetype' : 'Locked in lobby — change on Home Screen'} aria-label="Pawn archetype name">
+        {#if !isTitle}
+          <span>{state.archetypeIcon || '🪷'}</span>
+        {/if}
+        <span>{state.archetypeName || 'MAHARAJA'}</span>
+        {#if !isTitle}
+          <i class="fa-solid fa-lock text-[9px] text-slate-400 ml-0.5" aria-hidden="true"></i>
+        {/if}
       </button>
     </div>
 

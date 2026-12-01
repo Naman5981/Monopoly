@@ -6,6 +6,8 @@ setupBrowserMocks();
 import { gameState } from '../src/game/state.js';
 import { networkState } from '../src/network/p2pState.js';
 import { BOARD_TILES } from '../src/game/data.js';
+import { get } from 'svelte/store';
+import { hudStore } from '../src/svelte/stores/hudStore.js';
 import {
   openBuyoutCityModal,
   confirmBuyoutCity,
@@ -75,8 +77,8 @@ describe('Hostile Buyout Lifecycle & P2P Synchronization (/bug-hunter)', () => {
     const passBtn = document.getElementById('btn-pass-buyout');
     assert.match(passBtn.innerHTML, /PASS \(12s\)/);
 
-    const statusPill = document.getElementById('hud-status-pill-text');
-    assert.match(statusPill.innerHTML || statusPill.textContent, /Hostile buyout option for/);
+    const statusText = get(hudStore).statusPill.text;
+    assert.match(statusText, /Hostile buyout option for/);
   });
 
   it('confirms buyout: transfers cash, updates ownership, applies bank tax, and concludes turn', () => {

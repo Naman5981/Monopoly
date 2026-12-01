@@ -33,8 +33,8 @@ import { createLinenCardstockBumpTexture } from './skinTextures.js';
  */
 export function createTileTexture(tile, propState, isUpright = false) {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
+  c.width = 1024;
+  c.height = 1024;
 
   // Render tile face directly to canvas context
   drawTileToCanvas(c, tile, propState, isUpright);
@@ -116,8 +116,9 @@ export function buildAllBoardTiles3D(boardGroup) {
       emissiveMap: emissiveTex || null,
       emissive: new THREE.Color(emissiveTex ? 0xffffff : 0x000000),
       emissiveIntensity: emissiveTex ? (isNight ? 0.85 : 0.55) : 0,
-      roughness: isCyber ? 0.20 : (isElegant ? 0.16 : 0.34),
-      metalness: isCyber ? 0.15 : (isElegant ? 0.08 : 0.02)
+      roughness: isCyber ? 0.32 : (isElegant ? 0.48 : 0.72),
+      metalness: isCyber ? 0.15 : (isElegant ? 0.06 : 0.02),
+      envMapIntensity: isCyber ? 0.45 : 0.16
     });
     const isCorner = [0, 8, 16, 24].includes(tile.id);
     const tileW = isCorner ? 3.60 : 2.96;

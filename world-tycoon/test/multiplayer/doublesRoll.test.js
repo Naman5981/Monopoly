@@ -11,6 +11,8 @@ setupBrowserMocks();
 import { gameState, isHumanTurnActionable, setLocalPlayerIdx } from '../../src/game/state.js';
 import { networkState, registerNetworkCallbacks } from '../../src/network/p2pState.js';
 import { executeIncomingNetworkAction } from '../../src/network/p2pActions.js';
+import { get } from 'svelte/store';
+import { hudStore } from '../../src/svelte/stores/hudStore.js';
 import { refreshActivePlayerTurnStatus } from '../../src/ui/hud.js';
 
 describe('Multiplayer Doubles Roll & Turn Progression', () => {
@@ -58,14 +60,14 @@ describe('Multiplayer Doubles Roll & Turn Progression', () => {
     networkState.localPlayerIdx = 0;
     setLocalPlayerIdx(0);
     refreshActivePlayerTurnStatus();
-    const pillTextActive = document.getElementById('hud-status-pill-text')?.innerHTML || '';
+    const pillTextActive = get(hudStore).statusPill.text || '';
     assert.match(pillTextActive, /Doubles Re-Roll/, 'Active player should see Doubles Re-Roll prompt');
 
     // Observer (Y399) status check
     networkState.localPlayerIdx = 1;
     setLocalPlayerIdx(1);
     refreshActivePlayerTurnStatus();
-    const pillTextObserver = document.getElementById('hud-status-pill-text')?.innerHTML || '';
+    const pillTextObserver = get(hudStore).statusPill.text || '';
     assert.match(pillTextObserver, /LAPTOP.*rolled doubles/, 'Observer should see waiting for doubles roll prompt');
   });
 

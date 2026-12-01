@@ -32,143 +32,128 @@ const avatarGeoms = {
 
 Object.values(avatarGeoms).forEach(g => { g.userData = { isShared: true }; });
 
-function buildAviationHat(group, hatMat, goldMat, darkMat) {
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.365, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.60), hatMat);
-  cap.position.y = 0.04;
-  group.add(cap);
-
-  [-0.34, 0.34].forEach(fx => {
-    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.18), hatMat);
-    flap.position.set(fx, -0.02, 0.02);
-    flap.rotation.z = fx < 0 ? 0.12 : -0.12;
-    const buckle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 10), goldMat);
-    buckle.rotation.z = Math.PI / 2;
-    buckle.position.set(fx < 0 ? fx - 0.04 : fx + 0.04, -0.08, 0.02);
-    group.add(flap, buckle);
-  });
-
-  const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.375, 0.05, 24), darkMat);
-  strap.position.y = 0.20;
-  group.add(strap);
-
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.85, roughness: 0.12 });
-  [-0.13, 0.13].forEach(gx => {
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.06, 16), goldMat);
-    rim.rotation.x = Math.PI / 2;
-    rim.position.set(gx, 0.21, 0.33);
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.07, 16), lensMat);
-    lens.rotation.x = Math.PI / 2;
-    lens.position.set(gx, 0.21, 0.335);
-    group.add(rim, lens);
-  });
+function buildMaharajaTurban(group, goldMat, whiteMat) {
+  const turbanMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.42, metalness: 0.15 });
+  const wrap1 = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.14, 14, 28), turbanMat);
+  wrap1.rotation.x = Math.PI / 2;
+  wrap1.position.y = 0.24;
+  const wrap2 = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.12, 14, 28), turbanMat);
+  wrap2.rotation.set(Math.PI / 2 - 0.18, 0, 0.12);
+  wrap2.position.y = 0.36;
+  const topDome = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 14), turbanMat);
+  topDome.position.y = 0.34;
+  const brooch = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), goldMat);
+  brooch.position.set(0, 0.33, 0.36);
+  const plume = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.42, 10), whiteMat);
+  plume.position.set(0.03, 0.58, 0.25);
+  plume.rotation.set(-0.22, 0, -0.18);
+  group.add(wrap1, wrap2, topDome, brooch, plume);
 }
 
-function buildTopHat(group, darkMat, goldMat, whiteMat) {
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.04, 28), darkMat);
-  brim.position.y = 0.25;
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.29, 0.44, 28), darkMat);
-  crown.position.y = 0.47;
-  const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.295, 0.07, 28), goldMat);
-  ribbon.position.y = 0.30;
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.02), whiteMat);
-  buckle.position.set(0, 0.30, 0.31);
-  group.add(brim, crown, ribbon, buckle);
+function buildAstroHelmet(group, goldMat) {
+  const domeMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.38 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.50, 26, 20), domeMat);
+  dome.position.y = 0.04;
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.055, 12, 26), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.22 }));
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = -0.26;
+  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.28, 10), goldMat);
+  stalk.position.set(0, 0.64, 0);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 12), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.9 }));
+  orb.position.set(0, 0.80, 0);
+  group.add(dome, collar, stalk, orb);
 }
 
-function buildBowlerHat(group, hatMat, darkMat) {
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.52, 0.045, 24), hatMat);
-  brim.position.y = 0.22;
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hatMat);
-  dome.position.y = 0.22;
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.05, 24), darkMat);
-  band.position.y = 0.24;
-  group.add(brim, dome, band);
+function buildShogunKabuto(group, goldMat) {
+  const kMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.28, metalness: 0.65 });
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.38, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), kMat);
+  bowl.position.y = 0.08;
+  const neckGuard = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 0.18, 22, 1, true, Math.PI * 0.65, Math.PI * 1.7), kMat);
+  neckGuard.position.y = 0.02;
+  const crestL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.44, 0.03), goldMat);
+  crestL.position.set(-0.18, 0.48, 0.26);
+  crestL.rotation.z = 0.58;
+  const crestR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.44, 0.03), goldMat);
+  crestR.position.set(0.18, 0.48, 0.26);
+  crestR.rotation.z = -0.58;
+  const crestGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), goldMat);
+  crestGem.position.set(0, 0.30, 0.33);
+  group.add(bowl, neckGuard, crestL, crestR, crestGem);
 }
 
-function buildCyberVisor(group, goldMat) {
-  const visorMat = new THREE.MeshStandardMaterial({
-    color: 0x0ea5e9,
-    emissive: 0x0284c7,
-    emissiveIntensity: 0.65,
-    roughness: 0.10,
-    metalness: 0.90,
-    transparent: true,
-    opacity: 0.88
-  });
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.11, 0.16), visorMat);
-  visor.position.set(0, 0.07, 0.30);
-  const hudLine = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.015, 0.17), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-  hudLine.position.set(0, 0.07, 0.31);
-  const crownBand = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 10, 24, Math.PI), goldMat);
-  crownBand.position.set(0, 0.06, 0);
-  group.add(visor, hudLine, crownBand);
-}
-
-function buildCrown(group, goldMat) {
-  const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.33, 0.11, 24), goldMat);
-  crownBase.position.y = 0.27;
-  const velvetMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.70 });
-  const velvetDome = new THREE.Mesh(new THREE.SphereGeometry(0.31, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), velvetMat);
-  velvetDome.position.y = 0.27;
-  group.add(crownBase, velvetDome);
-
-  const rubyMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.15, metalness: 0.85, emissive: 0x9f1239, emissiveIntensity: 0.4 });
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2;
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.20, 4), goldMat);
-    spike.position.set(Math.sin(angle) * 0.33, 0.40, Math.cos(angle) * 0.33);
-    const ruby = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), rubyMat);
-    ruby.position.set(Math.sin(angle) * 0.35, 0.31, Math.cos(angle) * 0.35);
-    group.add(spike, ruby);
-  }
-}
-
-function buildFedora(group) {
-  const fedoraMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48 });
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.04, 24), fedoraMat);
-  brim.position.y = 0.24;
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.32, 0.30, 24), fedoraMat);
-  crown.position.y = 0.39;
-  const bandMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.85, emissive: 0x0284c7, emissiveIntensity: 0.3 });
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.325, 0.065, 24), bandMat);
+function buildAlchemistHat(group, goldMat) {
+  const wizMat = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.45, metalness: 0.15 });
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.58, 0.045, 26), wizMat);
+  brim.position.y = 0.23;
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.72, 24), wizMat);
+  cone.position.set(0.04, 0.58, -0.02);
+  cone.rotation.z = -0.14;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.34, 0.075, 24), goldMat);
   band.position.y = 0.28;
-  group.add(brim, crown, band);
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.8 }));
+  gem.position.set(0, 0.29, 0.35);
+  group.add(brim, cone, band, gem);
 }
 
-function buildBicorn(group, goldMat) {
-  const bicornMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.38 });
-  const baseCap = new THREE.Mesh(new THREE.SphereGeometry(0.33, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), bicornMat);
-  baseCap.position.y = 0.20;
+function buildBeatMogulHeadphones(group, darkMat) {
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.045, 12, 26, Math.PI), darkMat);
+  band.position.y = 0.06;
+  const neonMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.85, roughness: 0.2 });
+  [-0.38, 0.38].forEach(ex => {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.11, 20), darkMat);
+    cup.rotation.z = Math.PI / 2;
+    cup.position.set(ex, 0.04, 0);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 10, 20), neonMat);
+    ring.rotation.y = Math.PI / 2;
+    ring.position.set(ex < 0 ? ex - 0.055 : ex + 0.055, 0.04, 0);
+    group.add(cup, ring);
+  });
+  group.add(band);
+}
 
-  const wingGeo = new THREE.CylinderGeometry(0.38, 0.46, 0.26, 24, 1, false, 0, Math.PI);
-  const frontWing = new THREE.Mesh(wingGeo, bicornMat);
-  frontWing.position.set(0, 0.33, 0.04);
-  frontWing.rotation.x = 0.18;
-  frontWing.scale.set(1.15, 1.0, 0.55);
+function buildPharaohNemes(group, goldMat) {
+  const lapisMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.32, metalness: 0.45 });
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.37, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), goldMat);
+  crown.position.y = 0.06;
+  const headband = new THREE.Mesh(new THREE.TorusGeometry(0.375, 0.04, 10, 24), lapisMat);
+  headband.rotation.x = Math.PI / 2;
+  headband.position.y = 0.18;
+  [-0.36, 0.36].forEach(wx => {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.26), goldMat);
+    wing.position.set(wx, -0.02, -0.04);
+    wing.rotation.z = wx < 0 ? 0.22 : -0.22;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.27), lapisMat);
+    stripe.position.set(wx, 0.02, -0.04);
+    stripe.rotation.z = wx < 0 ? 0.22 : -0.22;
+    group.add(wing, stripe);
+  });
+  const uraeus = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 8), goldMat);
+  uraeus.position.set(0, 0.32, 0.34);
+  uraeus.rotation.x = 0.25;
+  group.add(crown, headband, uraeus);
+}
 
-  const backWing = new THREE.Mesh(wingGeo, bicornMat);
-  backWing.position.set(0, 0.33, -0.04);
-  backWing.rotation.x = -0.18;
-  backWing.scale.set(1.15, 1.0, 0.55);
-
-  const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.02, 8, 24, Math.PI), goldMat);
-  goldTrim.position.set(0, 0.44, 0);
-  goldTrim.rotation.x = Math.PI / 2;
-
-  const cockadeMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.5 });
-  const cockade = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 16), cockadeMat);
-  cockade.rotation.x = Math.PI / 2;
-  cockade.position.set(-0.16, 0.34, 0.18);
-  const cockadeButton = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), goldMat);
-  cockadeButton.position.set(-0.16, 0.34, 0.20);
-
-  group.add(baseCap, frontWing, backWing, goldTrim, cockade, cockadeButton);
+function buildVikingHelm(group, goldMat, whiteMat) {
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.78 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.37, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), ironMat);
+  dome.position.y = 0.08;
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.385, 0.39, 0.07, 24), goldMat);
+  rim.position.y = 0.14;
+  const nasal = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.05), goldMat);
+  nasal.position.set(0, 0.07, 0.36);
+  [-1, 1].forEach(dir => {
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.44, 12), whiteMat);
+    horn.position.set(dir * 0.42, 0.34, 0);
+    horn.rotation.z = dir * -0.68;
+    group.add(horn);
+  });
+  group.add(dome, rim, nasal);
 }
 
 function buildEyewear(eyesGroup, effectiveHat, idx, darkMat, glassMat, goldMat, whiteMat) {
-  const wantsSunglasses = (effectiveHat === 0 || effectiveHat === 2 || effectiveHat === 5 || idx % 3 === 0);
-  const wantsMonocle = (effectiveHat === 1);
-  const wantsCyberVisor = (effectiveHat === 3);
+  const wantsSunglasses = (effectiveHat === 4 || effectiveHat === 0 || idx % 4 === 0);
+  const wantsMonocle = false;
+  const wantsCyberVisor = false;
 
   if (wantsSunglasses && !wantsCyberVisor) {
     [-0.12, 0.12].forEach(lx => {
@@ -349,22 +334,23 @@ export function createDetailed3DAvatarMesh(idx, isPortrait = false, customHatSty
   // 6. Eyewear
   const eyesGroup = new THREE.Group();
   headGroup.add(eyesGroup);
-  const effectiveHat = (customHatStyle !== null && customHatStyle !== undefined)
+  const rawHat = (customHatStyle !== null && customHatStyle !== undefined)
     ? customHatStyle
     : (typeof customP?.hatStyle === 'number' ? customP.hatStyle : (idx % 7));
+  const effectiveHat = ((Number(rawHat) || 0) % 7 + 7) % 7;
   buildEyewear(eyesGroup, effectiveHat, idx, darkMat, glassMat, goldMat, whiteMat);
 
   // 7. Hats
   const hatGroup = new THREE.Group();
   headGroup.add(hatGroup);
   switch (effectiveHat) {
-    case 0: buildAviationHat(hatGroup, hatMat, goldMat, darkMat); break;
-    case 1: buildTopHat(hatGroup, darkMat, goldMat, whiteMat); break;
-    case 2: buildBowlerHat(hatGroup, hatMat, darkMat); break;
-    case 3: buildCyberVisor(hatGroup, goldMat); break;
-    case 4: buildCrown(hatGroup, goldMat); break;
-    case 5: buildFedora(hatGroup); break;
-    default: buildBicorn(hatGroup, goldMat); break;
+    case 0: buildMaharajaTurban(hatGroup, goldMat, whiteMat); break;
+    case 1: buildAstroHelmet(hatGroup, goldMat); break;
+    case 2: buildShogunKabuto(hatGroup, goldMat); break;
+    case 3: buildAlchemistHat(hatGroup, goldMat); break;
+    case 4: buildBeatMogulHeadphones(hatGroup, darkMat); break;
+    case 5: buildPharaohNemes(hatGroup, goldMat); break;
+    default: buildVikingHelm(hatGroup, goldMat, whiteMat); break;
   }
 
   // 8. Ground Aura (Pawns Only)

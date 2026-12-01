@@ -36,10 +36,12 @@ export const context = {
   activeTileDepressions: {},
   hoveredTileId: null,
 
-  // Dynamic lights
+  // Dynamic lights & environment
   ambientLight: null,
   dirLight: null,
   hemiLight: null,
+  rimLight: null,
+  envMapRT: null,
   tilePressPointLight: null,
 
   // Callbacks

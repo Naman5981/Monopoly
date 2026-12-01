@@ -288,24 +288,37 @@ export function generateProactiveBotTrade(botIdx) {
   // Enforce per-bot cooldown: At least 16 turns for the same bot
   if (lastBotTradeTurn[botIdx] && (currentTurn - lastBotTradeTurn[botIdx] < 16)) return null;
 
-  const humanIdx = localPlayerIdx || 0;
-  const human = gameState.players[humanIdx];
-  if (!human || human.bankrupt || human.isAI) return null;
+  const primaryHumanIdx = localPlayerIdx || 0;
+  const players = gameState.players || [];
+  const candidateHumanIndices = [];
+  if (players[primaryHumanIdx] && !players[primaryHumanIdx].bankrupt && !players[primaryHumanIdx].isAI) {
+    candidateHumanIndices.push(primaryHumanIdx);
+  }
+  players.forEach((p, idx) => {
+    if (idx !== primaryHumanIdx && p && !p.bankrupt && !p.isAI) {
+      candidateHumanIndices.push(idx);
+    }
+  });
+  if (candidateHumanIndices.length === 0) return null;
 
-  // 1. Prioritize Mutual Monopoly Trades (a set for a set)
-  const mutualTrade = findMutualMonopolyTrade(botIdx, humanIdx);
-  if (mutualTrade) {
-    lastBotTradeTurn[botIdx] = currentTurn;
-    lastGlobalBotTradeTurn = currentTurn;
-    return mutualTrade;
+  // 1. Prioritize Mutual Monopoly Trades (a set for a set) across any human player
+  for (const humanIdx of candidateHumanIndices) {
+    const mutualTrade = findMutualMonopolyTrade(botIdx, humanIdx);
+    if (mutualTrade) {
+      lastBotTradeTurn[botIdx] = currentTurn;
+      lastGlobalBotTradeTurn = currentTurn;
+      return mutualTrade;
+    }
   }
 
   // 2. Property Swap Trade (spare property for needed property)
-  const swapTrade = findPropertySwapTrade(botIdx, humanIdx, currentTurn);
-  if (swapTrade) {
-    lastBotTradeTurn[botIdx] = currentTurn;
-    lastGlobalBotTradeTurn = currentTurn;
-    return swapTrade;
+  for (const humanIdx of candidateHumanIndices) {
+    const swapTrade = findPropertySwapTrade(botIdx, humanIdx, currentTurn);
+    if (swapTrade) {
+      lastBotTradeTurn[botIdx] = currentTurn;
+      lastGlobalBotTradeTurn = currentTurn;
+      return swapTrade;
+    }
   }
 
   return null;

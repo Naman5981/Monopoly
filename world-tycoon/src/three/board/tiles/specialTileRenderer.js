@@ -85,38 +85,38 @@ export function drawChanceTile(ctx, isCyber) {
 export function drawTaxTile(ctx, tile, isCyber) {
   const taxAmount = tile.amount || 150000;
 
-  // Vault Box
-  ctx.fillStyle = isCyber ? '#111827' : '#f1f5f9';
-  ctx.strokeStyle = isCyber ? '#ec4899' : '#64748b';
+  // Vault Box (High-contrast dark slate vault so it never washes out on ivory cardstock)
+  ctx.fillStyle = isCyber ? '#111827' : '#1e293b';
+  ctx.strokeStyle = isCyber ? '#ec4899' : '#dc2626';
   ctx.lineWidth = 6;
-  fillRoundRect(ctx, 166, 60, 180, 190, 24, true, true);
+  fillRoundRect(ctx, 166, 54, 180, 180, 24, true, true);
 
-  ctx.fillStyle = '#dc2626';
-  ctx.font = `900 100px ${BOARD_FONT_FAMILY}`;
+  ctx.fillStyle = '#f87171';
+  ctx.font = `900 104px ${BOARD_FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('%', 256, 155);
+  ctx.fillText('%', 256, 146);
 
   // Title
-  ctx.fillStyle = isCyber ? '#ffffff' : '#0f172a';
-  ctx.font = `900 56px ${BOARD_FONT_FAMILY}`;
+  ctx.fillStyle = isCyber ? '#ffffff' : '#020617';
+  ctx.font = `900 58px ${BOARD_FONT_FAMILY}`;
   const taxTitle = tile.name && tile.name !== 'TAX' ? tile.name : 'WORLD TAX';
-  ctx.fillText(taxTitle, 256, 340);
+  ctx.fillText(taxTitle, 256, 306);
 
   // Amount Pill
-  ctx.fillStyle = '#fef2f2';
-  ctx.strokeStyle = '#ef4444';
-  ctx.lineWidth = 3;
-  fillRoundRect(ctx, 36, 386, 440, 68, 18, true, true);
+  ctx.fillStyle = isCyber ? '#450a0a' : '#fee2e2';
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 5;
+  fillRoundRect(ctx, 36, 360, 440, 86, 20, true, true);
 
-  ctx.fillStyle = '#dc2626';
-  ctx.font = `900 46px ${BOARD_FONT_FAMILY}`;
-  ctx.fillText(`-${fmtMoney(taxAmount)}`, 256, 420);
+  ctx.fillStyle = isCyber ? '#fca5a5' : '#991b1b';
+  ctx.font = `900 56px ${BOARD_FONT_FAMILY}`;
+  ctx.fillText(`-${fmtMoney(taxAmount)}`, 256, 404);
 
   // Subtitle
-  ctx.fillStyle = isCyber ? '#94a3b8' : '#64748b';
+  ctx.fillStyle = isCyber ? '#94a3b8' : '#334155';
   ctx.font = `800 20px ${BOARD_FONT_FAMILY}`;
-  ctx.fillText((tile.subtitle || 'FEES FUND THE FESTIVAL POOL').toUpperCase(), 256, 488);
+  ctx.fillText((tile.subtitle || 'FEES FUND THE FESTIVAL POOL').toUpperCase(), 256, 476);
 }
 
 export function drawCornerTile(ctx, tile, isCyber) {

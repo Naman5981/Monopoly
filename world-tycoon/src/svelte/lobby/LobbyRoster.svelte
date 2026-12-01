@@ -43,7 +43,7 @@
 
 <div
   id="lobby-roster-column"
-  class="col-span-12 lg:col-span-4 game-panel-card p-3 sm:p-4 2xl:p-5 flex flex-col shadow-xl h-auto max-h-full min-h-0"
+  class="col-span-12 lg:col-span-4 game-panel-card p-3 sm:p-4 2xl:p-5 flex flex-col justify-between shadow-xl h-auto lg:h-full max-h-full min-h-0"
 >
   <div class="min-h-0 flex flex-col">
     <!-- Header -->
@@ -126,32 +126,32 @@
   <!-- Add bot / Remove bot / Randomize actions (Host / Local only) -->
   <div class="pt-3 border-t-2 border-sky-100 space-y-2 flex-shrink-0 mt-3">
     {#if !isGuest}
-      <div class="flex gap-2">
-        <button
-          onclick={addBot}
-          disabled={playerCount >= 6}
-          aria-label="Add player or bot"
-          class="flex-1 py-2.5 rounded-2xl font-rounded font-black text-xs sm:text-sm text-white game-btn game-btn-blue shadow-md flex items-center justify-center gap-1.5 transition-transform duration-150 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <i class="fa-solid fa-plus text-xs"></i> Add Player / Bot
-        </button>
+      <button
+        onclick={addBot}
+        disabled={playerCount >= 6}
+        aria-label="Add player or bot"
+        class="w-full py-2.5 rounded-2xl font-rounded font-black text-xs sm:text-sm text-white game-btn game-btn-blue shadow-md flex items-center justify-center gap-1.5 transition-transform duration-150 active:scale-[0.96] disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        <i class="fa-solid fa-plus text-xs"></i> Add Player / Bot
+      </button>
+      <div class="grid grid-cols-2 gap-2">
         <button
           onclick={removeBot}
           disabled={playerCount <= 2}
-          class="w-11 py-2.5 rounded-2xl font-rounded font-black text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer shadow-xs flex items-center justify-center transition-[transform,background-color] duration-150 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+          class="py-2 rounded-xl font-rounded font-extrabold text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer shadow-2xs flex items-center justify-center gap-1.5 transition-[transform,background-color] duration-150 active:scale-[0.96] disabled:opacity-40 disabled:cursor-not-allowed"
           title="Remove last player"
           aria-label="Remove last player"
         >
-          <i class="fa-solid fa-minus"></i>
+          <i class="fa-solid fa-minus text-[10px]"></i> Remove Seat
+        </button>
+        <button
+          onclick={randomizeNames}
+          class="py-2 rounded-xl font-rounded font-extrabold text-xs text-sky-700 bg-sky-50/80 hover:bg-sky-100 border border-sky-200 transition-[transform,background-color] duration-150 cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.96]"
+          title="Randomize names of all AI Bots at the table"
+        >
+          <i class="fa-solid fa-dice text-sky-500"></i> Randomize
         </button>
       </div>
-      <button
-        onclick={randomizeNames}
-        class="w-full py-2 rounded-2xl font-rounded font-extrabold text-xs text-sky-700 bg-sky-50/80 hover:bg-sky-100 border border-sky-200 transition-[transform,background-color] duration-150 cursor-pointer flex items-center justify-center gap-2 shadow-2xs active:scale-98"
-        title="Randomize names of all AI Bots at the table"
-      >
-        <i class="fa-solid fa-dice text-sky-500"></i> Randomize Bot Names
-      </button>
     {:else}
       <div class="w-full py-3 px-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 text-amber-900 text-xs font-black flex items-center justify-center gap-2">
         <i class="fa-solid fa-lock text-amber-600"></i>

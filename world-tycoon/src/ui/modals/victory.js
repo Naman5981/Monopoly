@@ -83,6 +83,7 @@ export function showVictoryModal(winner, victoryDetails = null) {
       id: idx,
       name: p.name,
       colorHex: p.colorHex || theme.colorHex,
+      teamId: p.teamId,
       netWorth,
       netWorthFormatted: fmtMoney(netWorth),
       cashFormatted: fmtMoney(p.cash || 0),
@@ -106,6 +107,9 @@ export function showVictoryModal(winner, victoryDetails = null) {
     medal: i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `#${i + 1}`))
   }));
 
+  const winnerTheme = PLAYER_THEMES[winnerIndex] || {};
+  const winnerColorHex = winnerObj.colorHex || winnerTheme.colorHex || '#3b82f6';
+
   updateModalSlice('victory', {
     visible: true,
     title: titleByVictoryType[victoryDetails?.type] || (isLocalHuman ? 'YOU WON!' : `${winnerObj.name || 'Player'} WON!`),
@@ -113,6 +117,10 @@ export function showVictoryModal(winner, victoryDetails = null) {
     accoladeTitle: victoryDetails?.title || 'GLOBAL TYCOON SUPREMACY!',
     accoladeDesc: victoryDetails?.desc || 'All rival tycoons bankrupted. You rule the entire global real estate empire!',
     accoladeIcon: accoladeIcons[victoryDetails?.type] || '👑',
+    winnerColorHex,
+    isTeamMode: Boolean(matchSettings.teamMode),
+    winningTeamId: victoryDetails?.teamId ?? null,
+    turnNumber: gameState.turnNumber || 1,
     winnerNetWorthFormatted: fmtMoney(winnerNetWorth),
     finalCashFormatted: fmtMoney(winnerObj.cash || 0),
     empireCitiesCount: `${winnerPropertyCount} Cities`,

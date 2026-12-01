@@ -5,25 +5,25 @@
  */
 
 const WORLD_GROUP_META = {
-  brown:     { hex: '#8d6e63', name: 'Brown Set' },
-  lightblue: { hex: '#38bdf8', name: 'Sky Blue Set' },
-  pink:      { hex: '#f472b6', name: 'Pink Set' },
-  orange:    { hex: '#fb923c', name: 'Orange Set' },
-  red:       { hex: '#ef4444', name: 'Red Set' },
-  yellow:    { hex: '#facc15', name: 'Yellow Set' },
-  green:     { hex: '#4ade80', name: 'Green Set' },
-  darkblue:  { hex: '#6366f1', name: 'Dark Blue Set' },
+  brown:     { hex: '#785548', name: 'Brown Set' },
+  lightblue: { hex: '#0284c7', name: 'Sky Blue Set' },
+  pink:      { hex: '#db2777', name: 'Pink Set' },
+  orange:    { hex: '#ea580c', name: 'Orange Set' },
+  red:       { hex: '#dc2626', name: 'Red Set' },
+  yellow:    { hex: '#eab308', name: 'Yellow Set' },
+  green:     { hex: '#16a34a', name: 'Green Set' },
+  darkblue:  { hex: '#4338ca', name: 'Dark Blue Set' },
 };
 
 const RAJASTHAN_GROUP_META = {
-  brown:     { hex: '#8d6e63', name: 'Brown Set' },
-  lightblue: { hex: '#38bdf8', name: 'Sky Blue Set' },
-  pink:      { hex: '#f472b6', name: 'Pink Set' },
-  orange:    { hex: '#fb923c', name: 'Orange Set' },
-  red:       { hex: '#ef4444', name: 'Red Set' },
-  yellow:    { hex: '#facc15', name: 'Yellow Set' },
-  green:     { hex: '#4ade80', name: 'Green Set' },
-  darkblue:  { hex: '#6366f1', name: 'Dark Blue Set' },
+  brown:     { hex: '#785548', name: 'Brown Set' },
+  lightblue: { hex: '#0284c7', name: 'Sky Blue Set' },
+  pink:      { hex: '#db2777', name: 'Pink Set' },
+  orange:    { hex: '#ea580c', name: 'Orange Set' },
+  red:       { hex: '#dc2626', name: 'Red Set' },
+  yellow:    { hex: '#eab308', name: 'Yellow Set' },
+  green:     { hex: '#16a34a', name: 'Green Set' },
+  darkblue:  { hex: '#4338ca', name: 'Dark Blue Set' },
 };
 
 const WORLD_BOARD_TILES = [

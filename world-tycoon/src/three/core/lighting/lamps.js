@@ -25,19 +25,20 @@ import { setBulbLightingTheme } from './themes.js';
  * Builds the primary ambient and directional sun lights for the Three.js scene.
  */
 export function buildMainDirectionalAndAmbientLights(scene) {
-  context.ambientLight = new THREE.AmbientLight(0xfffbf2, 0.50);
+  context.ambientLight = new THREE.AmbientLight(0xfffbf2, 0.38);
   scene.add(context.ambientLight);
 
   // Subtle warm sky / cool ground rim hemisphere light to make plinth and building silhouettes pop
-  context.hemiLight = new THREE.HemisphereLight(0xfff8ee, 0x334155, 0.42);
+  context.hemiLight = new THREE.HemisphereLight(0xfff8ee, 0x334155, 0.32);
   context.hemiLight.position.set(0, 40, 0);
   scene.add(context.hemiLight);
 
-  context.dirLight = new THREE.DirectionalLight(0xfffaee, 1.28);
+  const shadowSize = (context.gpuTier === 'high') ? 2048 : 1024;
+  context.dirLight = new THREE.DirectionalLight(0xfffaee, 1.05);
   context.dirLight.position.set(22, 34, 18);
   context.dirLight.castShadow = true;
-  context.dirLight.shadow.mapSize.width = 1024;
-  context.dirLight.shadow.mapSize.height = 1024;
+  context.dirLight.shadow.mapSize.width = shadowSize;
+  context.dirLight.shadow.mapSize.height = shadowSize;
   context.dirLight.shadow.camera.near = 2.0;
   context.dirLight.shadow.camera.far = 95;
   const d = 21;
@@ -49,6 +50,12 @@ export function buildMainDirectionalAndAmbientLights(scene) {
   context.dirLight.shadow.normalBias = 0.025;
   context.dirLight.shadow.radius = 2.0;
   scene.add(context.dirLight);
+
+  // Cool non-shadow rim directional light opposite the sun to separate building & pawn silhouettes
+  context.rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.26);
+  context.rimLight.position.set(-20, 14, -18);
+  context.rimLight.castShadow = false;
+  scene.add(context.rimLight);
 }
 
 /**
@@ -75,11 +82,11 @@ export function buildStreetLampsAndBulbs3D(boardGroup) {
     { x: -8.5, z: 8.5, rot: 3 * Math.PI / 4, hasPointLight: false },
     { x: 8.5, z: 8.5, rot: -3 * Math.PI / 4, hasPointLight: true },
 
-    // 4 Road Sidewalk Street Lamps (Illuminated via glowing filaments, sprites, & ground pools)
-    { x: 0, z: -10.8, rot: 0, hasPointLight: false },
-    { x: 0, z: 10.8, rot: Math.PI, hasPointLight: false },
-    { x: -10.8, z: 0, rot: Math.PI / 2, hasPointLight: false },
-    { x: 10.8, z: 0, rot: -Math.PI / 2, hasPointLight: false },
+    // 4 Road Sidewalk Street Lamps (Positioned along inner park edge so they never occlude tile text)
+    { x: 0, z: -9.0, rot: 0, hasPointLight: false },
+    { x: 0, z: 9.0, rot: Math.PI, hasPointLight: false },
+    { x: -9.0, z: 0, rot: Math.PI / 2, hasPointLight: false },
+    { x: 9.0, z: 0, rot: -Math.PI / 2, hasPointLight: false },
 
     // 4 Outer Board Corners (Illuminated via glowing filaments, sprites, & ground pools)
     { x: -13.5, z: -13.5, rot: Math.PI / 4, hasPointLight: false },

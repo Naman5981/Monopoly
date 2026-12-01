@@ -9,6 +9,7 @@
  */
 
 import * as THREE from 'three';
+import { createFountainWaterShaderMaterial } from '../core/shaders.js';
 
 let activeCenterpieceGroup = null;
 let currentConceptId = 2; // Concept 2: Grand Cascading Central Park Fountain (Default)
@@ -173,13 +174,7 @@ function createParkFountainConcept() {
     color: 0x94a3b8,
     roughness: 0.35
   });
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x06b6d4,
-    roughness: 0.05,
-    metalness: 0.35,
-    transparent: true,
-    opacity: 0.88
-  });
+  const waterMat = createFountainWaterShaderMaterial();
   const foamMat = new THREE.MeshBasicMaterial({
     color: 0xe0f2fe,
     transparent: true,

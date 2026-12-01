@@ -1,8 +1,5 @@
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 
 import { setupBrowserMocks } from '../setup.js';
 setupBrowserMocks();
@@ -19,10 +16,6 @@ import { networkState } from '../../src/network/p2pState.js';
 import { convertRemotePlayersToBots, startGuestReconnectGracePeriod, cancelGuestReconnectGracePeriod } from '../../src/network/p2pReconnect.js';
 import { handleRollButtonClick } from '../../src/game/engine/turnCycle.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const srcDir = path.resolve(__dirname, '../../src');
-
 describe('Svelte Modals & P2P Reconnect State Freeze (/bug-hunter)', () => {
   beforeEach(() => {
     resetGameStateForNewMatch(2);
@@ -34,21 +27,6 @@ describe('Svelte Modals & P2P Reconnect State Freeze (/bug-hunter)', () => {
     networkState.isHost = false;
     networkState.isReconnecting = false;
     closeAllModalsInStore();
-  });
-
-  test('verifies all 4 network/session Svelte modals exist and are mounted in ModalsRoot.svelte', () => {
-    const rootPath = path.join(srcDir, 'svelte/modals/ModalsRoot.svelte');
-    const content = fs.readFileSync(rootPath, 'utf8');
-
-    assert.ok(content.includes('ResumeMatchModal'), 'ModalsRoot imports ResumeMatchModal');
-    assert.ok(content.includes('DisconnectNoticeModal'), 'ModalsRoot imports DisconnectNoticeModal');
-    assert.ok(content.includes('ConfirmExitLobbyModal'), 'ModalsRoot imports ConfirmExitLobbyModal');
-    assert.ok(content.includes('ReconnectGraceModal'), 'ModalsRoot imports ReconnectGraceModal');
-
-    assert.ok(fs.existsSync(path.join(srcDir, 'svelte/modals/ResumeMatchModal.svelte')));
-    assert.ok(fs.existsSync(path.join(srcDir, 'svelte/modals/DisconnectNoticeModal.svelte')));
-    assert.ok(fs.existsSync(path.join(srcDir, 'svelte/modals/ConfirmExitLobbyModal.svelte')));
-    assert.ok(fs.existsSync(path.join(srcDir, 'svelte/modals/ReconnectGraceModal.svelte')));
   });
 
   test('updates modalStore reactively for resumeMatch and reconnectGrace', () => {

@@ -11,6 +11,8 @@ setupBrowserMocks();
 
 import { gameState, isHumanTurnActionable, setLocalPlayerIdx } from '../src/game/state.js';
 import { networkState } from '../src/network/p2pState.js';
+import { get } from 'svelte/store';
+import { hudStore } from '../src/svelte/stores/hudStore.js';
 import { updateRollButtonsUI, refreshActivePlayerTurnStatus } from '../src/ui/hud.js';
 import { handlePayIslandBail } from '../src/game/engine/turnCycle.js';
 
@@ -151,12 +153,12 @@ describe('Island Detention Bail UI & Lifecycle (/bug-hunter)', () => {
     gameState.phase = 'ROLL';
 
     refreshActivePlayerTurnStatus();
-    assert.ok(statusPillText.innerHTML.includes('Island Detention (1/3)'));
-    assert.ok(statusPillText.innerHTML.includes('Pay $150K bail or roll doubles'));
+    assert.ok(get(hudStore).statusPill.text.includes('Island Detention (1/3)'));
+    assert.ok(get(hudStore).statusPill.text.includes('Pay $150K bail or roll doubles'));
 
     gameState.players[0].cash = 50000;
     refreshActivePlayerTurnStatus();
-    assert.ok(statusPillText.innerHTML.includes('Need $150K for bail'));
+    assert.ok(get(hudStore).statusPill.text.includes('Need $150K for bail'));
   });
 
   it('does NOT display bail or doubles prompts when player is in island during END phase', () => {
@@ -165,8 +167,9 @@ describe('Island Detention Bail UI & Lifecycle (/bug-hunter)', () => {
     gameState.phase = 'END';
 
     refreshActivePlayerTurnStatus();
-    assert.equal(statusPillText.innerHTML.includes('Pay $150K bail'), false, 'Must not prompt to pay bail on arrival during END phase');
-    assert.equal(statusPillText.innerHTML.includes('roll doubles to escape'), false, 'Must not prompt to roll doubles during END phase');
-    assert.ok(statusPillText.innerHTML.includes('Turn ending'), 'Must cleanly state that turn is ending');
+    const statusText = get(hudStore).statusPill.text;
+    assert.equal(statusText.includes('Pay $150K bail'), false, 'Must not prompt to pay bail on arrival during END phase');
+    assert.equal(statusText.includes('roll doubles to escape'), false, 'Must not prompt to roll doubles during END phase');
+    assert.ok(statusText.includes('Turn ending'), 'Must cleanly state that turn is ending');
   });
 });

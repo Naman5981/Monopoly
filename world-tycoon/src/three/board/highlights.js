@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { context } from '../core/context.js';
+import { createEnergyRingShaderMaterial } from '../core/shaders.js';
 import { BOARD_TILES, PLAYER_THEMES } from '../../game/data.js';
 import { gameState } from '../../game/state.js';
 import { getTileWorldPosition } from './coords.js';
@@ -132,13 +133,8 @@ export function buildActivePlayerHighlightSystem(boardGroup = context.boardGroup
   activePlayerBeaconGroup = new THREE.Group();
   boardGroup.add(activePlayerBeaconGroup);
 
-  const innerRingGeo = new THREE.RingGeometry(0.72, 1.05, 32);
-  const innerRingMat = new THREE.MeshBasicMaterial({
-    color: 0x6c5ce7,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.92
-  });
+  const innerRingGeo = new THREE.PlaneGeometry(2.35, 2.35);
+  const innerRingMat = createEnergyRingShaderMaterial(0x6c5ce7);
   const groundRingInner = new THREE.Mesh(innerRingGeo, innerRingMat);
   groundRingInner.rotation.x = -Math.PI / 2;
   groundRingInner.position.y = 0.06;

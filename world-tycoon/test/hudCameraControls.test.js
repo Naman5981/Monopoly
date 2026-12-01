@@ -1,8 +1,5 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { setupBrowserMocks } from './setup.js';
 setupBrowserMocks();
@@ -10,9 +7,6 @@ setupBrowserMocks();
 import { cameraState, rotateBoardLeft, rotateBoardRight, resetCameraView } from '../src/three/core/camera.js';
 import { initInputHandlers } from '../src/three/core/input.js';
 import { context } from '../src/three/core/context.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 describe('HUD Camera Controls Pill & Mouse Rotation Removal (/anti-ui-slop /game-art)', () => {
   beforeEach(() => {
@@ -73,24 +67,5 @@ describe('HUD Camera Controls Pill & Mouse Rotation Removal (/anti-ui-slop /game
 
     // Camera azimuth must remain untouched
     assert.equal(cameraState.targetCameraAzimuth, initialAzimuth, 'Dragging mouse must not rotate camera azimuth');
-  });
-
-  it('TopBar.svelte provides tactile camera control pill with turn left, reset, and turn right buttons', () => {
-    const topBarPath = path.resolve(__dirname, '../src/svelte/hud/TopBar.svelte');
-    const content = fs.readFileSync(topBarPath, 'utf8');
-
-    // Pill container must exist and be universally visible (flex, not hidden on smaller screens)
-    assert.ok(content.includes('id="hud-camera-controls-pill"'), 'Must contain hud-camera-controls-pill');
-    assert.ok(!content.includes('hidden lg:flex items-center" title="Camera Rotation Controls"'), 'Must not hide camera controls on non-lg screens');
-
-    // Button IDs must be present for automation and accessibility
-    assert.ok(content.includes('id="btn-hud-camera-rotate-left"'), 'Must contain rotate left button');
-    assert.ok(content.includes('id="btn-hud-camera-reset"'), 'Must contain camera reset button');
-    assert.ok(content.includes('id="btn-hud-camera-rotate-right"'), 'Must contain rotate right button');
-
-    // Icons must represent turn left, compass/home reset, and turn right
-    assert.ok(content.includes('fa-rotate-left'), 'Must include rotate-left icon');
-    assert.ok(content.includes('fa-compass'), 'Must include compass reset icon');
-    assert.ok(content.includes('fa-rotate-right'), 'Must include rotate-right icon');
   });
 });

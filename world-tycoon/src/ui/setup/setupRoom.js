@@ -3,7 +3,7 @@
  * Room creation, P2P joining/leaving, start match CTA, and full setup lobby lifecycle.
  */
 
-import { gameState, matchSettings, lobbyPlayerCount, setupPlayers, getSavedPlayerName } from '../../game/state.js';
+import { gameState, matchSettings, lobbyPlayerCount, setupPlayers, getSavedPlayerName, getSavedPlayerPawnStyle } from '../../game/state.js';
 import { PLAYER_THEMES } from '../../game/data.js';
 import { playSFX } from '../../game/audio.js';
 import { fireConfettiBurst, applyLightingMode } from '../../three/effects.js';
@@ -36,14 +36,21 @@ export function initLandingSetup() {
 
   try {
     const savedName = getSavedPlayerName();
+    const savedHatStyle = getSavedPlayerPawnStyle(ARCHETYPES.length);
+    const savedHatColor = ARCHETYPES[savedHatStyle]?.hatColor ?? 0xbe123c;
     if (matchSettings.customPlayers[0]) {
       matchSettings.customPlayers[0].name = savedName;
+      matchSettings.customPlayers[0].hatStyle = savedHatStyle;
+      matchSettings.customPlayers[0].hatColor = savedHatColor;
     }
     if (setupPlayers[0]) {
       setupPlayers[0].name = savedName;
+      setupPlayers[0].hatStyle = savedHatStyle;
+      setupPlayers[0].hatColor = savedHatColor;
     }
     if (PLAYER_THEMES[0]) {
       PLAYER_THEMES[0].name = savedName;
+      PLAYER_THEMES[0].hatColor = savedHatColor;
     }
 
     // Ensure the 5 AI bots have fixed names and dynamic randomized appearances

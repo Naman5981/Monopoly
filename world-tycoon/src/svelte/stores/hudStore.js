@@ -75,6 +75,15 @@ const initialHudState = {
 
 export const hudStore = writable(initialHudState);
 
+if (typeof document !== 'undefined') {
+  hudStore.subscribe((s) => {
+    if (document.body?.classList) {
+      const isDark = s?.lightingMode === 'Night' || s?.boardStyle === 'cyberpunk';
+      document.body.classList.toggle('theme-dark-ui', isDark);
+    }
+  });
+}
+
 /**
  * Partial state updater helper for Clean Code callers.
  * @param {Partial<typeof initialHudState>} patch

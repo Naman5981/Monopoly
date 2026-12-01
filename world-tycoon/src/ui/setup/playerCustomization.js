@@ -3,7 +3,7 @@
  * Player archetypes, colors, avatar cycling, slot addition/removal, and customization permissions.
  */
 
-import { matchSettings, lobbyPlayerCount, setLobbyPlayerCount, setupPlayers, getSavedPlayerName } from '../../game/state.js';
+import { matchSettings, lobbyPlayerCount, setLobbyPlayerCount, setupPlayers, getSavedPlayerName, savePlayerPawnStyle } from '../../game/state.js';
 import { PLAYER_THEMES } from '../../game/data.js';
 import { playSFX } from '../../game/audio.js';
 import { updateLobbyHeroAvatar } from '../../three/scene.js';
@@ -13,13 +13,13 @@ import { currentLobbyView } from './lobbyNavigation.js';
 import { showTurnLockToast } from '../hud.js';
 
 export const ARCHETYPES = [
-  { id: 0, name: 'Aviator', icon: '✈️', hatColor: 0x334155, desc: 'Sky Captain Goggles' },
-  { id: 1, name: 'Banker', icon: '🎩', hatColor: 0xfde047, desc: 'Golden Monocle & Top Hat' },
-  { id: 2, name: 'Explorer', icon: '🧭', hatColor: 0x1e293b, desc: 'Safari Pith Helmet' },
-  { id: 3, name: 'Cyber Nova', icon: '⚡', hatColor: 0xffffff, desc: 'Neon Cyber Visor' },
-  { id: 4, name: 'Imperator', icon: '👑', hatColor: 0xfacc15, desc: 'Imperial 24K Crown' },
-  { id: 5, name: 'High Roller', icon: '💎', hatColor: 0x1e293b, desc: 'Diamond Fedora' },
-  { id: 6, name: 'Admiral', icon: '⚓', hatColor: 0x0f172a, desc: 'Royal Navy Bicorn' }
+  { id: 0, name: 'Maharaja', icon: '🪷', hatColor: 0xbe123c, desc: 'Royal Jeweled Turban & Plume' },
+  { id: 1, name: 'Astro-Tycoon', icon: '🚀', hatColor: 0x38bdf8, desc: 'Glass Space Helmet & Antenna' },
+  { id: 2, name: 'Shogun', icon: '⛩️', hatColor: 0x0f172a, desc: 'Kabuto & Golden Crescent Crest' },
+  { id: 3, name: 'Alchemist', icon: '🔮', hatColor: 0x312e81, desc: 'Pointed Wizard Hat & Gem' },
+  { id: 4, name: 'Beat Mogul', icon: '🎧', hatColor: 0x1e293b, desc: 'Neon DJ Headphones & Shades' },
+  { id: 5, name: 'Pharaoh', icon: '🏺', hatColor: 0xfacc15, desc: 'Golden Nemes & Cobra Crest' },
+  { id: 6, name: 'Viking Jarl', icon: '🛡️', hatColor: 0x475569, desc: 'Horned Iron Helm & Gold Trim' }
 ];
 
 export const CANDY_PALETTE = [
@@ -297,6 +297,7 @@ export function cycleAvatarPrev() {
   p.hatStyle = (p.hatStyle + ARCHETYPES.length - 1) % ARCHETYPES.length;
   p.hatColor = ARCHETYPES[p.hatStyle]?.hatColor || 0xfde047;
   if (PLAYER_THEMES[curIdx]) PLAYER_THEMES[curIdx].hatColor = p.hatColor;
+  savePlayerPawnStyle(p.hatStyle, ARCHETYPES.length);
   updateLobbyHeroAvatar(p.hatStyle, p.colorHex, p.charColor);
   if (window.renderPlayerCards) window.renderPlayerCards();
   playSFX('hop');
@@ -325,6 +326,7 @@ export function cycleAvatarNext() {
   p.hatStyle = (p.hatStyle + 1) % ARCHETYPES.length;
   p.hatColor = ARCHETYPES[p.hatStyle]?.hatColor || 0xfde047;
   if (PLAYER_THEMES[curIdx]) PLAYER_THEMES[curIdx].hatColor = p.hatColor;
+  savePlayerPawnStyle(p.hatStyle, ARCHETYPES.length);
   updateLobbyHeroAvatar(p.hatStyle, p.colorHex, p.charColor);
   if (window.renderPlayerCards) window.renderPlayerCards();
   playSFX('hop');
@@ -425,6 +427,9 @@ export function setPlayerArchetype(playerIdx, archIdx) {
     matchSettings.customPlayers[playerIdx].hatStyle = archIdx;
     matchSettings.customPlayers[playerIdx].hatColor = ARCHETYPES[archIdx].hatColor;
     if (PLAYER_THEMES[playerIdx]) PLAYER_THEMES[playerIdx].hatColor = ARCHETYPES[archIdx].hatColor;
+    if (playerIdx === 0 && !networkState.isMultiplayer) {
+      savePlayerPawnStyle(archIdx, ARCHETYPES.length);
+    }
     if (playerIdx === selectedSetupPlayerIdx) {
       updateLobbyHeroAvatar(archIdx, matchSettings.customPlayers[playerIdx].colorHex, matchSettings.customPlayers[playerIdx].charColor);
     }

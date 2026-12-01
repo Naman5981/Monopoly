@@ -121,9 +121,9 @@ export async function handleRollButtonClick() {
 }
 
 export function shouldAIPayIslandBail(player) {
-  if (!player || !player.isAI || !player.inIsland || player.cash < 600000) return false;
+  if (!player || !player.isAI || !player.inIsland) return false;
   const unownedCount = BOARD_TILES.filter(t => (t.type === 'city' || t.type === 'resort') && gameState.properties[t.id]?.owner === null).length;
-  return unownedCount >= 4;
+  return unownedCount >= 2 && player.cash >= 350000;
 }
 
 /**

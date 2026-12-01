@@ -1,13 +1,8 @@
 <script>
   import { modalStore } from '../stores/modalStore.js';
-  import { hudStore } from '../stores/hudStore.js';
 
   let state = $state({});
-  let hud = $state({});
   modalStore.subscribe(val => { state = val.rules || {}; });
-  hudStore.subscribe(val => { hud = val || {}; });
-
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
 
   function onClose() {
     window.closeRulesModal?.();
@@ -29,73 +24,71 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 
 <div id="modal-rules" role="dialog" aria-modal="true" aria-label="World Tycoon Rules" tabindex="-1" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[1000] items-center justify-center p-4 overscroll-contain {state.visible ? 'flex' : 'hidden'}" onclick={onBackdropClick} onkeydown={(e) => { if (e.key === 'Escape') onClose(); }}>
-  <div class="game-modal-shell modal-shell-sky max-w-lg w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
-    <!-- Grand Banner Header (Victory Style) -->
-    <div class="game-modal-header bg-gradient-to-r from-sky-600 to-indigo-700 p-5 text-white relative overflow-hidden flex items-center justify-between shadow-md">
-      <!-- Floating Watermark Icons -->
-      <svg class="ui-watermark -right-3 -top-3 w-28 h-28 text-white/10" aria-hidden="true"><use href="#icon-scroll"></use></svg>
-      <svg class="ui-watermark -left-3 -bottom-3 w-28 h-28 text-white/10" aria-hidden="true"><use href="#icon-globe"></use></svg>
-
-      <div class="relative z-10 flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-xs border border-white/30 flex items-center justify-center text-2xl shadow-inner text-white">
-          <svg class="ui-icon w-6 h-6 text-white" aria-hidden="true"><use href="#icon-scroll"></use></svg>
+  <div class="wt-modal-card relative max-w-lg w-full flex flex-col max-h-[90vh] overflow-hidden font-ui">
+    <!-- Header -->
+    <div class="wt-divider-b relative px-5 py-4 flex items-center justify-between gap-3 shrink-0" style="background: radial-gradient(ellipse 70% 100% at 20% 0%, rgba(56,189,248,0.14), transparent 75%);">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="wt-subtle-row w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="color: var(--wt-accent-sky);" aria-hidden="true">
+          <svg class="ui-icon w-5 h-5" aria-hidden="true"><use href="#icon-scroll"></use></svg>
         </div>
-        <div>
-          <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-black/20 backdrop-blur-xs text-[10px] font-black uppercase tracking-widest text-sky-100 shadow-xs mb-1 border border-white/20">
-            <svg class="ui-icon w-3 h-3 text-sky-200" aria-hidden="true"><use href="#icon-crown"></use></svg> OFFICIAL RULEBOOK
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold uppercase tracking-[0.08em]" style="color: var(--wt-accent-sky);">
+            Official Rulebook
           </div>
-          <h3 class="font-rounded font-black text-xl sm:text-2xl text-white tracking-wide drop-shadow-md">
+          <h3 class="font-display font-black text-lg sm:text-xl tracking-tight leading-tight">
             WORLD TYCOON RULES
           </h3>
-          <p class="text-xs font-bold text-sky-100 drop-shadow mt-0.5">
-            Everything you need to build and conquer a global empire
-          </p>
         </div>
       </div>
 
-      <button onclick={onClose} class="relative z-10 w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition shadow-xs border border-white/30 active:scale-[0.96]" title="Close rules [Esc]" aria-label="Close rules">
-        <svg class="ui-icon w-4 h-4 text-white" aria-hidden="true"><use href="#icon-xmark"></use></svg>
+      <button
+        onclick={onClose}
+        class="wt-btn-secondary w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-[transform,opacity] duration-150 ease-out active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+        title="Close rules [Esc]"
+        aria-label="Close rules"
+      >
+        <svg class="ui-icon w-4 h-4" aria-hidden="true"><use href="#icon-xmark"></use></svg>
       </button>
     </div>
 
-    <!-- Rulebook Accolade Cards -->
-    <div class="p-5 overflow-y-auto space-y-3.5 text-sm leading-relaxed overscroll-contain {isDarkTheme ? 'bg-slate-950/95' : 'bg-gradient-to-b from-white to-slate-50/70'}">
-      <div class="victory-accolade-box victory-accolade-box-emerald">
-        <svg class="ui-icon w-8 h-8 text-emerald-600 flex-shrink-0" aria-hidden="true"><use href="#icon-money"></use></svg>
+    <!-- Rulebook Sections -->
+    <div class="p-5 overflow-y-auto space-y-3 text-sm leading-relaxed overscroll-contain">
+      <div class="wt-subtle-row rounded-2xl p-3.5 flex items-start gap-3">
+        <svg class="ui-icon w-6 h-6 shrink-0 mt-0.5" style="color: var(--wt-accent-emerald);" aria-hidden="true"><use href="#icon-money"></use></svg>
         <div>
-          <div class="text-xs font-black text-emerald-950 uppercase tracking-wider">STARTING CAPITAL & SALARY</div>
-          <div class="text-xs font-semibold text-emerald-900 mt-0.5">
-            Start with <strong>2,000K (2M)</strong> (1,500K in 4–5P). Collect <strong>+250K</strong> when passing START, or <strong>+350K Super Bonus</strong> when landing on it!
+          <div class="text-xs font-black uppercase tracking-wider" style="color: var(--wt-accent-emerald);">Starting Capital & Salary</div>
+          <div class="wt-muted text-xs font-medium mt-0.5">
+            Start with <strong style="color: var(--wt-text);" class="tabular-nums">2,000K (2M)</strong> (1,500K in 4–5P). Collect <strong style="color: var(--wt-text);" class="tabular-nums">+250K</strong> when passing START, or <strong style="color: var(--wt-text);" class="tabular-nums">+350K Super Bonus</strong> when landing on it!
           </div>
         </div>
       </div>
 
-      <div class="victory-accolade-box victory-accolade-box-sky">
-        <svg class="ui-icon w-8 h-8 text-sky-600 flex-shrink-0" aria-hidden="true"><use href="#icon-city"></use></svg>
+      <div class="wt-subtle-row rounded-2xl p-3.5 flex items-start gap-3">
+        <svg class="ui-icon w-6 h-6 shrink-0 mt-0.5" style="color: var(--wt-accent-sky);" aria-hidden="true"><use href="#icon-city"></use></svg>
         <div>
-          <div class="text-xs font-black text-sky-950 uppercase tracking-wider">CITIES, HOUSES & MULTI-UPGRADES</div>
-          <div class="text-xs font-semibold text-sky-900 mt-0.5">
-            Buy world cities and erect 3D Houses & Megatowers. Build up to <strong>+2 Levels</strong> in one visit! Owning a full color set doubles district rent!
+          <div class="text-xs font-black uppercase tracking-wider" style="color: var(--wt-accent-sky);">Cities, Houses & Multi-Upgrades</div>
+          <div class="wt-muted text-xs font-medium mt-0.5">
+            Buy world cities and erect 3D Houses & Megatowers. Build up to <strong style="color: var(--wt-text);">+2 Levels</strong> in one visit! Owning a full color set doubles district rent!
           </div>
         </div>
       </div>
 
-      <div class="victory-accolade-box victory-accolade-box-purple">
-        <svg class="ui-icon w-8 h-8 text-purple-600 flex-shrink-0" aria-hidden="true"><use href="#icon-pin"></use></svg>
+      <div class="wt-subtle-row rounded-2xl p-3.5 flex items-start gap-3">
+        <svg class="ui-icon w-6 h-6 shrink-0 mt-0.5" style="color: var(--wt-accent-purple);" aria-hidden="true"><use href="#icon-pin"></use></svg>
         <div>
-          <div class="text-xs font-black text-purple-950 uppercase tracking-wider">HOSTILE BUYOUTS & LANDMARK CAPS</div>
-          <div class="text-xs font-semibold text-purple-900 mt-0.5">
-            Take over rival cities for 2× price. Seller receives 1.4× + houses; 30% is burned as <strong>Bank Tax</strong>. On the 2nd takeover, the city locks forever as an immune <strong>Protected Landmark</strong>! Maxed Skyscrapers are also immune.
+          <div class="text-xs font-black uppercase tracking-wider" style="color: var(--wt-accent-purple);">Hostile Buyouts & Landmark Caps</div>
+          <div class="wt-muted text-xs font-medium mt-0.5">
+            Take over rival cities for 2× price. Seller receives 1.4× + houses; 30% is burned as <strong style="color: var(--wt-text);">Bank Tax</strong>. On the 2nd takeover, the city locks forever as an immune <strong style="color: var(--wt-text);">Protected Landmark</strong>!
           </div>
         </div>
       </div>
 
-      <div class="victory-accolade-box">
-        <svg class="ui-icon w-8 h-8 text-amber-500 flex-shrink-0" aria-hidden="true"><use href="#icon-trophy"></use></svg>
+      <div class="wt-subtle-row rounded-2xl p-3.5 flex items-start gap-3">
+        <svg class="ui-icon w-6 h-6 shrink-0 mt-0.5" style="color: var(--wt-accent-amber);" aria-hidden="true"><use href="#icon-trophy"></use></svg>
         <div>
-          <div class="text-xs font-black text-amber-950 uppercase tracking-wider">4 WAYS TO WIN THE CROWN</div>
-          <div class="text-xs font-semibold text-amber-900 mt-0.5">
-            💥 <strong>Bankruptcy:</strong> Bankrupt all rivals &bull; 👑 <strong>Triple Monopoly:</strong> First to 3 color sets &bull; 🌐 <strong>Line Monopoly:</strong> Conquer an entire board edge &bull; ⏱️ <strong>Match Timer:</strong> Highest Net Worth when timer ends!
+          <div class="text-xs font-black uppercase tracking-wider" style="color: var(--wt-accent-amber);">4 Ways to Win the Crown</div>
+          <div class="wt-muted text-xs font-medium mt-0.5">
+            <strong style="color: var(--wt-text);">Bankruptcy:</strong> Bankrupt all rivals &bull; <strong style="color: var(--wt-text);">Triple Monopoly:</strong> First to 3 color sets (4 in Team Mode) &bull; <strong style="color: var(--wt-text);">Line Monopoly:</strong> Conquer a full board edge &bull; <strong style="color: var(--wt-text);">Match Timer:</strong> Highest Net Worth!
           </div>
         </div>
       </div>

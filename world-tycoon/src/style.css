@@ -46,9 +46,19 @@ body {
 :root {
   --wt-surface: #ffffff;
   --wt-surface-subtle: #f8fafc;
-  --wt-border: #e2e8f0;
+  --wt-surface-elevated: #f1f5f9;
+  --wt-border: rgba(15, 23, 42, 0.1);
+  --wt-divider: rgba(15, 23, 42, 0.08);
   --wt-text: #0f172a;
   --wt-text-muted: #64748b;
+  --wt-btn-sec-bg: #f1f5f9;
+  --wt-btn-sec-text: #0f172a;
+  --wt-shadow-modal: 0 24px 64px rgba(15, 23, 42, 0.22);
+  --wt-accent-amber: #b45309;
+  --wt-accent-emerald: #059669;
+  --wt-accent-sky: #0284c7;
+  --wt-accent-rose: #e11d48;
+  --wt-accent-purple: #7e22ce;
   --wt-pill-bg: rgba(255, 255, 255, 0.96);
   --wt-pill-border: rgba(226, 232, 240, 0.95);
   --wt-pill-text: #0f172a;
@@ -61,11 +71,21 @@ body {
 }
 
 body.theme-dark-ui {
-  --wt-surface: rgba(15, 23, 42, 0.96);
-  --wt-surface-subtle: rgba(30, 41, 59, 0.85);
-  --wt-border: rgba(255, 255, 255, 0.14);
-  --wt-text: #f8fafc;
-  --wt-text-muted: #94a3b8;
+  --wt-surface: #0b0e14;
+  --wt-surface-subtle: rgba(255, 255, 255, 0.04);
+  --wt-surface-elevated: rgba(255, 255, 255, 0.07);
+  --wt-border: rgba(255, 255, 255, 0.1);
+  --wt-divider: rgba(255, 255, 255, 0.08);
+  --wt-text: #f4f4f5;
+  --wt-text-muted: #9ca3af;
+  --wt-btn-sec-bg: rgba(255, 255, 255, 0.07);
+  --wt-btn-sec-text: #e4e4e7;
+  --wt-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --wt-accent-amber: #fbbf24;
+  --wt-accent-emerald: #34d399;
+  --wt-accent-sky: #38bdf8;
+  --wt-accent-rose: #fb7185;
+  --wt-accent-purple: #c084fc;
   --wt-pill-bg: rgba(30, 41, 59, 0.94);
   --wt-pill-border: rgba(148, 163, 184, 0.28);
   --wt-pill-text: #f8fafc;
@@ -75,6 +95,50 @@ body.theme-dark-ui {
   --wt-status-border: rgba(255, 255, 255, 0.18);
   --wt-status-text: #f8fafc;
   --wt-status-strong: #fde047;
+}
+
+/* Centralized Obsidian/Porcelain Modal & Surface Helpers */
+.wt-modal-card {
+  background-color: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  color: var(--wt-text);
+  box-shadow: var(--wt-shadow-modal);
+  border-radius: 24px;
+}
+
+.wt-subtle-row {
+  background-color: var(--wt-surface-subtle);
+}
+
+.wt-subtle-card {
+  background-color: var(--wt-surface-subtle);
+  border: 1px solid var(--wt-divider);
+}
+
+.wt-divider-y {
+  border-top: 1px solid var(--wt-divider);
+  border-bottom: 1px solid var(--wt-divider);
+}
+
+.wt-divider-b {
+  border-bottom: 1px solid var(--wt-divider);
+}
+
+.wt-divider-t {
+  border-top: 1px solid var(--wt-divider);
+}
+
+.wt-divider-e {
+  border-inline-end: 1px solid var(--wt-divider);
+}
+
+.wt-muted {
+  color: var(--wt-text-muted);
+}
+
+.wt-btn-secondary {
+  background-color: var(--wt-btn-sec-bg);
+  color: var(--wt-btn-sec-text);
 }
 
 /* High-contrast Night / Cyberpunk HUD legibility overrides */

@@ -396,115 +396,125 @@ function drawFaceFeatures(ctx, w, headY, mood, isBlinking, time) {
  * Draws stylized 2D headgear matching the 3D archetypes.
  */
 function drawArchetypeHeadgear(ctx, w, headY, hatStyle, colorHex, time) {
-  switch (hatStyle) {
+  const style = ((Number(hatStyle) || 0) % 7 + 7) % 7;
+  switch (style) {
     case 0: {
-      // 0: Aviator Cap & Goggles
-      ctx.fillStyle = '#475569';
+      // 0: Maharaja Turban & Plume
+      ctx.fillStyle = '#be123c';
       ctx.beginPath();
-      ctx.arc(w * 0.5, headY - 12, w * 0.28, Math.PI, 0, false);
+      ctx.ellipse(w * 0.5, headY - 18, w * 0.30, 14, 0, 0, Math.PI * 2);
       ctx.fill();
-
-      // Goggles strap & lenses
-      ctx.fillStyle = '#0ea5e9';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.5;
+      ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.arc(w * 0.40, headY - 10, 8, 0, Math.PI * 2);
-      ctx.arc(w * 0.60, headY - 10, 8, 0, Math.PI * 2);
+      ctx.ellipse(w * 0.52, headY - 36, 5, 13, -0.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(w * 0.5, headY - 21, 5, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
 
     case 1: {
-      // 1: Banker Top Hat & Golden Monocle
-      ctx.fillStyle = '#0f172a';
-      // Brim
-      ctx.fillRect(w * 0.22, headY - 20, w * 0.56, 5);
-      // Crown
-      ctx.fillRect(w * 0.32, headY - 44, w * 0.36, 25);
-      // Gold band
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(w * 0.32, headY - 24, w * 0.36, 5);
-
-      // Monocle on right eye
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(w * 0.60, headY - 2, 9, 0, Math.PI * 2);
-      ctx.stroke();
-      break;
-    }
-
-    case 2: {
-      // 2: Explorer Safari Pith Helmet
-      ctx.fillStyle = '#d97706';
-      ctx.beginPath();
-      ctx.arc(w * 0.5, headY - 14, w * 0.30, Math.PI, 0, false);
-      ctx.fill();
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(w * 0.20, headY - 15, w * 0.60, 4);
-      break;
-    }
-
-    case 3: {
-      // 3: Cyber Nova Visor
+      // 1: Astro-Tycoon Space Helmet & Antenna
       ctx.save();
-      ctx.fillStyle = '#06b6d4';
-      ctx.shadowColor = '#22d3ee';
-      ctx.shadowBlur = 6;
-      ctx.fillRect(Math.round(w * 0.28), Math.round(headY - 7), Math.round(w * 0.44), 9);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.25)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(w * 0.5, headY - 2, w * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, headY - w * 0.34);
+      ctx.lineTo(w * 0.5, headY - w * 0.48);
+      ctx.stroke();
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.arc(w * 0.5, headY - w * 0.50, 4, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
       break;
     }
 
-    case 4: {
-      // 4: Imperator 24K Crown
-      ctx.fillStyle = '#eab308';
+    case 2: {
+      // 2: Shogun Kabuto & Crescent V-Crest
+      ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.moveTo(w * 0.26, headY - 16);
-      ctx.lineTo(w * 0.32, headY - 32);
-      ctx.lineTo(w * 0.41, headY - 22);
-      ctx.lineTo(w * 0.50, headY - 35);
-      ctx.lineTo(w * 0.59, headY - 22);
-      ctx.lineTo(w * 0.68, headY - 32);
-      ctx.lineTo(w * 0.74, headY - 16);
+      ctx.arc(w * 0.5, headY - 12, w * 0.30, Math.PI, 0, false);
+      ctx.fill();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, headY - 22);
+      ctx.lineTo(w * 0.28, headY - 42);
+      ctx.moveTo(w * 0.5, headY - 22);
+      ctx.lineTo(w * 0.72, headY - 42);
+      ctx.stroke();
+      break;
+    }
+
+    case 3: {
+      // 3: Alchemist Pointed Wizard Hat
+      ctx.fillStyle = '#312e81';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, headY - 16, w * 0.36, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(w * 0.28, headY - 17);
+      ctx.lineTo(w * 0.55, headY - 48);
+      ctx.lineTo(w * 0.72, headY - 17);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(w * 0.31, headY - 21, w * 0.38, 4);
+      break;
+    }
 
-      // Crown jewels
-      ctx.fillStyle = '#ef4444';
+    case 4: {
+      // 4: Beat Mogul Neon DJ Headphones
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(w * 0.50, headY - 22, 3, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(w * 0.5, headY - 4, w * 0.29, Math.PI, 0, false);
+      ctx.stroke();
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(w * 0.16, headY - 10, 7, 18);
+      ctx.fillRect(w * 0.77, headY - 10, 7, 18);
       break;
     }
 
     case 5: {
-      // 5: High Roller Fedora
-      ctx.fillStyle = '#1e293b';
+      // 5: Pharaoh Nemes Headdress
+      ctx.fillStyle = '#facc15';
       ctx.beginPath();
-      ctx.ellipse(w * 0.5, headY - 16, w * 0.35, 7, 0, 0, Math.PI * 2);
+      ctx.arc(w * 0.5, headY - 12, w * 0.29, Math.PI, 0, false);
       ctx.fill();
-      ctx.fillRect(w * 0.33, headY - 33, w * 0.34, 18);
-      ctx.fillStyle = '#f43f5e';
-      ctx.fillRect(w * 0.33, headY - 20, w * 0.34, 4);
+      ctx.fillRect(w * 0.19, headY - 14, 9, 24);
+      ctx.fillRect(w * 0.72, headY - 14, 9, 24);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(w * 0.21, headY - 16, w * 0.58, 4);
       break;
     }
 
     case 6: {
-      // 6: Admiral Navy Bicorn
-      ctx.fillStyle = '#0f172a';
+      // 6: Viking Jarl Horned Helm
+      ctx.fillStyle = '#64748b';
       ctx.beginPath();
-      ctx.moveTo(w * 0.20, headY - 15);
-      ctx.quadraticCurveTo(w * 0.5, headY - 38, w * 0.80, headY - 15);
-      ctx.lineTo(w * 0.5, headY - 19);
-      ctx.closePath();
+      ctx.arc(w * 0.5, headY - 12, w * 0.28, Math.PI, 0, false);
       ctx.fill();
-      // Gold Cockade
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.arc(w * 0.5, headY - 22, 4, 0, Math.PI * 2);
+      ctx.moveTo(w * 0.24, headY - 18);
+      ctx.lineTo(w * 0.10, headY - 38);
+      ctx.lineTo(w * 0.30, headY - 24);
+      ctx.closePath();
+      ctx.moveTo(w * 0.76, headY - 18);
+      ctx.lineTo(w * 0.90, headY - 38);
+      ctx.lineTo(w * 0.70, headY - 24);
+      ctx.closePath();
       ctx.fill();
       break;
     }

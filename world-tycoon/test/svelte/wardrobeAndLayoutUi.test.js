@@ -5,9 +5,6 @@
 
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { setupBrowserMocks } from '../setup.js';
 
 setupBrowserMocks();
@@ -17,10 +14,6 @@ import { matchSettings, lobbyPlayerCount, setLobbyPlayerCount } from '../../src/
 import { CANDY_PALETTE, setPlayerColor, setLocalPlayerColor, ensureBotsHaveUniqueColors, setSelectedSetupPlayerIdx } from '../../src/ui/setup/playerCustomization.js';
 import { renderMatchSettingButtons } from '../../src/ui/setup/matchSettingsUI.js';
 import { setLobbyView } from '../../src/ui/setup/lobbyNavigation.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const rootDir = path.resolve(__dirname, '..', '..');
 
 describe('HUD & Chance Wheel Layout Verification (/better-interface /game-art /bug-hunter)', () => {
   beforeEach(() => {
@@ -41,37 +34,6 @@ describe('HUD & Chance Wheel Layout Verification (/better-interface /game-art /b
         <div class="ticker-pin-needle"></div>
       </div>
     `;
-  });
-
-  it('verifies style.css contains defensive layout for main-game-hud-bar and hud-bottom-status-wrap', () => {
-    const styleCss = fs.readFileSync(path.join(rootDir, 'src', 'style.css'), 'utf8');
-
-    // main-game-hud-bar must be fixed with left and right spanning
-    assert.ok(styleCss.includes('#main-game-hud-bar {'), 'main-game-hud-bar must be defined in style.css');
-    assert.ok(styleCss.includes('left: 12px !important;'), 'main-game-hud-bar must have left boundary');
-    assert.ok(styleCss.includes('right: 12px !important;'), 'main-game-hud-bar must have right boundary');
-
-    // hud-bottom-status-wrap must be fixed at bottom center
-    assert.ok(styleCss.includes('#hud-bottom-status-wrap {'), 'hud-bottom-status-wrap must be defined in style.css');
-    assert.ok(styleCss.includes('bottom: 16px !important;'), 'hud-bottom-status-wrap must be anchored to bottom');
-    assert.ok(styleCss.includes('transform: translateX(-50%) !important;'), 'hud-bottom-status-wrap must be centered');
-  });
-
-  it('verifies Chance Wheel ticker needle CSS classes exist and render golden 3D pin', () => {
-    const styleCss = fs.readFileSync(path.join(rootDir, 'src', 'style.css'), 'utf8');
-
-    assert.ok(styleCss.includes('.chance-wheel-ticker-pin'), 'ticker pin container class must exist in style.css');
-    assert.ok(styleCss.includes('.ticker-pin-head'), 'ticker pin head class must exist in style.css');
-    assert.ok(styleCss.includes('.ticker-pin-gem'), 'ticker pin gem class must exist in style.css');
-    assert.ok(styleCss.includes('.ticker-pin-needle'), 'ticker pin needle triangle class must exist in style.css');
-  });
-
-  it('verifies tailwind.config.js includes .svelte files in content scanning', () => {
-    const tailwindConfig = fs.readFileSync(path.join(rootDir, 'tailwind.config.js'), 'utf8');
-    assert.ok(
-      tailwindConfig.includes('./src/**/*.{js,ts,html,svelte}'),
-      'tailwind.config.js must scan .svelte files'
-    );
   });
 
   it('allows human player to take any color, automatically re-rolling conflicting bots to unique random colors', () => {

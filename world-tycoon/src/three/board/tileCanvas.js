@@ -38,6 +38,11 @@ export * from './tiles/specialTileRenderer.js';
  */
 export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
   const ctx = canvas.getContext('2d');
+  const scaleFactor = (canvas?.width && canvas.width >= 1024) ? (canvas.width / 512) : 1;
+  if (scaleFactor !== 1 && typeof ctx.save === 'function' && typeof ctx.scale === 'function') {
+    ctx.save();
+    ctx.scale(scaleFactor, scaleFactor);
+  }
   ctx.clearRect(0, 0, 512, 512);
 
   const boardStyle = matchSettings.boardStyle || 'wood';
@@ -49,10 +54,10 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
 
   // 1. Tactile Cardstock / Stone / Obsidian Background (or Royal Marigold wash when Festival 2x is active)
   const isFestivalBoost = Boolean(propState?.festivalBoost);
-  let bgFill = '#faf8f3';
+  let bgFill = '#f6f1e6';
   if (isCyber) bgFill = '#080d1a';
-  else if (isElegant) bgFill = '#fafaf9';
-  else bgFill = '#faf8f3';
+  else if (isElegant) bgFill = '#f8f7f4';
+  else bgFill = '#f6f1e6';
 
   if (isFestivalBoost && typeof ctx.createRadialGradient === 'function') {
     const festGrad = ctx.createRadialGradient(256, 260, 40, 256, 260, 320);
@@ -122,10 +127,10 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
       ctx.lineWidth = 3;
       ctx.strokeRect(16, 16, 480, 480);
     } else {
-      ctx.strokeStyle = '#64748b';
+      ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 14;
       ctx.strokeRect(7, 7, 498, 498);
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = '#475569';
       ctx.lineWidth = 4;
       ctx.strokeRect(20, 20, 472, 472);
     }
@@ -164,6 +169,9 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
   }
 
   if (!isUpright) {
+    ctx.restore();
+  }
+  if (scaleFactor !== 1 && typeof ctx.restore === 'function') {
     ctx.restore();
   }
 }

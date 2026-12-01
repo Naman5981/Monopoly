@@ -18,14 +18,15 @@ export function buildLowPolyFloatingClouds3D(boardGroup) {
     color: 0xffffff,
     flatShading: true,
     transparent: true,
-    opacity: 0.75
+    opacity: 0.48
   });
 
+  // Positioned outside the board's isometric silhouette so clouds never occlude property tiles
   const configs = [
-    { x: -16, y: 7.5, z: -12, scale: 1.15, speed: 0.18, phase: 0 },
-    { x: 15, y: 8.2, z: -14, scale: 0.95, speed: 0.14, phase: 2.1 },
-    { x: -17, y: 6.8, z: 13, scale: 1.05, speed: 0.16, phase: 4.2 },
-    { x: 16, y: 7.8, z: 11, scale: 0.88, speed: 0.15, phase: 1.3 }
+    { x: -24, y: 5.5, z: -16, scale: 1.05, speed: 0.18, phase: 0 },
+    { x: 20, y: 6.2, z: -22, scale: 0.90, speed: 0.14, phase: 2.1 },
+    { x: -25, y: 4.8, z: 16, scale: 0.95, speed: 0.16, phase: 4.2 },
+    { x: 24, y: 5.0, z: -6, scale: 0.85, speed: 0.15, phase: 1.3 }
   ];
 
   configs.forEach(cfg => {

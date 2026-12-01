@@ -43,7 +43,7 @@
   }
 </script>
 
-<div id="lobby-settings-column" class="w-full h-auto max-h-full min-h-0 lg:overflow-y-auto game-panel-card p-3 sm:p-4 flex flex-col shadow-xl space-y-2.5">
+<div id="lobby-settings-column" class="w-full h-auto lg:h-full max-h-full min-h-0 lg:overflow-y-auto game-panel-card p-3 sm:p-4 flex flex-col justify-between shadow-xl space-y-2.5">
   <div class="space-y-2.5 sm:space-y-3">
     <!-- Header -->
     <div class="flex items-center justify-between border-b-2 border-sky-100 pb-2.5">
@@ -227,13 +227,13 @@
         </button>
       </div>
 
-      <!-- Board Style & Lighting Twin Stepper Row -->
-      <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200">
-        <!-- Style Segmented Switcher -->
-        <div class="flex items-center justify-between bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs">
-          <span class="text-[11px] font-black uppercase text-slate-700 tracking-wider">Style</span>
-          <div class="flex items-center gap-1">
-            {#each [{ id: 'wood', icon: 'fa-tree', label: 'Wood' }, { id: 'cyberpunk', icon: 'fa-bolt', label: 'Cyber' }, { id: 'elegant', icon: 'fa-gem', label: 'Elegant' }] as styleOpt}
+      <!-- Board Style & Lighting Controls -->
+      <div class="space-y-2 pt-1 border-t border-slate-200">
+        <!-- Style Segmented Switcher with Explicit Labels -->
+        <div class="flex items-center justify-between bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs gap-2">
+          <span class="text-[11px] font-black uppercase text-slate-700 tracking-wider flex-shrink-0">Style</span>
+          <div class="grid grid-cols-3 gap-1 flex-1 max-w-[230px]">
+            {#each [{ id: 'wood', icon: 'fa-tree', label: 'Wood' }, { id: 'cyberpunk', icon: 'fa-bolt', label: 'Cyber' }, { id: 'elegant', icon: 'fa-gem', label: 'Marble' }] as styleOpt}
               <button
                 id="setup-board-{styleOpt.id}"
                 type="button"
@@ -241,10 +241,11 @@
                 onclick={() => setStyle(styleOpt.id)}
                 disabled={isGuest}
                 aria-label="Board style: {styleOpt.label}"
-                class="w-7 h-7 rounded-lg text-xs transition-[transform,background-color,color] duration-150 cursor-pointer flex items-center justify-center {state.boardStyle === styleOpt.id ? 'bg-sky-500 text-white shadow-2xs scale-105' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'} {isGuest ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}"
+                class="py-1 px-2 rounded-lg text-[11px] font-black transition-[transform,background-color,color] duration-150 cursor-pointer flex items-center justify-center gap-1 active:scale-[0.96] {state.boardStyle === styleOpt.id ? 'bg-sky-500 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'} {isGuest ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}"
                 title={styleOpt.label}
               >
-                <i class="fa-solid {styleOpt.icon} text-[11px]" aria-hidden="true"></i>
+                <i class="fa-solid {styleOpt.icon} text-[10px]" aria-hidden="true"></i>
+                <span>{styleOpt.label}</span>
               </button>
             {/each}
           </div>
@@ -253,12 +254,12 @@
         <!-- Atmosphere Stepper Capsule -->
         <div class="flex items-center justify-between bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs">
           <span class="text-[11px] font-black uppercase text-slate-700 tracking-wider">Light</span>
-          <div class="flex items-center gap-1">
-            <button type="button" onclick={() => stepAtmo(-1)} disabled={isGuest || isCyber} aria-label="Previous lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-90 transition-[transform,background-color] duration-150 {(isGuest || isCyber) ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
-            <span id="setup-atmosphere-text" class="text-xs font-black text-slate-900 font-mono truncate min-w-[46px] text-center">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick={() => stepAtmo(-1)} disabled={isGuest || isCyber} aria-label="Previous lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-[0.96] transition-[transform,background-color] duration-150 {(isGuest || isCyber) ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
+            <span id="setup-atmosphere-text" class="text-xs font-black text-slate-900 font-mono tabular-nums truncate min-w-[64px] text-center">
               {getAtmoLabel(state.lightingTheme)}
             </span>
-            <button type="button" onclick={() => stepAtmo(1)} disabled={isGuest || isCyber} aria-label="Next lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-90 transition-[transform,background-color] duration-150 {(isGuest || isCyber) ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
+            <button type="button" onclick={() => stepAtmo(1)} disabled={isGuest || isCyber} aria-label="Next lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-[0.96] transition-[transform,background-color] duration-150 {(isGuest || isCyber) ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
           </div>
         </div>
       </div>

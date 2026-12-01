@@ -7,6 +7,57 @@ import { PLAYER_THEMES, BOARD_TILES } from './data.js';
 import { networkState } from '../network/p2pState.js';
 
 export const PLAYER_NAME_STORAGE_KEY = 'WORLD_TYCOON_PLAYER_NAME';
+export const PLAYER_PAWN_STORAGE_KEY = 'WORLD_TYCOON_PAWN_STYLE';
+
+/**
+ * Retrieve saved human player pawn style (hatStyle) from persistent storage.
+ * @param {number} [maxStyles=7]
+ * @returns {number}
+ */
+export function getSavedPlayerPawnStyle(maxStyles = 7) {
+  if (typeof localStorage === 'undefined') return 0;
+  try {
+    const direct = localStorage.getItem(PLAYER_PAWN_STORAGE_KEY);
+    if (direct !== null && direct !== '') {
+      const parsed = Number.parseInt(direct, 10);
+      if (Number.isInteger(parsed) && parsed >= 0 && parsed < maxStyles) {
+        return parsed;
+      }
+    }
+    const profileRaw = localStorage.getItem('WORLD_TYCOON_PROFILE_V3');
+    if (profileRaw) {
+      const parsedProfile = JSON.parse(profileRaw);
+      const pStyle = parsedProfile?.hatStyle;
+      if (Number.isInteger(pStyle) && pStyle >= 0 && pStyle < maxStyles) {
+        return pStyle;
+      }
+    }
+  } catch (_) {}
+  return 0;
+}
+
+/**
+ * Persist human player pawn style (hatStyle) to localStorage and profile store.
+ * @param {number} hatStyle
+ * @param {number} [maxStyles=7]
+ * @returns {number}
+ */
+export function savePlayerPawnStyle(hatStyle, maxStyles = 7) {
+  const num = Number.parseInt(hatStyle, 10);
+  const clean = Number.isInteger(num) ? (((num % maxStyles) + maxStyles) % maxStyles) : 0;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(PLAYER_PAWN_STORAGE_KEY, String(clean));
+      const profileRaw = localStorage.getItem('WORLD_TYCOON_PROFILE_V3');
+      if (profileRaw) {
+        const parsed = JSON.parse(profileRaw);
+        parsed.hatStyle = clean;
+        localStorage.setItem('WORLD_TYCOON_PROFILE_V3', JSON.stringify(parsed));
+      }
+    } catch (_) {}
+  }
+  return clean;
+}
 
 /**
  * Retrieve saved human player name from persistent storage.
@@ -54,6 +105,7 @@ export function savePlayerName(rawName) {
 }
 
 const initialPlayerName = getSavedPlayerName();
+const initialPawnStyle = getSavedPlayerPawnStyle();
 if (PLAYER_THEMES[0]) {
   PLAYER_THEMES[0].name = initialPlayerName;
 }
@@ -71,7 +123,7 @@ export const matchSettings = {
   teamMode: false, // true | false (2v2 or 3v3 Team Alliance)
   teamCount: 2,
   customPlayers: [
-    { name: initialPlayerName, isAI: false, charColor: 0x3b82f6, colorHex: '#3b82f6', hatColor: 0x334155, hatStyle: 0, teamId: 0 },
+    { name: initialPlayerName, isAI: false, charColor: 0x3b82f6, colorHex: '#3b82f6', hatColor: 0xbe123c, hatStyle: initialPawnStyle, teamId: 0 },
     { name: 'BARON', isAI: true, charColor: 0xf97316, colorHex: '#f97316', hatColor: 0xfde047, hatStyle: 1, teamId: 1 },
     { name: 'ATLAS', isAI: true, charColor: 0x22c55e, colorHex: '#22c55e', hatColor: 0x1e293b, hatStyle: 2, teamId: 0 },
     { name: 'NOVA', isAI: true, charColor: 0xec4899, colorHex: '#ec4899', hatColor: 0xffffff, hatStyle: 3, teamId: 1 },

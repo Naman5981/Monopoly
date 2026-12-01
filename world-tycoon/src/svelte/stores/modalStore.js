@@ -139,6 +139,11 @@ const initialModalState = {
     rewardBreakdown: [],
     playAgainText: 'PLAY AGAIN',
     playAgainDisabled: false,
+    playAgainHighlight: false,
+    winnerColorHex: '#3b82f6',
+    isTeamMode: false,
+    winningTeamId: null,
+    turnNumber: 1,
     historyChart: { empty: true, gridLines: [], series: [] }
   },
   resumeMatch: {

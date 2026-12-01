@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { context } from './core/context.js';
 import { matchSettings } from '../game/state.js';
 import { updateIsometricCamera } from './core/camera.js';
@@ -125,7 +126,7 @@ export function initThreeScene(onTileClickCb) {
   context.renderer.shadowMap.autoUpdate = false;
   context.renderer.shadowMap.needsUpdate = true;
   context.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  context.renderer.toneMappingExposure = 1.08;
+  context.renderer.toneMappingExposure = 0.94;
   context.renderer.outputColorSpace = THREE.SRGBColorSpace;
   context.maxAnisotropy = context.renderer.capabilities.getMaxAnisotropy() || 4;
 
@@ -147,6 +148,24 @@ export function initThreeScene(onTileClickCb) {
   }, false);
 
   detectGPUCapabilities();
+
+  // 3C. One-time Image-Based Lighting (IBL) via RoomEnvironment + PMREMGenerator
+  try {
+    if (context.envMapRT) {
+      context.envMapRT.dispose();
+      context.envMapRT = null;
+    }
+    const pmrem = new THREE.PMREMGenerator(context.renderer);
+    pmrem.compileEquirectangularShader();
+    const roomEnv = new RoomEnvironment();
+    context.envMapRT = pmrem.fromScene(roomEnv, 0.04);
+    context.scene.environment = context.envMapRT.texture;
+    context.scene.environmentIntensity = 0.65;
+    roomEnv.dispose();
+    pmrem.dispose();
+  } catch (err) {
+    console.warn('[Three Scene] IBL RoomEnvironment setup skipped:', err);
+  }
 
   container.innerHTML = '';
   container.appendChild(context.renderer.domElement);

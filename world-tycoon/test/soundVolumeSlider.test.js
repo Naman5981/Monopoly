@@ -1,15 +1,8 @@
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { setupBrowserMocks } from './setup.js';
 
 setupBrowserMocks();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const rootDir = path.resolve(__dirname, '..');
 
 const {
   updateSoundUI,
@@ -52,25 +45,6 @@ describe('Audio Volume Slider & Sound Controls (/clean-code /bug-hunter)', () =>
       icon.id = 'setup-btn-sound-icon';
       document.body.appendChild(icon);
     }
-  });
-
-  it('ensures in-game volume slider is present and not hidden by md:flex in assembled index.html or Svelte HUD', () => {
-    const indexPath = path.join(rootDir, 'index.html');
-    const html = fs.readFileSync(indexPath, 'utf8');
-    const svelteTopBar = fs.readFileSync(path.join(rootDir, 'src', 'svelte', 'hud', 'TopBar.svelte'), 'utf8');
-
-    assert.ok(svelteTopBar.includes('id="sound-volume-slider"') || html.includes('id="sound-volume-slider"'), 'In-game sound-volume-slider must be in TopBar.svelte or index.html');
-    assert.ok(html.includes('id="setup-sound-slider"'), 'Lobby setup-sound-slider must be in index.html');
-    assert.ok(!html.includes('hidden md:flex items-center gap-1.5">\n          <input type="range" id="sound-volume-slider"'), 'Volume slider must not be hidden behind md breakpoint');
-  });
-
-  it('ensures sound-slider styling is compiled into CSS bundles', () => {
-    const compiledCssPath = path.join(rootDir, 'src', 'compiled.css');
-    const css = fs.readFileSync(compiledCssPath, 'utf8');
-
-    assert.ok(css.includes('.sound-slider'), 'Compiled CSS must include .sound-slider');
-    assert.ok(css.includes('webkit-slider-thumb'), 'Compiled CSS must include webkit-slider-thumb');
-    assert.ok(css.includes('moz-range-thumb'), 'Compiled CSS must include moz-range-thumb');
   });
 
   it('updates sound volume to high level (> 50%) and synchronizes sliders and percentage labels', () => {

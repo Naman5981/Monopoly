@@ -77,6 +77,16 @@ export function shouldAIBuyoutTile(playerIdx, tile, st, buyoutCost) {
     if (otherOwnedByPrevOwner === otherTiles.length && otherTiles.length > 0 && player.cash >= buyoutCost + 800000) {
       return true;
     }
+
+    // Calculated-risk foothold: bot already owns >= 1 tile in group and has strong surplus
+    if (otherOwnedByBot >= 1 && player.cash >= buyoutCost + 1200000) {
+      return true;
+    }
+  }
+
+  // High-value / festival power play when bot is flush with cash
+  if (player.cash >= buyoutCost + 1800000 && (Boolean(st.festivalBoost) || (st.level || 0) >= 2 || (tile.price || 0) >= 350000)) {
+    return true;
   }
 
   return false;
@@ -157,6 +167,24 @@ export async function handleAIDebtorLiquidation(playerIdx, player, owner, rent, 
   }
 }
 
+function isStrategicMonopolyTile(playerIdx, tile) {
+  if (!tile?.group) return false;
+  const grpTiles = BOARD_TILES.filter(t => (t.type === 'city' || t.type === 'resort') && t.group === tile.group);
+  if (grpTiles.length <= 1) return false;
+  const otherTiles = grpTiles.filter(t => t.id !== tile.id);
+  const ownedByBotOrAlly = otherTiles.filter(t => {
+    const owner = gameState.properties[t.id]?.owner;
+    return owner === playerIdx || (owner !== null && owner !== undefined && isTeammate(owner, playerIdx));
+  }).length;
+  if (ownedByBotOrAlly === otherTiles.length) return true;
+
+  return (gameState.players || []).some((opp, oppIdx) => {
+    if (!opp || opp.bankrupt || oppIdx === playerIdx || isTeammate(oppIdx, playerIdx)) return false;
+    const oppOwned = otherTiles.filter(t => gameState.properties[t.id]?.owner === oppIdx).length;
+    return oppOwned === otherTiles.length;
+  });
+}
+
 export async function handleAICityDecision(playerIdx, tile, isDoubles) {
   if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
   const player = gameState.players[playerIdx];
@@ -166,7 +194,10 @@ export async function handleAICityDecision(playerIdx, tile, isDoubles) {
   await new Promise(r => setTimeout(r, getGameDelay(650)));
   if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
 
-  if (player.cash >= tile.price + 120000) {
+  const hasCollateral = BOARD_TILES.some(t => gameState.properties[t.id]?.owner === playerIdx);
+  const safetyBuffer = isStrategicMonopolyTile(playerIdx, tile) ? 20000 : (hasCollateral ? 50000 : 100000);
+
+  if (player.cash >= tile.price + safetyBuffer) {
     player.cash -= tile.price;
     gameState.properties[tile.id].owner = playerIdx;
     playSFX('build', 1.0, getTileWorldPosition(tile.id));
@@ -291,8 +322,11 @@ export async function handleAIOwnedCityLanding(playerIdx, tile, isDoubles) {
 
   let reachedMaxLevel = false;
   try {
-    if (st && st.level < 4 && player.cash >= tile.houseCost + 200000) {
-      const canDoTwo = st.level <= 2 && player.cash >= (tile.houseCost * 2) + 400000;
+    const hasMonopoly = Boolean(tile.group && ownsFullColorGroup(playerIdx, tile.group));
+    const singleReserve = hasMonopoly ? 75000 : 200000;
+    const doubleReserve = hasMonopoly ? 150000 : 400000;
+    if (st && st.level < 4 && player.cash >= tile.houseCost + singleReserve) {
+      const canDoTwo = st.level <= 2 && player.cash >= (tile.houseCost * 2) + doubleReserve;
       const count = canDoTwo ? 2 : 1;
       upgradeCityLevel(tile.id, true, playerIdx, count);
       reachedMaxLevel = Boolean(st.level >= 4);

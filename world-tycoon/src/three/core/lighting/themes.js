@@ -158,6 +158,14 @@ export function setBulbLightingTheme(mode, boardStyle = matchSettings?.boardStyl
   const isCyber = (boardStyle === 'cyberpunk');
   const isElegant = (boardStyle === 'elegant');
 
+  if (context.scene) {
+    context.scene.environmentIntensity = isNight ? 0.18 : (isSunset ? 0.25 : 0.28);
+  }
+  if (context.rimLight) {
+    context.rimLight.intensity = isNight ? 0.45 : (isSunset ? 0.35 : 0.26);
+    context.rimLight.color.setHex(isNight ? 0x93c5fd : (isSunset ? 0xfdba74 : 0x7dd3fc));
+  }
+
   if (isCyber) {
     // Cyberpunk board style features high-intensity neon cyan illumination in all modes
     streetFilamentMaterials.forEach(mat => mat.color.setHex(0x38bdf8));
