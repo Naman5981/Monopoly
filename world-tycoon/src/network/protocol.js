@@ -49,7 +49,9 @@ const VALID_PACKET_TYPES = new Set([
   'ACTION_GUEST_TEAM_SELECT',
   'ACTION_TEAM_BAILOUT',
   'PLAYER_DISCONNECTED',
-  'MATCH_DISCONNECTED_TO_LOBBY'
+  'MATCH_DISCONNECTED_TO_LOBBY',
+  'HEARTBEAT_PING',
+  'HEARTBEAT_PONG'
 ]);
 
 const isValidPlayerIdx = (v) => Number.isInteger(v) && v >= 0 && v < 6;

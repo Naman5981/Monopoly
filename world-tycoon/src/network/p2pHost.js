@@ -14,9 +14,109 @@ import { isValidPacket, sanitizeProfileUpdate, createSafeLobbyStatePacket } from
 import { CANDY_PALETTE, ensureBotsHaveUniqueColors } from '../ui/setup/playerCustomization.js';
 
 let fullStateSeq = 0;
+let guestLivenessTimer = null;
 
 export function resetHostStateSeq() {
   fullStateSeq = 0;
+}
+
+export function stopGuestLivenessMonitor() {
+  if (guestLivenessTimer) {
+    clearInterval(guestLivenessTimer);
+    guestLivenessTimer = null;
+  }
+}
+
+export function isSlotPeerConnected(playerIdx) {
+  if (!networkState.isMultiplayer) return true;
+  if (playerIdx === networkState.localPlayerIdx) return true;
+  const p = gameState.players?.[playerIdx];
+  if (p?.isAI) return true;
+
+  const targetPeerId = p?.peerId || setupPlayers[playerIdx]?.peerId;
+  for (const conn of networkState.connections.values()) {
+    if (conn._assignedSlot === playerIdx || (targetPeerId && conn.peer === targetPeerId)) {
+      const iceState = conn.peerConnection?.iceConnectionState;
+      if (conn.open !== false && iceState !== 'failed' && iceState !== 'closed') {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function forceConvertDisconnectedSlotToAI(targetIdx) {
+  if (targetIdx === null || targetIdx === undefined || targetIdx < 0) return false;
+  const gp = gameState.players?.[targetIdx];
+  if (!gp) return false;
+
+  const wasAlreadyAI = Boolean(gp.isAI) && gp.isOnlinePeer === false;
+  gp.isAI = true;
+  gp.isOnlinePeer = false;
+  gp.peerId = null;
+
+  if (setupPlayers[targetIdx]) {
+    setupPlayers[targetIdx].isAI = true;
+    setupPlayers[targetIdx].isOnlinePeer = false;
+    setupPlayers[targetIdx].peerId = null;
+  }
+  if (matchSettings.customPlayers?.[targetIdx]) {
+    matchSettings.customPlayers[targetIdx].isAI = true;
+    matchSettings.customPlayers[targetIdx].isOnlinePeer = false;
+  }
+
+  if (typeof window !== 'undefined' && typeof window.getActiveIncomingTradeProposal === 'function') {
+    const prop = window.getActiveIncomingTradeProposal();
+    if (prop && (prop.proposerIdx === targetIdx || prop.targetIdx === targetIdx)) {
+      if (typeof window.closeIncomingTradeModal === 'function') {
+        window.closeIncomingTradeModal(true);
+      }
+    }
+  }
+
+  if (networkCallbacks.onPlayerConvertedToAI) {
+    networkCallbacks.onPlayerConvertedToAI(targetIdx);
+  }
+
+  if (!wasAlreadyAI) {
+    broadcastToAll({
+      type: 'PLAYER_DISCONNECTED',
+      playerIdx: targetIdx,
+      setupPlayers,
+      lobbyPlayerCount
+    });
+    broadcastFullGameState();
+    logEvent(`⚠️ <strong>${gp.name || 'A player'}</strong> disconnected. Converted to AI bot.`);
+    updateMultiplayerUI();
+    if (networkCallbacks.onLobbyUpdate) networkCallbacks.onLobbyUpdate();
+  }
+  return true;
+}
+
+function startGuestLivenessMonitor() {
+  stopGuestLivenessMonitor();
+  guestLivenessTimer = setInterval(() => {
+    if (!networkState.isHost || !networkState.peer || networkState.peer.destroyed) {
+      stopGuestLivenessMonitor();
+      return;
+    }
+    const now = Date.now();
+    for (const conn of Array.from(networkState.connections.values())) {
+      const iceState = conn.peerConnection?.iceConnectionState;
+      const lastSeen = conn._lastPongAt || now;
+      const isDead = conn.open === false || iceState === 'failed' || iceState === 'closed' || (now - lastSeen > 7500);
+      if (isDead) {
+        try { conn.close?.(); } catch (_) {}
+        handleGuestDisconnect(conn);
+      } else {
+        try {
+          conn.send({ type: 'HEARTBEAT_PING', ts: now });
+        } catch (_) {
+          handleGuestDisconnect(conn);
+        }
+      }
+    }
+  }, 2500);
 }
 
 export function hostRoom(customCode = null) {
@@ -66,6 +166,7 @@ export function hostRoom(customCode = null) {
       setupPlayers[0].peerId = id;
 
       startHostHeartbeat();
+      startGuestLivenessMonitor();
       updateMultiplayerUI();
       logEvent(`👑 Room <strong>${code}</strong> created! Share this code with friends.`);
       resolve(code);
@@ -103,8 +204,73 @@ export function hostRoom(customCode = null) {
   });
 }
 
+function handleGuestDisconnect(conn) {
+  if (!conn || conn._disconnectHandled) return;
+  conn._disconnectHandled = true;
+
+  networkState.connections.delete(conn.peer);
+  networkState.connectedPeersCount = networkState.connections.size;
+
+  // If game has already started, convert the disconnected player to an autonomous AI bot!
+  if (gameState.gameStarted) {
+    let targetIdx = (typeof conn._assignedSlot === 'number' && conn._assignedSlot >= 0)
+      ? conn._assignedSlot
+      : null;
+    if (targetIdx === null) {
+      const idx = gameState.players.findIndex(p => p.peerId === conn.peer || (setupPlayers[p.id] && setupPlayers[p.id].peerId === conn.peer));
+      targetIdx = idx !== -1 ? idx : null;
+    }
+    if (targetIdx === null) {
+      const spIdx = setupPlayers.findIndex(p => p.peerId === conn.peer);
+      targetIdx = spIdx !== -1 ? spIdx : null;
+    }
+
+    if (targetIdx !== null && gameState.players[targetIdx]) {
+      forceConvertDisconnectedSlotToAI(targetIdx);
+    } else {
+      logEvent('⚠️ <strong>A player</strong> disconnected.');
+      updateMultiplayerUI();
+      if (networkCallbacks.onLobbyUpdate) networkCallbacks.onLobbyUpdate();
+    }
+    return;
+  }
+
+  // If still in lobby, convert slot to AI
+  const leavingIdx = (typeof conn._assignedSlot === 'number' && conn._assignedSlot >= 0)
+    ? conn._assignedSlot
+    : setupPlayers.findIndex(p => p.peerId === conn.peer);
+  if (leavingIdx !== -1 && setupPlayers[leavingIdx]) {
+    setupPlayers[leavingIdx].isAI = true;
+    setupPlayers[leavingIdx].isOnlinePeer = false;
+    setupPlayers[leavingIdx].peerId = null;
+    const baseName = (setupPlayers[leavingIdx].name || `PLAYER ${leavingIdx + 1}`).replace(/\s*\(AI\)$/i, '');
+    setupPlayers[leavingIdx].name = `${baseName} (AI)`;
+    if (matchSettings.customPlayers[leavingIdx]) {
+      matchSettings.customPlayers[leavingIdx].isAI = true;
+      matchSettings.customPlayers[leavingIdx].isOnlinePeer = false;
+      matchSettings.customPlayers[leavingIdx].name = setupPlayers[leavingIdx].name;
+    }
+    if (PLAYER_THEMES[leavingIdx]) {
+      PLAYER_THEMES[leavingIdx].isAI = true;
+      PLAYER_THEMES[leavingIdx].name = setupPlayers[leavingIdx].name;
+    }
+    broadcastToAll({
+      type: 'PLAYER_DISCONNECTED',
+      playerIdx: leavingIdx,
+      setupPlayers,
+      lobbyPlayerCount
+    });
+    logEvent(`⚠️ <strong>${setupPlayers[leavingIdx].name}</strong> disconnected.`);
+  }
+
+  updateMultiplayerUI();
+  if (networkCallbacks.onLobbyUpdate) networkCallbacks.onLobbyUpdate();
+}
+
 function initHostPeerConnection(conn) {
   const registerGuest = () => {
+    conn._disconnectHandled = false;
+    conn._lastPongAt = Date.now();
     networkState.connections.set(conn.peer, conn);
     networkState.connectedPeersCount = networkState.connections.size;
     updateMultiplayerUI();
@@ -114,6 +280,16 @@ function initHostPeerConnection(conn) {
         logEvent('🎉 <strong>Guest reconnected!</strong> Synchronized match state.');
       }, 300);
     }
+    try {
+      const pc = conn.peerConnection;
+      if (pc && typeof pc.addEventListener === 'function') {
+        pc.addEventListener('iceconnectionstatechange', () => {
+          if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+            handleGuestDisconnect(conn);
+          }
+        });
+      }
+    } catch (_) {}
   };
 
   if (conn.open) {
@@ -123,86 +299,20 @@ function initHostPeerConnection(conn) {
   }
 
   conn.on('data', (data) => {
+    conn._lastPongAt = Date.now();
     if (!networkState.connections.has(conn.peer)) {
       networkState.connections.set(conn.peer, conn);
       networkState.connectedPeersCount = networkState.connections.size;
       updateMultiplayerUI();
     }
+    if (data && data.type === 'HEARTBEAT_PONG') {
+      return;
+    }
     handleHostReceivedMessage(conn, data);
   });
 
-  conn.on('close', () => {
-    networkState.connections.delete(conn.peer);
-    networkState.connectedPeersCount = networkState.connections.size;
-
-    // If game has already started, convert the disconnected player to an autonomous AI bot!
-    if (gameState.gameStarted) {
-      const idx = gameState.players.findIndex(p => p.peerId === conn.peer || (setupPlayers[p.id] && setupPlayers[p.id].peerId === conn.peer));
-      const targetIdx = idx !== -1 ? idx : null;
-      let name = 'A player';
-
-      if (targetIdx !== null && gameState.players[targetIdx]) {
-        gameState.players[targetIdx].isAI = true;
-        name = gameState.players[targetIdx].name;
-        if (setupPlayers[targetIdx]) {
-          setupPlayers[targetIdx].isAI = true;
-          setupPlayers[targetIdx].isOnlinePeer = false;
-          setupPlayers[targetIdx].peerId = null;
-        }
-        if (typeof window !== 'undefined' && typeof window.getActiveIncomingTradeProposal === 'function') {
-          const prop = window.getActiveIncomingTradeProposal();
-          if (prop && (prop.proposerIdx === targetIdx || prop.targetIdx === targetIdx)) {
-            if (typeof window.closeIncomingTradeModal === 'function') {
-              window.closeIncomingTradeModal(true);
-            }
-          }
-        }
-        if (networkCallbacks.onPlayerConvertedToAI) {
-          networkCallbacks.onPlayerConvertedToAI(targetIdx);
-        }
-        broadcastToAll({
-          type: 'PLAYER_DISCONNECTED',
-          playerIdx: targetIdx,
-          setupPlayers,
-          lobbyPlayerCount
-        });
-        broadcastFullGameState();
-      }
-      logEvent(`⚠️ <strong>${name}</strong> disconnected. Converted to AI bot.`);
-      updateMultiplayerUI();
-      if (networkCallbacks.onLobbyUpdate) networkCallbacks.onLobbyUpdate();
-      return;
-    }
-
-    // If still in lobby, convert slot to AI
-    const leavingIdx = setupPlayers.findIndex(p => p.peerId === conn.peer);
-    if (leavingIdx !== -1) {
-      setupPlayers[leavingIdx].isAI = true;
-      setupPlayers[leavingIdx].isOnlinePeer = false;
-      setupPlayers[leavingIdx].peerId = null;
-      const baseName = (setupPlayers[leavingIdx].name || `PLAYER ${leavingIdx + 1}`).replace(/\s*\(AI\)$/i, '');
-      setupPlayers[leavingIdx].name = `${baseName} (AI)`;
-      if (matchSettings.customPlayers[leavingIdx]) {
-        matchSettings.customPlayers[leavingIdx].isAI = true;
-        matchSettings.customPlayers[leavingIdx].isOnlinePeer = false;
-        matchSettings.customPlayers[leavingIdx].name = setupPlayers[leavingIdx].name;
-      }
-      if (PLAYER_THEMES[leavingIdx]) {
-        PLAYER_THEMES[leavingIdx].isAI = true;
-        PLAYER_THEMES[leavingIdx].name = setupPlayers[leavingIdx].name;
-      }
-      broadcastToAll({
-        type: 'PLAYER_DISCONNECTED',
-        playerIdx: leavingIdx,
-        setupPlayers,
-        lobbyPlayerCount
-      });
-      logEvent(`⚠️ <strong>${setupPlayers[leavingIdx].name}</strong> disconnected.`);
-    }
-
-    updateMultiplayerUI();
-    if (networkCallbacks.onLobbyUpdate) networkCallbacks.onLobbyUpdate();
-  });
+  conn.on('close', () => handleGuestDisconnect(conn));
+  conn.on('error', () => handleGuestDisconnect(conn));
 }
 
 const TURN_GATED_ACTIONS = new Set([
@@ -356,6 +466,8 @@ export function handleHostReceivedMessage(conn, msg) {
       }
 
       if (slotIdx !== -1) {
+        conn._assignedSlot = slotIdx;
+        conn._lastPongAt = Date.now();
         if (slotIdx >= lobbyPlayerCount) {
           setLobbyPlayerCount(slotIdx + 1);
         }

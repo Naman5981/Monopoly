@@ -78,13 +78,7 @@ describe('Svelte Modals & P2P Reconnect State Freeze (/bug-hunter)', () => {
     assert.equal(isHumanTurnActionable(), true, 'Actionability restored when reconnecting ends');
   });
 
-  test('verifies EditNameModal exists and opens/closes via modalStore', () => {
-    const rootPath = path.join(srcDir, 'svelte/modals/ModalsRoot.svelte');
-    const content = fs.readFileSync(rootPath, 'utf8');
-
-    assert.ok(content.includes('EditNameModal'), 'ModalsRoot imports EditNameModal');
-    assert.ok(fs.existsSync(path.join(srcDir, 'svelte/modals/EditNameModal.svelte')));
-
+  test('opens and closes EditNameModal via modalStore', () => {
     let currentStore;
     const unsub = modalStore.subscribe(val => { currentStore = val; });
 

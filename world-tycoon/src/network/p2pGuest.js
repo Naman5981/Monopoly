@@ -250,6 +250,15 @@ export function handleGuestReceivedMessage(msg) {
   }
 
   switch (msg.type) {
+    case 'HEARTBEAT_PING': {
+      if (networkState.hostConn && networkState.hostConn.open) {
+        try {
+          networkState.hostConn.send({ type: 'HEARTBEAT_PONG', ts: msg.ts || Date.now() });
+        } catch (_) {}
+      }
+      break;
+    }
+
     case 'JOIN_ACCEPTED': {
       capturePreJoinLobbySnapshot();
       networkState.localPlayerIdx = msg.assignedSlot;

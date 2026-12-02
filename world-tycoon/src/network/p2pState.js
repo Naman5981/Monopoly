@@ -48,9 +48,24 @@ export function registerNetworkCallbacks(cbs) {
 }
 
 export function isResponsibleForLandingMutation(playerIdx, player) {
-  return !networkState.isMultiplayer ||
-    playerIdx === networkState.localPlayerIdx ||
-    (Boolean(player?.isAI) && networkState.isHost);
+  if (!networkState.isMultiplayer) return true;
+  if (playerIdx === networkState.localPlayerIdx) return true;
+  if (!networkState.isHost) return false;
+  if (Boolean(player?.isAI)) return true;
+
+  // Authoritative Host fallback: if a guest slot is disconnected (no live peer connection),
+  // the Host MUST execute rent/tax/chance mutations so cash is never desynced.
+  if (player?.isOnlinePeer === false) return true;
+  const targetPeerId = player?.peerId;
+  for (const conn of networkState.connections.values()) {
+    if (conn._assignedSlot === playerIdx || (targetPeerId && conn.peer === targetPeerId)) {
+      const iceState = conn.peerConnection?.iceConnectionState;
+      if (conn.open !== false && iceState !== 'failed' && iceState !== 'closed') {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 export function generateRoomCode() {

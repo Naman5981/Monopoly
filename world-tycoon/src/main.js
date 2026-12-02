@@ -84,6 +84,8 @@ import {
 } from './ui/setup.js';
 import {
   networkState,
+  isSlotPeerConnected,
+  forceConvertDisconnectedSlotToAI,
   broadcastAction,
   broadcastFullGameState,
   copyRoomInviteLink,
@@ -606,6 +608,17 @@ function initApp() {
 
     const currentPlayer = gameState.players && gameState.players[gameState.currentPlayerIdx];
     if (gameState.phase === 'ROLL' && currentPlayer) {
+      if (
+        networkState.isMultiplayer &&
+        networkState.isHost &&
+        !isHumanTurnActionable() &&
+        !currentPlayer.isAI &&
+        !isSlotPeerConnected(gameState.currentPlayerIdx)
+      ) {
+        hostRemoteRollGraceSeconds = 0;
+        forceConvertDisconnectedSlotToAI(gameState.currentPlayerIdx);
+        return;
+      }
       modalAfkSeconds = 0;
       phaseEndStallSeconds = 0;
       gameState.turnTimeLeft = Math.max(0, gameState.turnTimeLeft - 1);
