@@ -3,7 +3,7 @@
  * Match state persistence in localStorage and resume management.
  */
 
-import { gameState, matchSettings, setupPlayers, setLobbyPlayerCount, displayedCash, matchSeconds, setMatchSeconds, isHumanTurnActionable, localPlayerIdx } from './state.js';
+import { gameState, matchSettings, setupPlayers, setLobbyPlayerCount, displayedCash, matchSeconds, setMatchSeconds, isHumanTurnActionable, localPlayerIdx, buildTurnOrder } from './state.js';
 import { BOARD_TILES, PLAYER_THEMES, applyBoardEdition } from './data.js';
 import { fmtMoney } from './utils.js';
 import { refreshTileTextureAndBuildings, spawnAllPlayerTokens3D, updatePlayerTokenPositions3D, showSpeechBubble, applyBoardStyle } from '../three/scene.js';
@@ -48,6 +48,9 @@ export function saveCurrentMatchToStorage() {
       gameState: {
         gameStarted: true,
         currentPlayerIdx: gameState.currentPlayerIdx,
+        turnOrder: Array.isArray(gameState.turnOrder) && gameState.turnOrder.length === gameState.players.length
+          ? [...gameState.turnOrder]
+          : buildTurnOrder(gameState.players, Boolean(matchSettings.teamMode)),
         turnNumber: gameState.turnNumber || 1,
         phase: gameState.phase,
         turnTimeLeft: gameState.turnTimeLeft,
@@ -156,6 +159,9 @@ export function resumeSavedMatch() {
     gameState.achievedMonopolies = data.gameState.achievedMonopolies || {};
     gameState.players = data.gameState.players.map(p => ({ ...p }));
     gameState.properties = JSON.parse(JSON.stringify(data.gameState.properties));
+    gameState.turnOrder = (Array.isArray(data.gameState.turnOrder) && data.gameState.turnOrder.length === gameState.players.length)
+      ? [...data.gameState.turnOrder]
+      : buildTurnOrder(gameState.players, Boolean(matchSettings.teamMode));
 
     // Synchronize teamMode, teamId, colorHex, charColor, and PLAYER_THEMES before 3D board & HUD render
     const isTeam = Boolean(matchSettings.teamMode);

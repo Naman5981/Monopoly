@@ -9,10 +9,13 @@
  * - 5-player 3v3 auto-balance logic
  */
 
-import { describe, it, beforeEach } from 'node:test';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { setupBrowserMocks } from './setup.js';
+setupBrowserMocks();
 
-import { gameState, matchSettings, resetGameStateForNewMatch } from '../src/game/state.js';
+import { gameState, matchSettings, resetGameStateForNewMatch, buildTurnOrder } from '../src/game/state.js';
+import { advanceTurn, cancelAllGameTimers } from '../src/game/engine/turnCycle.js';
 import {
   isTeammate,
   getTeamMembers,
@@ -39,6 +42,10 @@ describe('Team Mode Engine & Rules', () => {
       { name: 'P4', isAI: true,  teamId: 1 }
     ];
     resetGameStateForNewMatch(4);
+  });
+
+  afterEach(() => {
+    cancelAllGameTimers();
   });
 
   it('correctly distinguishes teammates vs opponents', () => {
@@ -253,5 +260,86 @@ describe('Team Mode Engine & Rules', () => {
     assert.equal(p2Pawn.userData.suitMat.color.getHex(), 0x3b82f6);
     assert.equal(p4Pawn.userData.charColor, 0x3b82f6);
     assert.equal(p4Pawn.userData.suitMat.color.getHex(), 0x3b82f6);
+  });
+
+  it('interleaves Red and Blue turns even after players swap teams in lobby (2v2)', () => {
+    // Slot 1 joined in Blue (1) and swapped to Red (0); Slot 2 joined in Red (0) and swapped to Blue (1)
+    matchSettings.teamMode = true;
+    matchSettings.customPlayers = [
+      { name: 'Host', isAI: false, teamId: 0 },
+      { name: 'Guest1', isAI: true, teamId: 0 },
+      { name: 'Bot2', isAI: true, teamId: 1 },
+      { name: 'Bot3', isAI: true, teamId: 1 }
+    ];
+    resetGameStateForNewMatch(4);
+
+    assert.deepEqual(gameState.turnOrder, [0, 2, 1, 3]);
+    assert.equal(gameState.currentPlayerIdx, 0);
+
+    const sequence = [gameState.currentPlayerIdx];
+    for (let i = 0; i < 4; i++) {
+      advanceTurn();
+      sequence.push(gameState.currentPlayerIdx);
+    }
+
+    // Must strictly alternate: Red (0) -> Blue (2) -> Red (1) -> Blue (3) -> Red (0)
+    assert.deepEqual(sequence, [0, 2, 1, 3, 0]);
+    assert.deepEqual(
+      sequence.map(idx => gameState.players[idx].teamId),
+      [0, 1, 0, 1, 0]
+    );
+  });
+
+  it('starts with Team Red and alternates when slot 0 (Host) swaps from Red to Blue', () => {
+    matchSettings.teamMode = true;
+    matchSettings.customPlayers = [
+      { name: 'Host', isAI: false, teamId: 1 },
+      { name: 'Guest1', isAI: true, teamId: 0 },
+      { name: 'Bot2', isAI: true, teamId: 0 },
+      { name: 'Bot3', isAI: true, teamId: 1 }
+    ];
+    resetGameStateForNewMatch(4);
+
+    assert.deepEqual(gameState.turnOrder, [1, 0, 2, 3]);
+    assert.equal(gameState.currentPlayerIdx, 1);
+
+    advanceTurn();
+    assert.equal(gameState.currentPlayerIdx, 0);
+    advanceTurn();
+    assert.equal(gameState.currentPlayerIdx, 2);
+    advanceTurn();
+    assert.equal(gameState.currentPlayerIdx, 3);
+    advanceTurn();
+    assert.equal(gameState.currentPlayerIdx, 1);
+  });
+
+  it('skips bankrupt players while preserving interleaved turnOrder', () => {
+    matchSettings.teamMode = true;
+    matchSettings.customPlayers = [
+      { name: 'P1', isAI: false, teamId: 0 },
+      { name: 'P2', isAI: true, teamId: 0 },
+      { name: 'P3', isAI: true, teamId: 1 },
+      { name: 'P4', isAI: true, teamId: 1 }
+    ];
+    resetGameStateForNewMatch(4);
+    gameState.players[2].bankrupt = true; // P3 (first Blue) is bankrupt
+
+    assert.equal(gameState.currentPlayerIdx, 0);
+    advanceTurn();
+    // Should skip bankrupt slot 2 and advance to slot 1 (Red), then slot 3 (Blue), then slot 0 (Red)
+    assert.equal(gameState.currentPlayerIdx, 1);
+    advanceTurn();
+    assert.equal(gameState.currentPlayerIdx, 3);
+    advanceTurn();
+    assert.equal(gameState.currentPlayerIdx, 0);
+  });
+
+  it('interleaves 3v3 swapped teams and preserves sequential order in Solo FFA', () => {
+    const teamPlayers = [
+      { teamId: 0 }, { teamId: 0 }, { teamId: 0 },
+      { teamId: 1 }, { teamId: 1 }, { teamId: 1 }
+    ];
+    assert.deepEqual(buildTurnOrder(teamPlayers, true), [0, 3, 1, 4, 2, 5]);
+    assert.deepEqual(buildTurnOrder(teamPlayers, false), [0, 1, 2, 3, 4, 5]);
   });
 });

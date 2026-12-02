@@ -3,7 +3,7 @@
  * Turn cycle progression: dice rolling, step hopping, island bail, turn advancement, and victory triggers.
  */
 
-import { gameState, isHumanTurnActionable, matchSettings, debugState } from '../state.js';
+import { gameState, isHumanTurnActionable, matchSettings, debugState, buildTurnOrder } from '../state.js';
 import { playSFX } from '../audio.js';
 import { calculatePlayerNetWorth, checkVictoryConditions } from '../rules.js';
 import {
@@ -453,6 +453,21 @@ export function concludeActionPhase(isDoubles) {
   }
 }
 
+/**
+ * Return the active turn order for the current match, rebuilding it from
+ * `gameState.players` and `matchSettings.teamMode` if missing or stale.
+ */
+function getActiveTurnOrder() {
+  const total = gameState.players?.length || 0;
+  if (total === 0) return [];
+  if (Array.isArray(gameState.turnOrder) && gameState.turnOrder.length === total) {
+    return gameState.turnOrder;
+  }
+  const order = buildTurnOrder(gameState.players, Boolean(matchSettings.teamMode));
+  gameState.turnOrder = order;
+  return order;
+}
+
 export function advanceTurn(isRemote = false, forcedNextIdx = null, targetTurnNumber = null) {
   if (gameState.phase === 'AUCTION' || gameState.auction) return;
   hideDiceSumBadge();
@@ -486,11 +501,32 @@ export function advanceTurn(isRemote = false, forcedNextIdx = null, targetTurnNu
 
   const total = gameState.players.length;
   const prevIdx = gameState.currentPlayerIdx;
-  let next = forcedNextIdx !== null ? forcedNextIdx : (prevIdx + 1) % total;
-  let guard = 0;
-  while (gameState.players[next].bankrupt && guard < total) {
-    next = (next + 1) % total;
-    guard++;
+  const order = getActiveTurnOrder();
+  let next;
+  if (forcedNextIdx !== null) {
+    next = forcedNextIdx;
+    let guard = 0;
+    while (gameState.players[next]?.bankrupt && guard < total) {
+      const curPos = order.indexOf(next);
+      next = (curPos !== -1 && order.length > 0)
+        ? order[(curPos + 1) % order.length]
+        : (next + 1) % total;
+      guard++;
+    }
+  } else {
+    const prevPos = order.indexOf(prevIdx);
+    let nextPos = (prevPos !== -1 && order.length > 0) ? (prevPos + 1) % order.length : -1;
+    next = nextPos !== -1 ? order[nextPos] : (prevIdx + 1) % total;
+    let guard = 0;
+    while (gameState.players[next]?.bankrupt && guard < total) {
+      if (nextPos !== -1 && order.length > 0) {
+        nextPos = (nextPos + 1) % order.length;
+        next = order[nextPos];
+      } else {
+        next = (next + 1) % total;
+      }
+      guard++;
+    }
   }
 
   // Advance turnNumber monotonically
@@ -506,8 +542,10 @@ export function advanceTurn(isRemote = false, forcedNextIdx = null, targetTurnNu
   gameState.phase = 'ROLL';
   gameState.turnTimeLeft = 15;
 
-  // Record net worth snapshot once per full table round (wrap-around to first active player)
-  if (next <= prevIdx) {
+  // Record net worth snapshot once per full table round (wrap-around in turnOrder)
+  const prevOrderPos = order.indexOf(prevIdx);
+  const nextOrderPos = order.indexOf(next);
+  if ((prevOrderPos !== -1 && nextOrderPos !== -1) ? (nextOrderPos <= prevOrderPos) : (next <= prevIdx)) {
     recordNetWorthSnapshot();
   }
 
@@ -536,13 +574,12 @@ export function resumeActiveTurn() {
   if (!gameState.gameStarted || !gameState.players || gameState.players.length === 0) return;
 
   const total = gameState.players.length;
+  const order = getActiveTurnOrder();
   let cur = gameState.currentPlayerIdx;
   if (cur === undefined || cur === null || cur < 0 || cur >= total || gameState.players[cur]?.bankrupt) {
-    cur = 0;
-    while (cur < total && gameState.players[cur]?.bankrupt) {
-      cur++;
-    }
-    if (cur >= total) return;
+    const firstAlive = order.find(idx => gameState.players[idx] && !gameState.players[idx].bankrupt);
+    if (firstAlive === undefined) return;
+    cur = firstAlive;
     gameState.currentPlayerIdx = cur;
   }
 

@@ -731,6 +731,7 @@ export function broadcastFullGameState() {
     timestamp: Date.now(),
     gameState: {
       currentPlayerIdx: gameState.currentPlayerIdx,
+      turnOrder: Array.isArray(gameState.turnOrder) ? [...gameState.turnOrder] : undefined,
       turnNumber: gameState.turnNumber || 1,
       phase: gameState.phase,
       doublesCount: gameState.doublesCount || 0,

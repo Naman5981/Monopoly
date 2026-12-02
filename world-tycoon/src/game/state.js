@@ -146,6 +146,8 @@ export const debugState = {
 export const gameState = {
   gameStarted: false,
   players: [],
+  /** Ordered player indices for turn progression (interleaved by team in Team Mode) */
+  turnOrder: [],
   /** tileId → { owner: idx|null, level: 0..4, festivalBoost: bool } */
   properties: {},
   currentPlayerIdx: 0,
@@ -242,6 +244,37 @@ export function isHumanTurnActionable() {
 }
 
 /**
+ * Build deterministic turn order for a match.
+ * In Team Mode, interleaves Team Red (0) and Team Blue (1) so turns strictly alternate
+ * between teams even when players swap teams in the lobby.
+ * @param {Array} players
+ * @param {boolean} teamMode
+ * @returns {number[]}
+ */
+export function buildTurnOrder(players = [], teamMode = false) {
+  if (!Array.isArray(players) || players.length === 0) return [];
+  if (!teamMode) {
+    return players.map((_, idx) => idx);
+  }
+
+  const redIndices = [];
+  const blueIndices = [];
+  players.forEach((p, idx) => {
+    const teamId = typeof p?.teamId === 'number' ? p.teamId : (idx % 2);
+    if (teamId === 0) redIndices.push(idx);
+    else blueIndices.push(idx);
+  });
+
+  const order = [];
+  const maxLen = Math.max(redIndices.length, blueIndices.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < redIndices.length) order.push(redIndices[i]);
+    if (i < blueIndices.length) order.push(blueIndices[i]);
+  }
+  return order;
+}
+
+/**
  * Re-initialise game state for a fresh match with configured settings.
  * @param {number} count — number of players (2-4)
  */
@@ -332,7 +365,9 @@ export function resetGameStateForNewMatch(count) {
     }
   });
 
-  gameState.currentPlayerIdx = 0;
+  const turnOrder = buildTurnOrder(gameState.players, isTeam);
+  gameState.turnOrder = turnOrder;
+  gameState.currentPlayerIdx = turnOrder.length > 0 ? turnOrder[0] : 0;
   gameState.turnNumber = 1;
   gameState.phase = 'ROLL';
   gameState.festivalPot = 0;

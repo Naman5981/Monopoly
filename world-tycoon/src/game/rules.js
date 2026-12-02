@@ -4,9 +4,11 @@
  */
 
 import { BOARD_TILES } from './data.js';
-import { gameState, matchSettings, matchSeconds } from './state.js';
+import { gameState, matchSettings, matchSeconds, buildTurnOrder } from './state.js';
 import { fmtMoney } from './utils.js';
 import { networkState, broadcastAction, broadcastFullGameState } from '../network/p2p.js';
+
+export { buildTurnOrder };
 
 /**
  * Clean Code: Unified metadata for property building tiers (0 to 4).

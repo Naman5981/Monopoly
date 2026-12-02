@@ -16,6 +16,7 @@ import {
   debugState,
   lobbyPlayerCount,
   resetGameStateForNewMatch,
+  buildTurnOrder,
   isHumanTurnActionable,
   setMatchSeconds,
   displayedCash
@@ -548,6 +549,11 @@ export function initEngine() {
           updatePlayerTokenPositions3D();
         }
         renderCornerHUDs();
+      }
+      if (Array.isArray(incomingState.turnOrder) && incomingState.turnOrder.length === gameState.players.length) {
+        gameState.turnOrder = [...incomingState.turnOrder];
+      } else if (gameState.players.length > 0) {
+        gameState.turnOrder = buildTurnOrder(gameState.players, Boolean(matchSettings.teamMode));
       }
       if (incomingState.properties) {
         const syncedTileIds = [];
