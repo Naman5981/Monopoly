@@ -112,18 +112,20 @@ export function startIntroCameraFlyIn() {
 }
 
 /**
- * Handles mouse-wheel zooming directed toward the cursor's world plane intersection.
- * @param {WheelEvent} e
+ * Shared zoom helper directed toward a screen-space focal point (wheel cursor or pinch midpoint).
+ * @param {number} zoomFactor
+ * @param {number} clientX
+ * @param {number} clientY
  */
-export function handleMouseWheelZoom(e) {
-  e.preventDefault();
-  const zoomFactor = Math.pow(0.9985, e.deltaY);
+export function applyZoomAtPoint(zoomFactor, clientX, clientY) {
   const newZoom = Math.max(0.70, Math.min(2.8, cameraState.targetCameraZoom * zoomFactor));
   if (Math.abs(newZoom - cameraState.targetCameraZoom) < 0.0005) return;
 
   if (context.mouseVec && context.raycaster && context.camera) {
-    context.mouseVec.x = (e.clientX / window.innerWidth) * 2 - 1;
-    context.mouseVec.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    const w = window.innerWidth || 1;
+    const h = window.innerHeight || 1;
+    context.mouseVec.x = (clientX / w) * 2 - 1;
+    context.mouseVec.y = -(clientY / h) * 2 + 1;
     context.raycaster.setFromCamera(context.mouseVec, context.camera);
 
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BASE_TILE_Y);
@@ -149,16 +151,28 @@ export function handleMouseWheelZoom(e) {
 }
 
 /**
- * Handles window resize for the orthographic camera.
+ * Handles mouse-wheel zooming directed toward the cursor's world plane intersection.
+ * @param {WheelEvent} e
+ */
+export function handleMouseWheelZoom(e) {
+  e.preventDefault();
+  const zoomFactor = Math.pow(0.9985, e.deltaY);
+  applyZoomAtPoint(zoomFactor, e.clientX, e.clientY);
+}
+
+/**
+ * Handles window resize and mobile orientation changes for the orthographic camera.
  */
 export function handleCameraWindowResize() {
   if (!context.camera || !context.renderer) return;
-  const aspect = window.innerWidth / window.innerHeight;
+  const w = Math.max(1, window.visualViewport?.width || window.innerWidth || 1);
+  const h = Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
+  const aspect = w / h;
   const f = context.frustumSize;
   context.camera.left = (-f * aspect) / 2;
   context.camera.right = (f * aspect) / 2;
   context.camera.top = f / 2;
   context.camera.bottom = -f / 2;
   context.camera.updateProjectionMatrix();
-  context.renderer.setSize(window.innerWidth, window.innerHeight);
+  context.renderer.setSize(w, h);
 }

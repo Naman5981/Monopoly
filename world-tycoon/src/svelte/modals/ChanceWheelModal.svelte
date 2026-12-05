@@ -71,6 +71,17 @@
     user-select: none;
   }
 
+  @media (max-height: 560px) and (orientation: landscape) {
+    .perspective-viewport {
+      height: 185px !important;
+    }
+
+    .chance-card {
+      width: 102px;
+      height: 152px;
+    }
+  }
+
   /* ═══════════════════════════════════════════════════════════════════
      TILE-MATCHED GOLDEN TAROT ARCHWAY (DIRECT MATCH FROM BOARD TILE)
      Deep Midnight Slate + Double Gilded Arch + Constellation Stars + Glowing ?

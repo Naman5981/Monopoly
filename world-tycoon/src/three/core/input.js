@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { context } from './context.js';
-import { cameraState, handleMouseWheelZoom, handleCameraWindowResize, updateIsometricCamera } from './camera.js';
+import { cameraState, applyZoomAtPoint, handleMouseWheelZoom, handleCameraWindowResize, updateIsometricCamera } from './camera.js';
 import { BOARD_TILES, GROUP_META, PLAYER_THEMES } from '../../game/data.js';
 import { gameState } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
@@ -279,9 +279,39 @@ export function initInputHandlers(domElement, onTileClickCb) {
   let isPanningMode = false;
   let pointerMoved = false;
 
+  const activePointers = new Map();
+  let isPinching = false;
+  let lastPinchDist = 0;
+
+  function getPinchMetrics() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return null;
+    const dx = pts[1].clientX - pts[0].clientX;
+    const dy = pts[1].clientY - pts[0].clientY;
+    return {
+      dist: Math.hypot(dx, dy),
+      midX: (pts[0].clientX + pts[1].clientX) * 0.5,
+      midY: (pts[0].clientY + pts[1].clientY) * 0.5
+    };
+  }
+
   domElement.addEventListener('contextmenu', e => e.preventDefault());
 
   domElement.addEventListener('pointerdown', e => {
+    activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType });
+
+    if (activePointers.size >= 2) {
+      isPinching = true;
+      isDragging = false;
+      isPanningMode = false;
+      pointerMoved = true;
+      const metrics = getPinchMetrics();
+      lastPinchDist = metrics ? metrics.dist : 0;
+      const tooltip = document.getElementById('tile-hover-tooltip');
+      if (tooltip) tooltip.classList.add('hidden');
+      return;
+    }
+
     isDragging = true;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
@@ -291,7 +321,7 @@ export function initInputHandlers(domElement, onTileClickCb) {
     pointerMoved = false;
 
     const isZoomed = (cameraState.targetCameraZoom > 1.05 || cameraState.cameraZoom > 1.05);
-    // Left-click while zoomed in or middle-click pans; mouse board rotation is removed in favor of HUD capsule controls
+    // Left-click / single-touch while zoomed in or middle-click pans
     isPanningMode = (e.button === 1) || (e.button === 0 && isZoomed);
 
     if (isPanningMode) {
@@ -300,6 +330,20 @@ export function initInputHandlers(domElement, onTileClickCb) {
   });
 
   window.addEventListener('pointermove', e => {
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType });
+    }
+
+    if (isPinching && activePointers.size >= 2) {
+      const metrics = getPinchMetrics();
+      if (metrics && lastPinchDist > 0 && metrics.dist > 0) {
+        const scaleFactor = metrics.dist / lastPinchDist;
+        applyZoomAtPoint(scaleFactor, metrics.midX, metrics.midY);
+        lastPinchDist = metrics.dist;
+      }
+      return;
+    }
+
     if (isDragging) {
       const totalDx = e.clientX - dragStartX;
       const totalDy = e.clientY - dragStartY;
@@ -334,6 +378,7 @@ export function initInputHandlers(domElement, onTileClickCb) {
       const tooltip = document.getElementById('tile-hover-tooltip');
       if (tooltip) tooltip.classList.add('hidden');
     } else {
+      if (e.pointerType === 'touch') return;
       const target = e.target;
       if (target && target.closest && (target.closest('#main-game-hud-bar') || target.closest('[id^="modal-"]') || target.closest('#event-log-drawer') || target.closest('#hud-bottom-left-container') || target.closest('#debug-suite-panel'))) {
         const tooltip = document.getElementById('tile-hover-tooltip');
@@ -348,23 +393,42 @@ export function initInputHandlers(domElement, onTileClickCb) {
     }
   });
 
-  window.addEventListener('pointerup', e => {
+  function handlePointerEnd(e) {
+    activePointers.delete(e.pointerId);
+
+    if (isPinching) {
+      if (activePointers.size < 2) {
+        isPinching = false;
+        lastPinchDist = 0;
+        isDragging = false;
+      }
+      return;
+    }
+
     if (!isDragging) return;
     isDragging = false;
 
     const isZoomed = (cameraState.targetCameraZoom > 1.05 || cameraState.cameraZoom > 1.05);
     domElement.style.cursor = isZoomed ? 'grab' : 'default';
 
-    if (!pointerMoved) {
+    if (e.type === 'pointerup' && !pointerMoved) {
       if (dragButton === 0) {
         handleCanvasClick(e);
       }
     }
-  });
+  }
+
+  window.addEventListener('pointerup', handlePointerEnd);
+  window.addEventListener('pointercancel', handlePointerEnd);
 
   // Mouse-centric zoom directly toward point under cursor
   domElement.addEventListener('wheel', handleMouseWheelZoom, { passive: false });
 
-  // Window resize
+  // Window resize & mobile orientation changes
   window.addEventListener('resize', handleCameraWindowResize);
+  window.addEventListener('orientationchange', () => {
+    handleCameraWindowResize();
+    setTimeout(handleCameraWindowResize, 120);
+  });
+  window.visualViewport?.addEventListener('resize', handleCameraWindowResize);
 }

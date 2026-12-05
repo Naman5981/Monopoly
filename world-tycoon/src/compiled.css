@@ -903,9 +903,6 @@ video {
 .h-full{
   height: 100%;
 }
-.h-screen{
-  height: 100vh;
-}
 .max-h-44{
   max-height: 11rem;
 }
@@ -3890,7 +3887,7 @@ body.theme-dark-ui .hud-glass-capsule button:hover {
   justify-content: space-between !important;
   flex-wrap: nowrap !important;
   pointer-events: none !important;
-  z-index: 1300 !important;
+  z-index: 40 !important;
 }
 #main-game-hud-bar.hidden {
   display: none !important;
@@ -6063,7 +6060,7 @@ html, body {
   -webkit-user-select: none;
      -moz-user-select: none;
           user-select: none;
-  z-index: 1301;
+  z-index: 10;
 }
 
 .hud-pill:active:not(.pill-locked),
@@ -6104,8 +6101,413 @@ html, body {
   }
 }
 
+/* ═══ PORTRAIT ORIENTATION GUARD (Mobile Touch Portrait Only) ═══ */
+.portrait-rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 9999;
+  background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.96), rgba(2, 6, 23, 0.99));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.portrait-rotate-card {
+  max-width: 320px;
+  width: 100%;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  border-radius: 24px;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  color: #f8fafc;
+}
+
+.portrait-rotate-icon-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portrait-rotate-phone {
+  font-size: 46px;
+  color: #38bdf8;
+  animation: portraitPhoneTilt 2.2s ease-in-out infinite;
+}
+
+.portrait-rotate-arrow {
+  position: absolute;
+  right: 2px;
+  bottom: 4px;
+  font-size: 18px;
+  color: #fbbf24;
+  background: #0f172a;
+  border-radius: 9999px;
+  padding: 4px;
+}
+
+.portrait-rotate-title {
+  font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  margin-bottom: 8px;
+  color: #ffffff;
+}
+
+.portrait-rotate-desc {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+@keyframes portraitPhoneTilt {
+  0%, 20% { transform: rotate(0deg); }
+  55%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+  .portrait-rotate-overlay {
+    display: flex;
+  }
+}
+
+/* ═══ TOUCH DEVICE SAFEGUARDS (Any Resolution, incl. 1920x1080 Mobile/Desktop-Mode) ═══ */
+@media (hover: none) and (pointer: coarse) {
+  #btn-bottom-roll kbd,
+  #tile-hover-tooltip {
+    display: none !important;
+  }
+
+  .hud-pill,
+  .hud-circle-icon-btn,
+  .game-btn,
+  .bottom-bail-btn {
+    min-height: 36px;
+  }
+}
+
+/* ═══ MOBILE LANDSCAPE SUPPORT (360px - 560px Viewport Height in Landscape) ═══ */
+@media (max-height: 560px) and (orientation: landscape) {
+  /* In-Game Top Bar with Safe-Area Insets */
+  #main-game-hud-bar {
+    top: max(6px, env(safe-area-inset-top, 0px)) !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    gap: 4px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+
+  #main-game-hud-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  #main-game-hud-bar .hud-pill {
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 7px !important;
+    font-size: 11px !important;
+    gap: 4px !important;
+    white-space: nowrap !important;
+  }
+
+  #main-game-hud-bar .hud-circle-icon-btn {
+    width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #hud-sound-container .sound-slider,
+  #sound-volume-val {
+    display: none !important;
+  }
+
+  #hud-match-status-capsule {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 3px 8px !important;
+    gap: 5px !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    flex-wrap: nowrap !important;
+    height: 30px !important;
+  }
+
+  #hud-match-status-capsule > div,
+  #hud-match-status-capsule button {
+    white-space: nowrap !important;
+    font-size: 10px !important;
+  }
+
+  #hud-camera-controls-pill button {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  /* Compact Side Player Cards (Clear of 38px Top Bar) */
+  #hud-left-players {
+    top: calc(46px + env(safe-area-inset-top, 0px)) !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    gap: 4px !important;
+    max-height: calc(100dvh - 104px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-right: 2px;
+  }
+
+  #hud-right-players {
+    top: calc(46px + env(safe-area-inset-top, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    gap: 4px !important;
+    max-height: calc(100dvh - 104px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-left: 2px;
+  }
+
+  .player-hud-card {
+    padding: 3px 8px 3px 4px !important;
+    gap: 5px !important;
+    border-radius: 12px !important;
+  }
+
+  .player-hud-card .avatar-frame,
+  .player-hud-card .avatar-circle {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .hud-info-col {
+    min-width: 56px !important;
+  }
+
+  .hud-player-name {
+    font-size: 10px !important;
+    max-width: 60px !important;
+  }
+
+  .hud-cash-amount {
+    font-size: 11px !important;
+  }
+
+  /* Bottom-Left Dock (Event Log + Rank) */
+  #hud-bottom-left-container {
+    bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    gap: 4px !important;
+  }
+
+  #hud-bottom-left-container .hud-pill,
+  #hud-bottom-left-container button {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 8px !important;
+    font-size: 10px !important;
+  }
+
+  /* Bottom-Right Roll Dock (Zero Overlap with Bottom-Left Dock) */
+  #hud-bottom-status-wrap {
+    bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+    left: auto !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    transform: none !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    width: auto !important;
+    max-width: calc(100vw - 210px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .hud-status-pill {
+    padding: 4px 9px !important;
+    font-size: 10px !important;
+    min-height: 32px !important;
+    max-width: 170px !important;
+  }
+
+  .hud-status-pill-text {
+    max-width: 120px !important;
+  }
+
+  #hud-roll-station {
+    gap: 5px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #btn-bottom-roll {
+    padding: 6px 14px !important;
+    font-size: 12px !important;
+    min-height: 36px !important;
+    border-radius: 9999px !important;
+  }
+
+  #btn-bottom-roll kbd {
+    display: none !important;
+  }
+
+  .bottom-bail-btn {
+    position: static !important;
+    margin-right: 4px !important;
+    padding: 5px 9px !important;
+    font-size: 10px !important;
+    min-height: 32px !important;
+  }
+
+  #hud-roll-station > div:last-child {
+    position: static !important;
+    margin-left: 4px !important;
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  #hud-roll-station > div:last-child svg {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  #hud-roll-station > div:last-child span {
+    font-size: 10px !important;
+  }
+
+  /* Compact 3-Column Landscape Lobby & Title View */
+  #landing-setup-screen {
+    overflow: hidden !important;
+    padding: max(0.3rem, env(safe-area-inset-top, 0px)) max(0.6rem, env(safe-area-inset-right, 0px)) max(0.3rem, env(safe-area-inset-bottom, 0px)) max(0.6rem, env(safe-area-inset-left, 0px)) !important;
+  }
+
+  #lobby-main-arena {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    gap: 0.5rem !important;
+    min-height: 0 !important;
+    flex: 1 1 0% !important;
+    overflow: hidden !important;
+    padding-top: 0.15rem !important;
+    padding-bottom: 0.15rem !important;
+  }
+
+  #lobby-roster-column,
+  #lobby-hero-column,
+  #lobby-settings-mount {
+    grid-column: span 4 / span 4 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  .lobby-view-title #lobby-hero-column {
+    grid-column: span 12 / span 12 !important;
+  }
+
+  #lobby-roster-column,
+  #lobby-settings-column {
+    padding: 0.45rem 0.6rem !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  #setup-players-roster {
+    overflow-x: hidden !important;
+  }
+
+  #lobby-hero-column {
+    padding: 0.2rem !important;
+    gap: 0.2rem !important;
+    justify-content: space-between !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  #lobby-avatar-3d-canvas {
+    width: 96px !important;
+    height: 96px !important;
+  }
+
+  #setup-archetype-dock {
+    padding: 2px !important;
+    gap: 2px !important;
+  }
+
+  #setup-archetype-dock button {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 12px !important;
+  }
+
+  #setup-color-swatches-container {
+    gap: 3px !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+  }
+
+  #setup-color-swatches-container > span {
+    font-size: 9px !important;
+    margin-right: 1px !important;
+  }
+
+  #setup-color-swatches {
+    gap: 3px !important;
+  }
+
+  #setup-color-swatches button {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .lobby-roster-slot {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0.2rem 0.45rem !important;
+  }
+
+  #landing-play-btn {
+    padding: 0.4rem 0.75rem !important;
+    font-size: 0.95rem !important;
+  }
+
+  #lobby-portal-mount {
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.25rem !important;
+  }
+
+  /* Compact Modals for Short Landscape Screens */
+  [id^="modal-"] {
+    padding: 6px !important;
+  }
+
+  [id^="modal-"] > div,
+  .wt-modal-card {
+    max-height: calc(100dvh - 12px) !important;
+    overflow-y: auto !important;
+  }
+}
+
 /* Global Reduced Motion Support (ui-ux-pro-max) */
 @media (prefers-reduced-motion: reduce) {
+  .portrait-rotate-phone,
   .cloud-float-1,
   .cloud-float-2,
   .speech-bubble-pop-in,
