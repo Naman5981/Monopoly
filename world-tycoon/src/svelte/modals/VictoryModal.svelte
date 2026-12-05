@@ -31,9 +31,9 @@
       aria-hidden="true"
     ></div>
 
-    <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 overflow-y-auto">
+    <div class="victory-columns-grid relative z-10 grid grid-cols-1 md:grid-cols-12 overflow-y-auto">
       <!-- Left Zone: Hero Identity + Open Typographic Metrics + Actions -->
-      <div class="md:col-span-5 p-5 flex flex-col justify-between gap-5 border-b md:border-b-0 md:wt-divider-e" style="border-color: var(--wt-divider);">
+      <div class="victory-col-left md:col-span-5 p-5 flex flex-col justify-between gap-5 border-b md:border-b-0 md:wt-divider-e" style="border-color: var(--wt-divider);">
         <div class="space-y-3">
           <div class="flex items-center gap-2.5">
             <div class="wt-subtle-row w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="color: var(--wt-accent-amber);" aria-hidden="true">
@@ -116,7 +116,7 @@
       </div>
 
       <!-- Right Zone: Ranked Standings + Net Worth Trajectory -->
-      <div class="md:col-span-7 p-5 flex flex-col justify-between gap-4">
+      <div class="victory-col-right md:col-span-7 p-5 flex flex-col justify-between gap-4">
         <div class="space-y-2">
           <div class="wt-muted flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.08em] px-2.5">
             <span>Standings</span>

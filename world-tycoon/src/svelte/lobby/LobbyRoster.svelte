@@ -87,7 +87,7 @@
       {#if !state.isTeamMode && playerCount < 6}
         {#each Array(6 - playerCount) as _, emptyIdx}
           {#if isGuest}
-            <div class="lobby-roster-slot w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed border-slate-200/80 bg-slate-50/40 flex items-center justify-between text-slate-400 select-none">
+            <div class="lobby-roster-slot open-solo-seat w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed border-slate-200/80 bg-slate-50/40 flex items-center justify-between text-slate-400 select-none">
               <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <div class="open-seat-circle w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 border-dashed border-slate-200 flex items-center justify-center flex-shrink-0">
                   <i class="fa-solid fa-user-clock text-xs"></i>
@@ -104,7 +104,7 @@
               type="button"
               onclick={addBot}
               aria-label="Add player or bot to seat {playerCount + emptyIdx + 1}"
-              class="lobby-roster-slot w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed border-slate-200/90 bg-slate-50/50 hover:border-sky-300 hover:bg-sky-50/70 hover:text-sky-700 flex items-center justify-between text-slate-400 transition cursor-pointer"
+              class="lobby-roster-slot open-solo-seat w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed border-slate-200/90 bg-slate-50/50 hover:border-sky-300 hover:bg-sky-50/70 hover:text-sky-700 flex items-center justify-between text-slate-400 transition cursor-pointer"
             >
               <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <div class="open-seat-circle w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center flex-shrink-0">

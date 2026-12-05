@@ -116,8 +116,9 @@ export function startIntroCameraFlyIn() {
  * @param {number} zoomFactor
  * @param {number} clientX
  * @param {number} clientY
+ * @param {boolean} [immediate=false]
  */
-export function applyZoomAtPoint(zoomFactor, clientX, clientY) {
+export function applyZoomAtPoint(zoomFactor, clientX, clientY, immediate = false) {
   const newZoom = Math.max(0.70, Math.min(2.8, cameraState.targetCameraZoom * zoomFactor));
   if (Math.abs(newZoom - cameraState.targetCameraZoom) < 0.0005) return;
 
@@ -148,6 +149,11 @@ export function applyZoomAtPoint(zoomFactor, clientX, clientY) {
   }
 
   cameraState.targetCameraZoom = newZoom;
+  if (immediate) {
+    cameraState.cameraZoom = newZoom;
+    cameraState.cameraTarget.copy(cameraState.targetCameraTarget);
+    updateIsometricCamera();
+  }
 }
 
 /**

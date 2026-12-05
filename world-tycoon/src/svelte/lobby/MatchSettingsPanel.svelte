@@ -44,9 +44,9 @@
 </script>
 
 <div id="lobby-settings-column" class="w-full h-auto lg:h-full max-h-full min-h-0 lg:overflow-y-auto game-panel-card p-3 sm:p-4 flex flex-col justify-between shadow-xl space-y-2.5">
-  <div class="space-y-2.5 sm:space-y-3">
+  <div class="lobby-settings-body space-y-2.5 sm:space-y-3">
     <!-- Header -->
-    <div class="flex items-center justify-between border-b-2 border-sky-100 pb-2.5">
+    <div class="lobby-settings-header flex items-center justify-between border-b-2 border-sky-100 pb-2.5">
       <div class="flex items-center gap-2.5 font-black text-sm sm:text-base text-[#0284c7] uppercase tracking-wide">
         <i class="fa-solid fa-sliders text-sky-500 text-lg"></i> MATCH SETTINGS
       </div>
@@ -108,6 +108,7 @@
       </div>
     {/if}
 
+    <div class="lobby-settings-sections-grid space-y-2.5 sm:space-y-3">
     <!-- 1. Section Card: Rules & Pace -->
     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:p-3.5 space-y-3 shadow-2xs">
       <div class="flex items-center justify-between pb-0.5">
@@ -263,6 +264,7 @@
           </div>
         </div>
       </div>
+    </div>
     </div>
   </div>
 </div>

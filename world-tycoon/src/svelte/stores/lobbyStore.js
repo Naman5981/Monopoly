@@ -10,6 +10,7 @@ export const initialLobbyState = {
   playerCount: 4,
   selectedPlayerIdx: 0,
   currentView: 'title', // 'title' | 'local' | 'multiplayer-portal' | 'multiplayer-room'
+  mobileLobbyTab: 'players', // 'players' | 'settings' (mobile landscape segmented tab)
   activeDisplayName: 'TYCOON',
   canEditCurrent: true,
   canChangeCurrentColor: true,

@@ -2904,36 +2904,82 @@ html, body {
   }
 }
 
+/* Ensure WebGL canvas owns raw multi-touch pinch & pan gestures */
+canvas[data-engine],
+#lobby-avatar-3d-canvas,
+body > canvas {
+  touch-action: none !important;
+}
+
+.mobile-lobby-tab-bar {
+  display: none;
+}
+
 /* ═══ MOBILE LANDSCAPE SUPPORT (360px - 560px Viewport Height in Landscape) ═══ */
 @media (max-height: 560px) and (orientation: landscape) {
-  /* In-Game Top Bar with Safe-Area Insets */
+  /* Segmented Mobile Lobby Tab Switcher (Players | Match Settings) */
+  .mobile-lobby-tab-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 3px;
+    margin: 0 auto 4px;
+    width: fit-content;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    border-radius: 9999px;
+    position: relative;
+    z-index: 25;
+    flex-shrink: 0;
+  }
+
+  .mobile-lobby-tab-btn {
+    padding: 4px 14px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #e2e8f0;
+    background: transparent;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    white-space: nowrap;
+  }
+
+  .mobile-lobby-tab-btn.is-active {
+    background: #ffffff;
+    color: #0284c7;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+  }
+
+  /* In-Game Top Bar with Safe-Area Insets (Legible >= 12px Typography) */
   #main-game-hud-bar {
     top: max(6px, env(safe-area-inset-top, 0px)) !important;
     left: max(8px, env(safe-area-inset-left, 0px)) !important;
     right: max(8px, env(safe-area-inset-right, 0px)) !important;
-    gap: 4px !important;
+    gap: 5px !important;
     flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scrollbar-width: none !important;
-  }
-
-  #main-game-hud-bar::-webkit-scrollbar {
-    display: none;
   }
 
   #main-game-hud-bar .hud-pill {
-    height: 30px !important;
-    min-height: 30px !important;
-    padding: 0 7px !important;
-    font-size: 11px !important;
-    gap: 4px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 9px !important;
+    font-size: 12px !important;
+    gap: 5px !important;
     white-space: nowrap !important;
   }
 
   #main-game-hud-bar .hud-circle-icon-btn {
-    width: 30px !important;
-    height: 30px !important;
-    min-height: 30px !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
     flex-shrink: 0 !important;
   }
 
@@ -2946,87 +2992,129 @@ html, body {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
-    padding: 3px 8px !important;
-    gap: 5px !important;
-    font-size: 10px !important;
+    padding: 0 10px !important;
+    gap: 6px !important;
+    font-size: 12px !important;
     white-space: nowrap !important;
     flex-wrap: nowrap !important;
-    height: 30px !important;
+    height: 32px !important;
   }
 
   #hud-match-status-capsule > div,
   #hud-match-status-capsule button {
     white-space: nowrap !important;
-    font-size: 10px !important;
+    font-size: 12px !important;
   }
 
   #hud-camera-controls-pill button {
-    width: 24px !important;
-    height: 24px !important;
+    width: 26px !important;
+    height: 26px !important;
   }
 
-  /* Compact Side Player Cards (Clear of 38px Top Bar) */
+  /* Compact Side Player Cards (Zero Avatar Clipping, Readable 12px Text, 3 per Side Without Scroll) */
   #hud-left-players {
     top: calc(46px + env(safe-area-inset-top, 0px)) !important;
-    left: max(8px, env(safe-area-inset-left, 0px)) !important;
-    gap: 4px !important;
-    max-height: calc(100dvh - 104px) !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    padding-right: 2px;
+    left: max(10px, env(safe-area-inset-left, 0px)) !important;
+    gap: 5px !important;
+    overflow: visible !important;
+    max-height: none !important;
   }
 
   #hud-right-players {
     top: calc(46px + env(safe-area-inset-top, 0px)) !important;
-    right: max(8px, env(safe-area-inset-right, 0px)) !important;
-    gap: 4px !important;
-    max-height: calc(100dvh - 104px) !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    padding-left: 2px;
-  }
-
-  .player-hud-card {
-    padding: 3px 8px 3px 4px !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
     gap: 5px !important;
-    border-radius: 12px !important;
+    overflow: visible !important;
+    max-height: none !important;
   }
 
   .player-hud-card .avatar-frame,
-  .player-hud-card .avatar-circle {
-    width: 28px !important;
-    height: 28px !important;
+  .hud-ticket-c .avatar-frame {
+    width: 40px !important;
+    height: 40px !important;
+    border-width: 2.5px !important;
+    margin-right: -10px !important;
   }
 
-  .hud-info-col {
-    min-width: 56px !important;
+  .player-hud-card.mirrored .avatar-frame,
+  .hud-ticket-c.mirrored .avatar-frame {
+    margin-right: 0 !important;
+    margin-left: -10px !important;
+  }
+
+  .player-hud-card .avatar-inner,
+  .hud-ticket-c .clay-avatar {
+    width: 31px !important;
+    height: 31px !important;
+  }
+
+  .player-hud-card .body-shell,
+  .hud-ticket-c .body-shell {
+    min-width: 116px !important;
+    border-radius: 0 12px 12px 0 !important;
+    border-width: 2px !important;
+  }
+
+  .player-hud-card.mirrored .body-shell,
+  .hud-ticket-c.mirrored .body-shell {
+    border-radius: 12px 0 0 12px !important;
+  }
+
+  .player-hud-card .deck-top,
+  .hud-ticket-c .deck-top {
+    padding: 2px 8px 2px 14px !important;
+    gap: 6px !important;
+  }
+
+  .player-hud-card.mirrored .deck-top,
+  .hud-ticket-c.mirrored .deck-top {
+    padding: 2px 14px 2px 8px !important;
+  }
+
+  .player-hud-card .deck-bottom,
+  .hud-ticket-c .deck-bottom {
+    padding: 2px 8px 2px 14px !important;
+  }
+
+  .player-hud-card.mirrored .deck-bottom,
+  .hud-ticket-c.mirrored .deck-bottom {
+    padding: 2px 14px 2px 8px !important;
   }
 
   .hud-player-name {
-    font-size: 10px !important;
-    max-width: 60px !important;
+    font-size: 12px !important;
+    max-width: 82px !important;
   }
 
   .hud-cash-amount {
-    font-size: 11px !important;
+    font-size: 12.5px !important;
+  }
+
+  .hud-cash-icon {
+    font-size: 12px !important;
+  }
+
+  .team-networth-pill {
+    padding: 3px 10px !important;
+    gap: 6px !important;
   }
 
   /* Bottom-Left Dock (Event Log + Rank) */
   #hud-bottom-left-container {
     bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
     left: max(8px, env(safe-area-inset-left, 0px)) !important;
-    gap: 4px !important;
+    gap: 6px !important;
   }
 
   #hud-bottom-left-container .hud-pill,
   #hud-bottom-left-container button {
-    height: 32px !important;
-    min-height: 32px !important;
-    padding: 0 8px !important;
-    font-size: 10px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
   }
 
-  /* Bottom-Right Roll Dock (Zero Overlap with Bottom-Left Dock) */
+  /* Bottom-Right Roll Dock (Readable Status + Prominent Roll CTA, Zero Overlap) */
   #hud-bottom-status-wrap {
     bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
     left: auto !important;
@@ -3035,33 +3123,37 @@ html, body {
     flex-direction: row !important;
     align-items: center !important;
     justify-content: flex-end !important;
-    gap: 6px !important;
+    gap: 8px !important;
     width: auto !important;
-    max-width: calc(100vw - 210px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    max-width: calc(100vw - 246px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
   }
 
   .hud-status-pill {
-    padding: 4px 9px !important;
-    font-size: 10px !important;
-    min-height: 32px !important;
-    max-width: 170px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    min-height: 36px !important;
+    min-width: 0 !important;
+    max-width: none !important;
   }
 
   .hud-status-pill-text {
-    max-width: 120px !important;
+    max-width: 240px !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
   #hud-roll-station {
-    gap: 5px !important;
+    gap: 6px !important;
     flex-shrink: 0 !important;
   }
 
   #btn-bottom-roll {
-    padding: 6px 14px !important;
-    font-size: 12px !important;
-    min-height: 36px !important;
+    padding: 7px 16px !important;
+    font-size: 13px !important;
+    min-height: 40px !important;
     border-radius: 9999px !important;
   }
 
@@ -3072,140 +3164,664 @@ html, body {
   .bottom-bail-btn {
     position: static !important;
     margin-right: 4px !important;
-    padding: 5px 9px !important;
-    font-size: 10px !important;
-    min-height: 32px !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    min-height: 36px !important;
   }
 
   #hud-roll-station > div:last-child {
     position: static !important;
     margin-left: 4px !important;
-    width: 32px !important;
-    height: 32px !important;
+    width: 36px !important;
+    height: 36px !important;
   }
 
   #hud-roll-station > div:last-child svg {
-    width: 32px !important;
-    height: 32px !important;
+    width: 36px !important;
+    height: 36px !important;
   }
 
   #hud-roll-station > div:last-child span {
-    font-size: 10px !important;
+    font-size: 12px !important;
   }
 
-  /* Compact 3-Column Landscape Lobby & Title View */
+  /* ═══ LANDSCAPE TITLE & LOBBY SHELL (ZERO SCROLLING) ═══ */
   #landing-setup-screen {
     overflow: hidden !important;
-    padding: max(0.3rem, env(safe-area-inset-top, 0px)) max(0.6rem, env(safe-area-inset-right, 0px)) max(0.3rem, env(safe-area-inset-bottom, 0px)) max(0.6rem, env(safe-area-inset-left, 0px)) !important;
+    padding: max(0.3rem, env(safe-area-inset-top, 0px)) max(0.65rem, env(safe-area-inset-right, 0px)) max(0.3rem, env(safe-area-inset-bottom, 0px)) max(0.65rem, env(safe-area-inset-left, 0px)) !important;
   }
 
   #lobby-main-arena {
     grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
     align-items: stretch !important;
-    gap: 0.5rem !important;
+    gap: 0.65rem !important;
     min-height: 0 !important;
     flex: 1 1 0% !important;
     overflow: hidden !important;
-    padding-top: 0.15rem !important;
-    padding-bottom: 0.15rem !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
   }
 
-  #lobby-roster-column,
-  #lobby-hero-column,
-  #lobby-settings-mount {
-    grid-column: span 4 / span 4 !important;
-    height: 100% !important;
-    min-height: 0 !important;
+  /* Title Screen: Hide Roster & Settings, Horizontal 2-Column Split (Left 3D Pawn | Right Name + Play Actions) */
+  .lobby-view-title #lobby-roster-column,
+  .lobby-view-title #lobby-settings-mount,
+  .lobby-view-multiplayer-portal #lobby-roster-column,
+  .lobby-view-multiplayer-portal #lobby-settings-mount,
+  .lobby-view-multiplayer-portal #lobby-hero-column {
+    display: none !important;
+  }
+
+  .lobby-view-title #lobby-main-arena {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     max-height: 100% !important;
-    overflow-x: hidden !important;
   }
 
   .lobby-view-title #lobby-hero-column {
     grid-column: span 12 / span 12 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr) !important;
+    align-items: center !important;
+    gap: 1.25rem !important;
+    max-width: 820px !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 0.5rem !important;
+    overflow: hidden !important;
   }
 
-  #lobby-roster-column,
-  #lobby-settings-column {
-    padding: 0.45rem 0.6rem !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
+  .lobby-view-title #lobby-hero-stage-group {
+    margin: 0 !important;
+  }
+
+  .lobby-view-title #lobby-avatar-3d-canvas {
+    width: 132px !important;
+    height: 132px !important;
+  }
+
+  .lobby-view-title #title-menu-actions {
+    gap: 8px !important;
+    max-width: 100% !important;
+  }
+
+  .lobby-view-title #home-name-heads-up {
+    padding: 8px 12px !important;
+    gap: 4px !important;
+  }
+
+  .lobby-view-title #title-game-modes-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  /* Local & Multiplayer Lobby: Spacious Tabbed Arena (8 cols Players/Settings | 4 cols Color Swatches + Room + PLAY, No Locked 3D Avatar) */
+  .lobby-view-local #lobby-main-arena,
+  .lobby-view-multiplayer-room #lobby-main-arena {
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    gap: 0.65rem !important;
+    align-items: stretch !important;
+  }
+
+  .lobby-view-local #lobby-main-arena.mobile-lobby-tab-players #lobby-roster-column,
+  .lobby-view-multiplayer-room #lobby-main-arena.mobile-lobby-tab-players #lobby-roster-column {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    grid-column: 1 / 9 !important;
+    grid-row: 1 / 2 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    padding: 0.45rem 0.65rem !important;
+    overflow: hidden !important;
+  }
+
+  .lobby-view-local #lobby-main-arena.mobile-lobby-tab-players #lobby-settings-mount,
+  .lobby-view-multiplayer-room #lobby-main-arena.mobile-lobby-tab-players #lobby-settings-mount,
+  .lobby-view-local #lobby-main-arena.mobile-lobby-tab-settings #lobby-roster-column,
+  .lobby-view-multiplayer-room #lobby-main-arena.mobile-lobby-tab-settings #lobby-roster-column {
+    display: none !important;
+  }
+
+  .lobby-view-local #lobby-main-arena.mobile-lobby-tab-settings #lobby-settings-mount,
+  .lobby-view-multiplayer-room #lobby-main-arena.mobile-lobby-tab-settings #lobby-settings-mount {
+    display: flex !important;
+    grid-column: 1 / 9 !important;
+    grid-row: 1 / 2 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .lobby-view-local #lobby-main-arena.mobile-lobby-tab-settings #lobby-settings-column,
+  .lobby-view-multiplayer-room #lobby-main-arena.mobile-lobby-tab-settings #lobby-settings-column {
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    padding: 0.4rem 0.65rem !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+
+  /* Hide redundant locked 3D Pawn in Local & Multiplayer Lobbies */
+  .lobby-view-local #lobby-hero-stage-group,
+  .lobby-view-local .lobby-podium-halo,
+  .lobby-view-multiplayer-room #lobby-hero-stage-group,
+  .lobby-view-multiplayer-room .lobby-podium-halo {
+    display: none !important;
+  }
+
+  /* Right Command Column: Prominent Color Swatches + Room Pill + PLAY CTA */
+  .lobby-view-local #lobby-hero-column,
+  .lobby-view-multiplayer-room #lobby-hero-column {
+    grid-column: 9 / 13 !important;
+    grid-row: 1 / 2 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    overflow: visible !important;
+  }
+
+  .lobby-view-local .lobby-hero-default-controls,
+  .lobby-view-multiplayer-room .lobby-hero-default-controls {
+    height: 100% !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+  }
+
+  .lobby-view-local .lobby-hero-swatches-pill,
+  .lobby-view-multiplayer-room .lobby-hero-swatches-pill {
+    margin-top: 0 !important;
+    border-radius: 20px !important;
+    padding: 10px 12px !important;
+    width: 100% !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    justify-content: center !important;
+  }
+
+  .lobby-view-local #setup-color-swatches-container,
+  .lobby-view-multiplayer-room #setup-color-swatches-container {
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .lobby-view-local #setup-color-swatches,
+  .lobby-view-multiplayer-room #setup-color-swatches {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    justify-items: center !important;
+  }
+
+  .lobby-view-local #setup-color-swatches button,
+  .lobby-view-multiplayer-room #setup-color-swatches button {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .lobby-view-local #lobby-setup-actions,
+  .lobby-view-multiplayer-room #lobby-setup-actions {
+    max-width: 100% !important;
+    margin-top: auto !important;
+    gap: 6px !important;
+  }
+
+  #mp-room-capsule {
+    padding: 6px 8px !important;
+    gap: 4px !important;
+    flex-direction: column !important;
+  }
+
+  #mp-room-capsule button {
+    padding: 4px 6px !important;
+  }
+
+  /* Inside Players Panel: Zero-Scroll 2-Column Grid & Stacked 2-Col Team Brackets */
+  #lobby-roster-column > div:first-child {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #lobby-roster-column > div:first-child > div:first-child {
+    padding-bottom: 0.2rem !important;
+    margin-bottom: 0.2rem !important;
   }
 
   #setup-players-roster {
     overflow-x: hidden !important;
-  }
-
-  #lobby-hero-column {
-    padding: 0.2rem !important;
-    gap: 0.2rem !important;
-    justify-content: space-between !important;
     overflow-y: auto !important;
-    overflow-x: hidden !important;
+    flex: 1 1 0%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
   }
 
-  #lobby-avatar-3d-canvas {
-    width: 96px !important;
-    height: 96px !important;
+  #setup-players-roster .player-cards-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    margin: auto 0;
   }
 
-  #setup-archetype-dock {
-    padding: 2px !important;
+  /* Hide ONLY empty dashed open-seat placeholders (keep real player cards visible!) */
+  .open-solo-seat,
+  .open-team-seat {
+    display: none !important;
+  }
+
+  .team-clash-roster {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    margin: auto 0;
+  }
+
+  .team-clash-divider {
+    display: none !important;
+  }
+
+  .team-bracket {
+    padding: 3px 6px !important;
     gap: 2px !important;
+    overflow: hidden !important;
   }
 
-  #setup-archetype-dock button {
-    width: 24px !important;
-    height: 24px !important;
-    font-size: 12px !important;
+  .team-bracket > div:first-child {
+    gap: 4px !important;
+    white-space: nowrap !important;
   }
 
-  #setup-color-swatches-container {
+  .team-bracket > div:nth-child(2) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+
+  .team-bracket .player-setup-card {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
     gap: 3px !important;
-    padding-left: 2px !important;
-    padding-right: 2px !important;
+    padding: 3px 5px !important;
+    min-height: 30px !important;
   }
 
-  #setup-color-swatches-container > span {
-    font-size: 9px !important;
-    margin-right: 1px !important;
+  .team-bracket .player-setup-card > div:first-child {
+    gap: 5px !important;
   }
 
-  #setup-color-swatches {
+  .team-bracket .player-setup-card .avatar-medallion {
+    width: 22px !important;
+    height: 22px !important;
+    font-size: 11px !important;
+  }
+
+  .team-bracket .player-setup-card .player-archetype-subtitle {
+    display: none !important;
+  }
+
+  .team-bracket .player-setup-card .team-badge-full {
+    display: none !important;
+  }
+
+  .team-bracket .player-setup-card .team-badge-compact {
+    display: inline !important;
+  }
+
+  .team-bracket .player-setup-card > div:last-child {
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
     gap: 3px !important;
   }
 
-  #setup-color-swatches button {
-    width: 18px !important;
-    height: 18px !important;
+  .team-bracket .player-setup-card button {
+    padding: 2px 5px !important;
+    font-size: 11px !important;
+    min-height: 22px !important;
+  }
+
+  .team-bracket .player-setup-card button i.fa-robot,
+  .team-bracket .player-setup-card button i.fa-user {
+    display: none !important;
+  }
+
+  .team-bracket .player-setup-card button.w-7.h-7 {
+    width: 20px !important;
+    height: 20px !important;
+    padding: 0 !important;
   }
 
   .lobby-roster-slot {
-    height: 40px !important;
+    height: auto !important;
     min-height: 40px !important;
-    padding: 0.2rem 0.45rem !important;
+    padding: 4px 6px !important;
+    gap: 5px !important;
+  }
+
+  .lobby-roster-slot .avatar-medallion {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 13px !important;
+  }
+
+  #lobby-roster-column > div:last-child {
+    display: grid !important;
+    grid-template-columns: 1.25fr 1fr 1fr !important;
+    gap: 5px !important;
+    padding-top: 4px !important;
+    margin-top: 3px !important;
+  }
+
+  #lobby-roster-column > div:last-child > div {
+    display: contents !important;
+  }
+
+  #lobby-roster-column > div:last-child button {
+    padding: 4px 6px !important;
+    font-size: 12px !important;
+    min-height: 30px !important;
+  }
+
+  /* Inside Settings Panel (Right Top): Zero-Scroll 2-Column Sections */
+  .lobby-settings-body {
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 3px !important;
+  }
+
+  .lobby-settings-body > * + * {
+    margin-top: 0 !important;
+  }
+
+  .lobby-settings-header {
+    padding-bottom: 0.15rem !important;
+    margin-bottom: 0 !important;
+  }
+
+  .lobby-settings-body #lobby-local-mode-header {
+    display: none !important;
+  }
+
+  #setup-p2p-panel {
+    padding: 3px 8px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .lobby-settings-sections-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    margin-top: 2px !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    align-items: stretch !important;
+  }
+
+  .lobby-settings-sections-grid > div {
+    margin-top: 0 !important;
+    padding: 4px 6px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 2px !important;
+  }
+
+  .lobby-settings-sections-grid > div > div:first-child {
+    white-space: nowrap !important;
+    gap: 4px !important;
+  }
+
+  .lobby-settings-sections-grid > div > div:first-child > span:last-child {
+    display: none !important;
+  }
+
+  .lobby-settings-sections-grid .grid {
+    gap: 3px !important;
+  }
+
+  .lobby-settings-sections-grid .grid.grid-cols-2.gap-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 2px !important;
+  }
+
+  .lobby-settings-sections-grid .grid.grid-cols-2.gap-2 > div {
+    padding: 1.5px 6px !important;
+    gap: 4px !important;
+  }
+
+  .lobby-settings-sections-grid > div > * + * {
+    margin-top: 0 !important;
+  }
+
+  .lobby-settings-sections-grid button {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .lobby-settings-sections-grid .w-7.h-7 {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  /* Color Swatches & Hero Action Sizing */
+  #setup-archetype-dock {
+    padding: 3px !important;
+    gap: 3px !important;
+  }
+
+  #setup-archetype-dock button {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 14px !important;
+  }
+
+  #setup-color-swatches-container {
+    gap: 4px !important;
+    padding: 0 4px !important;
+  }
+
+  #setup-color-swatches-container > span {
+    font-size: 11px !important;
+  }
+
+  #setup-color-swatches {
+    gap: 4px !important;
+  }
+
+  #setup-color-swatches button {
+    width: 19px !important;
+    height: 19px !important;
   }
 
   #landing-play-btn {
-    padding: 0.4rem 0.75rem !important;
-    font-size: 0.95rem !important;
+    padding: 0.65rem 1rem !important;
+    font-size: 1.05rem !important;
+    min-height: 46px !important;
   }
 
+  /* Multiplayer Portal: Zero-Scroll 2-Column Layout */
   #lobby-portal-mount {
+    grid-column: span 12 / span 12 !important;
     max-height: 100% !important;
-    overflow-y: auto !important;
-    padding-top: 0.25rem !important;
-    padding-bottom: 0.25rem !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
   }
 
-  /* Compact Modals for Short Landscape Screens */
-  [id^="modal-"] {
+  #lobby-multiplayer-portal {
+    padding: 0 !important;
+    gap: 8px !important;
+    margin: auto 0 !important;
+  }
+
+  .portal-identity-banner {
+    padding: 6px 12px !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+  }
+
+  .portal-identity-banner .w-11.h-11 {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 14px !important;
+  }
+
+  .portal-identity-banner .text-xs.font-semibold {
+    display: none !important;
+  }
+
+  .portal-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .portal-action-card {
+    padding: 8px 12px !important;
+  }
+
+  .portal-action-card > div:first-child > * + * {
+    margin-top: 4px !important;
+  }
+
+  .portal-action-card .w-12.h-12 {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 15px !important;
+  }
+
+  .portal-action-card h3 {
+    font-size: 1.1rem !important;
+  }
+
+  .portal-action-card #input-p2p-room-code-portal {
+    padding: 5px 10px !important;
+    font-size: 17px !important;
+  }
+
+  .portal-action-card button {
+    margin-top: 6px !important;
+    padding: 7px 12px !important;
+    font-size: 15px !important;
+  }
+
+  /* Modals: Zero-Clip ActionChips & Side-by-Side Victory Modal */
+  [id^="modal-"]:not(.action-chip-modal) {
     padding: 6px !important;
   }
 
-  [id^="modal-"] > div,
+  [id^="modal-"]:not(.action-chip-modal) > div,
   .wt-modal-card {
     max-height: calc(100dvh - 12px) !important;
     overflow-y: auto !important;
+  }
+
+  .action-chip-modal {
+    bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 440px !important;
+    padding: 4px !important;
+    overflow: visible !important;
+  }
+
+  .action-chip-card {
+    padding: 10px 14px !important;
+    gap: 6px !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  .victory-columns-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    overflow: hidden !important;
+  }
+
+  .victory-col-left {
+    grid-column: span 5 / span 5 !important;
+    padding: 12px !important;
+    gap: 8px !important;
+    border-bottom: none !important;
+    border-right: 1px solid var(--wt-divider) !important;
+  }
+
+  .victory-col-right {
+    grid-column: span 7 / span 7 !important;
+    padding: 12px !important;
+    gap: 8px !important;
+  }
+}
+
+/* Narrow Landscape Top Bar & Settings Button Condensation (<= 740px width in landscape, e.g. 667x375) */
+@media (max-height: 560px) and (max-width: 740px) and (orientation: landscape) {
+  #btn-top-lobby span,
+  #btn-manage-cities span,
+  #btn-trade span {
+    display: none !important;
+  }
+
+  #setup-board-wood i,
+  #setup-board-cyberpunk i,
+  #setup-board-elegant i,
+  #setup-mode-ffa i,
+  #setup-mode-team i,
+  #setup-edition-world i,
+  #setup-edition-rajasthan i {
+    display: none !important;
+  }
+
+  /* Compact Solo & Team Player Cards for <= 740px landscape (e.g. 667x375) so full names never truncate */
+  .lobby-roster-slot {
+    padding: 3px 5px !important;
+    gap: 4px !important;
+    min-height: 36px !important;
+  }
+
+  .lobby-roster-slot > div:first-child {
+    gap: 5px !important;
+  }
+
+  .lobby-roster-slot .avatar-medallion {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 11px !important;
+  }
+
+  .lobby-roster-slot button {
+    padding: 2px 5px !important;
+    font-size: 11px !important;
+  }
+
+  .lobby-roster-slot button i.fa-robot,
+  .lobby-roster-slot button i.fa-user {
+    display: none !important;
+  }
+
+  .lobby-roster-slot button.w-7.h-7 {
+    width: 20px !important;
+    height: 20px !important;
+    padding: 0 !important;
   }
 }
 

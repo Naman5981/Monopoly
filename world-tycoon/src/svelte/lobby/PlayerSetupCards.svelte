@@ -84,7 +84,7 @@
         selectPlayer(idx);
       }
     }}
-    class="lobby-roster-slot player-setup-card group flex items-center justify-between p-2.5 sm:p-3 rounded-2xl border-2 transition-[transform,background-color,border-color,box-shadow] duration-150 cursor-pointer {isSelected
+    class="lobby-roster-slot player-setup-card group flex items-center justify-between gap-1.5 p-2.5 sm:p-3 rounded-2xl border-2 transition-[transform,background-color,border-color,box-shadow] duration-150 cursor-pointer {isSelected
       ? (isTeam
           ? (isRed
               ? 'card-selected bg-rose-50/70 border-rose-400 shadow-sm ring-2 ring-rose-400/50'
@@ -114,7 +114,7 @@
         ></span>
       </div>
 
-      <div class="flex flex-col min-w-0">
+      <div class="flex flex-col min-w-0 overflow-hidden">
         <div class="flex items-center gap-1.5">
           {#if p.canEditName}
             <input
@@ -134,10 +134,10 @@
             <span class="text-[10px] font-black px-1.5 py-0.2 rounded-md bg-amber-200 text-amber-950 border border-amber-300 shadow-2xs leading-none">👑 HOST</span>
           {/if}
         </div>
-        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-600 uppercase tracking-wide mt-0.5">
-          <span class="text-slate-500">{p.isOnlinePeer ? 'Online' : (p.isAI ? 'Bot' : 'Human')}</span>
-          <span class="text-slate-300">•</span>
-          <span class="text-slate-800 font-extrabold">{p.archetypeName || 'Banker'}</span>
+        <div class="player-archetype-subtitle flex items-center gap-1 text-xs font-bold text-slate-600 uppercase tracking-wide mt-0.5 min-w-0">
+          <span class="text-slate-500 flex-shrink-0">{p.isOnlinePeer ? 'Online' : (p.isAI ? 'Bot' : 'Human')}</span>
+          <span class="text-slate-300 flex-shrink-0">•</span>
+          <span class="text-slate-800 font-extrabold truncate">{p.archetypeName || 'Banker'}</span>
         </div>
       </div>
     </div>
@@ -152,7 +152,8 @@
           class="text-xs font-black px-2.5 py-1 rounded-xl border-2 transition-[transform,background-color,border-color] duration-150 cursor-pointer shadow-xs active:scale-95 flex items-center gap-1 {p.teamId === 0 ? 'bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100' : 'bg-sky-50 border-sky-300 text-sky-800 hover:bg-sky-100'}"
           title="Click to switch Team (Red ↔ Blue)"
         >
-          <span>{p.teamId === 0 ? '🔴 RED' : '🔵 BLUE'}</span>
+          <span class="team-badge-full">{p.teamId === 0 ? '🔴 RED' : '🔵 BLUE'}</span>
+          <span class="team-badge-compact hidden" aria-hidden="true">⇄</span>
         </button>
       {/if}
 
@@ -196,7 +197,7 @@
   {@const isGuest = Boolean(state.isMultiplayer && !state.isHost)}
   {@const canAdd = totalPlayers < 6 && !isGuest}
   {#if isGuest}
-    <div class="lobby-roster-slot w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed flex items-center justify-between select-none {isRedSeat
+    <div class="lobby-roster-slot open-team-seat w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed flex items-center justify-between select-none {isRedSeat
       ? 'border-rose-200/80 bg-white/40 text-rose-400'
       : 'border-sky-200/80 bg-white/40 text-sky-400'}">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -216,7 +217,7 @@
       disabled={!canAdd}
       onclick={() => window.addBotOrSlot?.()}
       aria-label="Add player or bot to {label}"
-      class="lobby-roster-slot w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed flex items-center justify-between transition {isRedSeat
+      class="lobby-roster-slot open-team-seat w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed flex items-center justify-between transition {isRedSeat
         ? 'border-rose-200/90 bg-white/50 text-rose-400 hover:border-rose-300 hover:bg-rose-50/70 hover:text-rose-600'
         : 'border-sky-200/90 bg-white/50 text-sky-400 hover:border-sky-300 hover:bg-sky-50/70 hover:text-sky-600'} {canAdd ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}"
     >

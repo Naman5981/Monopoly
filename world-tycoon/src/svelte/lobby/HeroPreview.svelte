@@ -94,6 +94,48 @@
   }
 </script>
 
+{#snippet colorSelectorBlock()}
+  <div class="lobby-hero-swatches-pill relative z-20 flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center bg-white/80 backdrop-blur-xs p-1.5 rounded-full border-2 border-white/90 shadow-md mt-1">
+    <!-- Color Swatches Bar: Hidden in Team Mode (strictly Red & Blue) -->
+    {#if !state.isTeamMode}
+      <div id="setup-color-swatches-container" class="flex items-center gap-1 px-1">
+        <span class="text-[11px] font-black uppercase text-slate-600 tracking-wider mr-0.5">COLOR</span>
+        <div id="setup-color-swatches" class="flex items-center gap-1.5">
+          {#each CANDY_PALETTE as candy}
+            {@const canEditColor = state.canChangeCurrentColor !== false}
+            {@const candyHex = candy.hex.toLowerCase()}
+            {@const isSelected = (state.selectedColorHex || activePlayer.colorHex || '').toLowerCase() === candyHex}
+            {@const takenByHuman = (state.players || []).find(p => p.idx !== activePlayer.idx && !p.isAI && (p.colorHex || '').toLowerCase() === candyHex)}
+            {@const isBlocked = Boolean(takenByHuman) || !canEditColor}
+            <button
+              type="button"
+              onclick={() => selectColor(candy.hex, candy.charColor)}
+              disabled={isBlocked}
+              aria-pressed={isSelected}
+              class="w-6 h-6 rounded-full border-2 transition-[transform,box-shadow] duration-150 flex items-center justify-center {takenByHuman ? 'opacity-35 grayscale cursor-not-allowed pointer-events-none border-slate-300' : (!canEditColor ? 'opacity-45 cursor-not-allowed pointer-events-none border-white/60' : 'cursor-pointer border-white/80 hover:scale-105')} {isSelected && !takenByHuman ? 'scale-110 !border-white ring-2 ring-sky-400 shadow-sm' : ''}"
+              style="background-color: {candy.hex};"
+              title={takenByHuman ? `${candy.name} (Taken by ${takenByHuman.name})` : (!canEditColor ? 'Select your own player to edit color' : candy.name)}
+              aria-label={takenByHuman ? `${candy.name} - Taken by ${takenByHuman.name}` : `Select ${candy.name}`}
+            >
+              {#if takenByHuman}
+                <i class="fa-solid fa-lock text-[9px] text-white drop-shadow"></i>
+              {:else if isSelected}
+                <i class="fa-solid fa-check text-[10px] text-white drop-shadow"></i>
+              {/if}
+            </button>
+          {/each}
+        </div>
+      </div>
+    {:else}
+      <!-- Team Mode: Locked Team Badge -->
+      <div class="flex items-center gap-1.5 px-3 py-1 rounded-full {activePlayer.teamId === 0 ? 'bg-rose-50 border border-rose-300 text-rose-800' : 'bg-sky-50 border border-sky-300 text-sky-800'} shadow-2xs">
+        <span class="w-2.5 h-2.5 rounded-full {activePlayer.teamId === 0 ? 'bg-rose-500' : 'bg-sky-500'} shadow-2xs motion-safe:animate-pulse"></span>
+        <span class="text-xs font-black tracking-wider uppercase">{activePlayer.teamId === 0 ? '🔴 TEAM RED' : '🔵 TEAM BLUE'}</span>
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
 <div id="lobby-hero-column" class="col-span-12 lg:col-span-4 flex flex-col items-center justify-between min-h-[460px] lg:min-h-[500px] 2xl:min-h-[560px] py-1 relative">
   <!-- Sunburst Radial Halo with Depth Glow -->
   <div class="lobby-podium-halo"></div>
@@ -135,51 +177,17 @@
     <div id="lobby-avatar-3d-canvas-wrapper" class="relative flex items-center justify-center">
       <canvas id="lobby-avatar-3d-canvas" bind:this={canvasEl} width="512" height="512" class="w-[180px] h-[180px] sm:w-[220px] sm:h-[220px] lg:w-[270px] lg:h-[270px] 2xl:w-[330px] 2xl:h-[330px] pointer-events-auto relative z-10 touch-none cursor-grab active:cursor-grabbing" title="Drag to spin 360°"></canvas>
     </div>
+
+    {#if isTitle}
+      {@render colorSelectorBlock()}
+    {/if}
   </div>
 
-  <!-- Bottom Controls: Default Setup Mode -->
+  <!-- Bottom / Right Controls: Mode Actions -->
   <div class="lobby-hero-default-controls relative z-20 flex flex-col items-center gap-2 sm:gap-2.5 2xl:gap-3 w-full">
-    <!-- Customization Row: Wardrobe & Colors Unified Capsule Dock -->
-    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center bg-white/80 backdrop-blur-xs p-1.5 rounded-full border-2 border-white/90 shadow-md">
-
-      <!-- Color Swatches Bar: Hidden in Team Mode (strictly Red & Blue) -->
-      {#if !state.isTeamMode}
-        <div id="setup-color-swatches-container" class="flex items-center gap-1 px-1">
-          <span class="text-[10px] font-black uppercase text-slate-600 tracking-wider mr-0.5">COLOR</span>
-          <div id="setup-color-swatches" class="flex items-center gap-1.5">
-            {#each CANDY_PALETTE as candy}
-              {@const canEditColor = state.canChangeCurrentColor !== false}
-              {@const candyHex = candy.hex.toLowerCase()}
-              {@const isSelected = (state.selectedColorHex || activePlayer.colorHex || '').toLowerCase() === candyHex}
-              {@const takenByHuman = (state.players || []).find(p => p.idx !== activePlayer.idx && !p.isAI && (p.colorHex || '').toLowerCase() === candyHex)}
-              {@const isBlocked = Boolean(takenByHuman) || !canEditColor}
-              <button
-                type="button"
-                onclick={() => selectColor(candy.hex, candy.charColor)}
-                disabled={isBlocked}
-                aria-pressed={isSelected}
-                class="w-6 h-6 rounded-full border-2 transition-[transform,box-shadow] duration-150 flex items-center justify-center {takenByHuman ? 'opacity-35 grayscale cursor-not-allowed pointer-events-none border-slate-300' : (!canEditColor ? 'opacity-45 cursor-not-allowed pointer-events-none border-white/60' : 'cursor-pointer border-white/80 hover:scale-105')} {isSelected && !takenByHuman ? 'scale-110 !border-white ring-2 ring-sky-400 shadow-sm' : ''}"
-                style="background-color: {candy.hex};"
-                title={takenByHuman ? `${candy.name} (Taken by ${takenByHuman.name})` : (!canEditColor ? 'Select your own player to edit color' : candy.name)}
-                aria-label={takenByHuman ? `${candy.name} - Taken by ${takenByHuman.name}` : `Select ${candy.name}`}
-              >
-                {#if takenByHuman}
-                  <i class="fa-solid fa-lock text-[9px] text-white drop-shadow"></i>
-                {:else if isSelected}
-                  <i class="fa-solid fa-check text-[10px] text-white drop-shadow"></i>
-                {/if}
-              </button>
-            {/each}
-          </div>
-        </div>
-      {:else}
-        <!-- Team Mode: Locked Team Badge -->
-        <div class="flex items-center gap-1.5 px-3 py-1 rounded-full {activePlayer.teamId === 0 ? 'bg-rose-50 border border-rose-300 text-rose-800' : 'bg-sky-50 border border-sky-300 text-sky-800'} shadow-2xs">
-          <span class="w-2.5 h-2.5 rounded-full {activePlayer.teamId === 0 ? 'bg-rose-500' : 'bg-sky-500'} shadow-2xs motion-safe:animate-pulse"></span>
-          <span class="text-[10px] font-black tracking-wider uppercase">{activePlayer.teamId === 0 ? '🔴 TEAM RED' : '🔵 TEAM BLUE'}</span>
-        </div>
-      {/if}
-    </div>
+    {#if !isTitle}
+      {@render colorSelectorBlock()}
+    {/if}
 
     {#if state.currentView === 'title'}
       <!-- A. Title Screen Primary Menu (LOCAL vs MULTIPLAYER) -->

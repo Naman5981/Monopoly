@@ -23,10 +23,11 @@
   let formattedText = $derived.by(() => {
     const raw = state.statusPill?.text || 'Welcome to World Tycoon! Roll to start.';
     if (typeof raw !== 'string') return raw;
-    return raw
-      .replace(/^🎲\s*/, '<i class="fa-solid fa-dice text-amber-400 mr-1.5" aria-hidden="true"></i>')
-      .replace(/^⏳\s*/, '<i class="fa-solid fa-hourglass-half text-amber-400 mr-1.5" aria-hidden="true"></i>')
-      .replace(/^🤔\s*/, '<i class="fa-solid fa-brain text-amber-400 mr-1.5" aria-hidden="true"></i>');
+    let cleaned = raw.replace(/^(?:🎲|⏳|⚡|🤔)\s*/, '');
+    if (typeof window !== 'undefined' && window.innerHeight <= 560 && window.innerWidth > window.innerHeight) {
+      cleaned = cleaned.replace(/\s*or press Space!?/i, '').replace(/Roll the dice$/i, 'Tap Roll!');
+    }
+    return cleaned;
   });
 
   function handleWindowKeydown(e) {

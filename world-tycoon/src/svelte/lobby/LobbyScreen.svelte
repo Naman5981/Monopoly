@@ -3,7 +3,7 @@
    * svelte/lobby/LobbyScreen.svelte
    * Master declarative Lobby screen orchestrating Header, Table Roster, Hero 3D Stage, and Match Settings.
    */
-  import { lobbyStore } from '../stores/lobbyStore.js';
+  import { lobbyStore, updateLobbyStore } from '../stores/lobbyStore.js';
   import LobbyHeader from './LobbyHeader.svelte';
   import LobbyRoster from './LobbyRoster.svelte';
   import HeroPreview from './HeroPreview.svelte';
@@ -12,6 +12,13 @@
 
   let state = $state({});
   lobbyStore.subscribe(val => { state = val; });
+
+  const activeMobileTab = $derived(state.mobileLobbyTab || 'players');
+  const isLobbyRoom = $derived(state.currentView === 'local' || state.currentView === 'multiplayer-room');
+
+  function setMobileTab(tab) {
+    updateLobbyStore({ mobileLobbyTab: tab });
+  }
 </script>
 
 <div
@@ -28,8 +35,36 @@
   <!-- Top Header Bar -->
   <LobbyHeader />
 
+  <!-- Mobile Landscape Segmented Lobby Switcher (Players | Settings) -->
+  {#if isLobbyRoom}
+    <div id="mobile-lobby-tab-bar" role="tablist" aria-label="Lobby sections" class="mobile-lobby-tab-bar">
+      <button
+        id="btn-mobile-tab-players"
+        type="button"
+        role="tab"
+        aria-selected={activeMobileTab === 'players'}
+        onclick={() => setMobileTab('players')}
+        class="mobile-lobby-tab-btn {activeMobileTab === 'players' ? 'is-active' : ''}"
+      >
+        <i class="fa-solid {state.isTeamMode ? 'fa-shield-halved' : 'fa-users'}"></i>
+        <span>{state.isTeamMode ? 'Teams' : 'Players'} ({state.playerCount || state.players?.length || 4}/6)</span>
+      </button>
+      <button
+        id="btn-mobile-tab-settings"
+        type="button"
+        role="tab"
+        aria-selected={activeMobileTab === 'settings'}
+        onclick={() => setMobileTab('settings')}
+        class="mobile-lobby-tab-btn {activeMobileTab === 'settings' ? 'is-active' : ''}"
+      >
+        <i class="fa-solid fa-sliders"></i>
+        <span>Match Settings</span>
+      </button>
+    </div>
+  {/if}
+
   <!-- Main Content Arena -->
-  <div id="lobby-main-arena" class="relative z-10 flex-1 min-h-0 max-h-full max-w-7xl 2xl:max-w-[1540px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 2xl:gap-6 items-center my-auto py-1 sm:py-2">
+  <div id="lobby-main-arena" class="mobile-lobby-tab-{activeMobileTab} relative z-10 flex-1 min-h-0 max-h-full max-w-7xl 2xl:max-w-[1540px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 2xl:gap-6 items-center my-auto py-1 sm:py-2">
     {#if state.currentView === 'multiplayer-portal'}
       <div id="lobby-portal-mount" class="col-span-12 max-w-3xl mx-auto w-full my-auto py-2 sm:py-4">
         <MultiplayerPortal />

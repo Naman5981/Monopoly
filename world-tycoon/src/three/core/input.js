@@ -270,6 +270,13 @@ export function handleCanvasClick(event) {
 export function initInputHandlers(domElement, onTileClickCb) {
   context.onTileClick = onTileClickCb;
 
+  // Ensure browser does not hijack 2-finger pinch or touch pan on WebGL canvas
+  if (domElement?.style) {
+    domElement.style.touchAction = 'none';
+  }
+
+  const PINCH_SENSITIVITY = 2.15;
+
   let isDragging = false;
   let dragStartX = 0;
   let dragStartY = 0;
@@ -335,10 +342,12 @@ export function initInputHandlers(domElement, onTileClickCb) {
     }
 
     if (isPinching && activePointers.size >= 2) {
+      e.preventDefault?.();
       const metrics = getPinchMetrics();
       if (metrics && lastPinchDist > 0 && metrics.dist > 0) {
-        const scaleFactor = metrics.dist / lastPinchDist;
-        applyZoomAtPoint(scaleFactor, metrics.midX, metrics.midY);
+        const rawRatio = metrics.dist / lastPinchDist;
+        const amplifiedFactor = Math.pow(rawRatio, PINCH_SENSITIVITY);
+        applyZoomAtPoint(amplifiedFactor, metrics.midX, metrics.midY, true);
         lastPinchDist = metrics.dist;
       }
       return;
