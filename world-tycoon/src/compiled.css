@@ -7068,6 +7068,232 @@ body > canvas {
     padding: 12px !important;
     gap: 8px !important;
   }
+
+  /* Compact Mobile Landscape Alert Boxes, Banners & Toast Pills */
+  .monopoly-threat-wrap {
+    top: 44px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  #monopoly-threat-banner {
+    padding: 6px 12px !important;
+    border-radius: 14px !important;
+    gap: 8px !important;
+    max-width: min(92vw, 440px) !important;
+  }
+
+  #monopoly-threat-banner > div:first-child {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 8px !important;
+    font-size: 13px !important;
+  }
+
+  #monopoly-threat-banner .font-display {
+    font-size: 12px !important;
+  }
+
+  #player-eliminated-banner,
+  #doubles-comic-banner,
+  #world-tour-boarding-pass,
+  #rent-transfer-banner,
+  #go-salary-burst-banner,
+  #festival-hero-banner {
+    transform: translateY(-6px) !important;
+    max-width: min(88vw, 440px) !important;
+  }
+
+  #buyout-hostile-stamp {
+    transform: rotate(-2deg) translateY(-6px) !important;
+    max-width: min(88vw, 440px) !important;
+    padding: 8px 16px !important;
+    border-radius: 16px !important;
+    border-width: 2px !important;
+  }
+
+  #player-eliminated-banner,
+  #doubles-comic-banner,
+  #festival-hero-banner {
+    padding: 10px 18px !important;
+    border-radius: 18px !important;
+    border-width: 2px !important;
+  }
+
+  #player-eliminated-banner .font-display,
+  #buyout-hostile-stamp .font-display,
+  #doubles-comic-banner .font-display,
+  #festival-hero-banner .festival-headline {
+    font-size: 16px !important;
+    line-height: 1.15 !important;
+  }
+
+  #player-eliminated-banner i,
+  #buyout-hostile-stamp i,
+  #doubles-comic-banner i {
+    font-size: 18px !important;
+  }
+
+  #world-tour-boarding-pass {
+    min-width: 240px !important;
+    max-width: min(86vw, 340px) !important;
+    padding: 10px 14px !important;
+    gap: 10px !important;
+    border-radius: 18px !important;
+  }
+
+  #world-tour-boarding-pass > div:first-child {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+    font-size: 16px !important;
+  }
+
+  #world-tour-boarding-pass .font-display {
+    font-size: 15px !important;
+  }
+
+  #rent-transfer-banner {
+    padding: 6px 14px !important;
+    gap: 10px !important;
+  }
+
+  #rent-transfer-banner .rent-city-tag {
+    padding-right: 10px !important;
+  }
+
+  #rent-transfer-banner .rent-transfer-flow {
+    padding-left: 10px !important;
+  }
+
+  #rent-transfer-banner .rent-city-name,
+  #rent-transfer-banner .rent-player-from,
+  #rent-transfer-banner .rent-player-to {
+    font-size: 11.5px !important;
+  }
+
+  #rent-transfer-banner .rent-value-amount {
+    font-size: 15px !important;
+  }
+
+  #go-salary-burst-banner {
+    padding: 7px 16px !important;
+    border-radius: 18px !important;
+    border-width: 2px !important;
+    font-size: 15px !important;
+  }
+
+  #festival-hero-banner .festival-details-capsule {
+    margin-top: 6px !important;
+    padding: 5px 12px !important;
+    gap: 10px !important;
+    border-radius: 12px !important;
+  }
+
+  #festival-hero-banner .festival-rent-val {
+    font-size: 15px !important;
+  }
+
+  #world-tour-banner,
+  #festival-select-banner,
+  #turn-lock-toast {
+    top: 44px !important;
+    padding: 5px 12px !important;
+    font-size: 11.5px !important;
+    max-width: calc(100vw - 24px) !important;
+    gap: 6px !important;
+  }
+
+  #festival-select-banner button {
+    padding: 2px 8px !important;
+    font-size: 10.5px !important;
+  }
+
+  .token-speech-bubble {
+    padding: 4px 9px !important;
+    font-size: 11px !important;
+    max-width: 190px !important;
+  }
+
+  #modal-monopoly-card {
+    width: calc(100% - 16px) !important;
+    max-width: 640px !important;
+  }
+
+  #modal-monopoly-card.bottom-4 {
+    bottom: 8px !important;
+  }
+
+  #modal-monopoly-card.top-16 {
+    top: 44px !important;
+  }
+
+  #modal-monopoly-card .monopoly-card-surface {
+    padding: 8px 12px !important;
+    border-radius: 14px !important;
+  }
+
+  #modal-monopoly-card .monopoly-main-row {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  #monopoly-avatar-disc {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 15px !important;
+  }
+
+  #monopoly-ribbon-title {
+    font-size: 13px !important;
+  }
+
+  #monopoly-ribbon-subtitle {
+    font-size: 11px !important;
+  }
+
+  #monopoly-cards-row > div {
+    min-width: 68px !important;
+    padding: 3px 6px !important;
+    border-radius: 10px !important;
+  }
+
+  #modal-disconnect-notice > div,
+  #modal-reconnect-grace > div,
+  #modal-confirm-exit-lobby > .wt-modal-card,
+  #modal-resume-match > .wt-modal-card {
+    padding: 12px 16px !important;
+    border-radius: 18px !important;
+    gap: 10px !important;
+    max-width: 340px !important;
+  }
+
+  #modal-disconnect-notice .w-12.h-12,
+  #modal-reconnect-grace .w-12.h-12,
+  #modal-confirm-exit-lobby .w-10.h-10,
+  #modal-resume-match .w-10.h-10 {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 10px !important;
+    font-size: 15px !important;
+  }
+
+  #modal-disconnect-notice h2,
+  #modal-reconnect-grace h2,
+  #modal-confirm-exit-lobby h2,
+  #modal-resume-match h2 {
+    font-size: 16px !important;
+  }
+
+  #modal-disconnect-notice button,
+  #modal-reconnect-grace button,
+  #modal-confirm-exit-lobby button,
+  #modal-resume-match button {
+    min-height: 40px !important;
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+  }
 }
 
 /* Narrow Landscape Top Bar & Settings Button Condensation (<= 740px width in landscape, e.g. 667x375) */

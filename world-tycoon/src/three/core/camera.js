@@ -71,12 +71,29 @@ export function updateCameraDamping(dt = 0.016) {
   }
 }
 
+export const MOBILE_DEFAULT_BOARD_ZOOM = 1.24;
+
+/**
+ * Returns the default isometric board zoom for the current viewport.
+ * Mobile landscape screens zoom closer so the board fills the compact viewport.
+ * @returns {number}
+ */
+export function getDefaultBoardZoom() {
+  if (typeof window === 'undefined') return 1.0;
+  const w = window.visualViewport?.width || window.innerWidth || 0;
+  const h = window.visualViewport?.height || window.innerHeight || 0;
+  if (w > 0 && h > 0 && h <= 560 && w > h) {
+    return MOBILE_DEFAULT_BOARD_ZOOM;
+  }
+  return 1.0;
+}
+
 /**
  * Resets camera orientation to default isometric angle and center.
  */
 export function resetCameraView() {
   cameraState.targetCameraAzimuth = Math.PI / 4;
-  cameraState.targetCameraZoom = 1.0;
+  cameraState.targetCameraZoom = getDefaultBoardZoom();
   cameraState.targetCameraTarget.set(0, 0, 0);
 }
 
@@ -107,7 +124,7 @@ export function startIntroCameraFlyIn() {
   cameraState.cameraAzimuth = Math.PI * 0.9;
   cameraState.targetCameraAzimuth = Math.PI / 4;
   cameraState.cameraZoom = 0.65;
-  cameraState.targetCameraZoom = 1.0;
+  cameraState.targetCameraZoom = getDefaultBoardZoom();
   cameraState.targetCameraTarget.set(0, 0, 0);
 }
 

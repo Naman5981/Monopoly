@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { context } from './context.js';
-import { cameraState, applyZoomAtPoint, handleMouseWheelZoom, handleCameraWindowResize, updateIsometricCamera } from './camera.js';
+import { cameraState, getDefaultBoardZoom, applyZoomAtPoint, handleMouseWheelZoom, handleCameraWindowResize, updateIsometricCamera } from './camera.js';
 import { BOARD_TILES, GROUP_META, PLAYER_THEMES } from '../../game/data.js';
 import { gameState } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
@@ -13,6 +13,11 @@ import { calculateTileRent } from '../../game/rules.js';
 import { triggerTileButtonPress } from '../board/tilePress.js';
 import { BASE_TILE_Y } from '../board/coords.js';
 import { networkState } from '../../network/p2pState.js';
+
+function isCameraZoomed() {
+  const threshold = getDefaultBoardZoom() + 0.05;
+  return cameraState.targetCameraZoom > threshold || cameraState.cameraZoom > threshold;
+}
 
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BASE_TILE_Y);
 const panRaycaster = new THREE.Raycaster();
@@ -231,7 +236,7 @@ export function handleCanvasHover(event) {
   });
 
   tooltip.classList.add('hidden');
-  const isZoomed = (cameraState.targetCameraZoom > 1.05 || cameraState.cameraZoom > 1.05);
+  const isZoomed = isCameraZoomed();
   if (context.renderer?.domElement) context.renderer.domElement.style.cursor = isZoomed ? 'grab' : 'default';
 }
 
@@ -327,7 +332,7 @@ export function initInputHandlers(domElement, onTileClickCb) {
     dragButton = e.button;
     pointerMoved = false;
 
-    const isZoomed = (cameraState.targetCameraZoom > 1.05 || cameraState.cameraZoom > 1.05);
+    const isZoomed = isCameraZoomed();
     // Left-click / single-touch while zoomed in or middle-click pans
     isPanningMode = (e.button === 1) || (e.button === 0 && isZoomed);
 
@@ -417,7 +422,7 @@ export function initInputHandlers(domElement, onTileClickCb) {
     if (!isDragging) return;
     isDragging = false;
 
-    const isZoomed = (cameraState.targetCameraZoom > 1.05 || cameraState.cameraZoom > 1.05);
+    const isZoomed = isCameraZoomed();
     domElement.style.cursor = isZoomed ? 'grab' : 'default';
 
     if (e.type === 'pointerup' && !pointerMoved) {

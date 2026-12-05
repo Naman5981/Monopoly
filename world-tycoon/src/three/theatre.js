@@ -13,7 +13,7 @@
 
 import * as THREE from 'three';
 import { context } from './core/context.js';
-import { cameraState, updateIsometricCamera } from './core/camera.js';
+import { cameraState, getDefaultBoardZoom, updateIsometricCamera } from './core/camera.js';
 import { getTileWorldPosition } from './board/coords.js';
 import { setMonopolyThreatBeacon } from './board/highlights.js';
 import { spawnFlyingThreatCard, cancelFlyingThreatCard } from './board/flyingThreatCard.js';
@@ -92,7 +92,7 @@ export function playIntroCinematicFlyIn() {
     cameraState.cameraAzimuth = Math.PI * 0.95;
     cameraState.targetCameraAzimuth = Math.PI / 4;
     cameraState.cameraZoom = 0.55;
-    cameraState.targetCameraZoom = 1.0;
+    cameraState.targetCameraZoom = getDefaultBoardZoom();
     cameraState.cameraTarget.set(0, 0, 0);
     cameraState.targetCameraTarget.set(0, 0, 0);
 
@@ -231,7 +231,7 @@ export function playBuyoutCinematicFocus(tileId, durationMs = 1500) {
       if (cancelled) return;
       cancelled = true;
       cameraState.targetCameraTarget.set(0, 0, 0);
-      cameraState.targetCameraZoom = 1.0;
+      cameraState.targetCameraZoom = getDefaultBoardZoom();
 
       setTimeout(() => {
         cutsceneCancel = null;
@@ -285,7 +285,7 @@ export function playFestivalCinematicFocus(tileId, durationMs = 2200) {
       if (cancelled) return;
       cancelled = true;
       cameraState.targetCameraTarget.set(0, 0, 0);
-      cameraState.targetCameraZoom = 1.0;
+      cameraState.targetCameraZoom = getDefaultBoardZoom();
 
       setTimeout(() => {
         cutsceneCancel = null;
@@ -349,7 +349,7 @@ export function playMonopolyGroupFocus(tileIds, durationMs = 3600) {
       if (cancelled) return;
       cancelled = true;
       cameraState.targetCameraTarget.set(0, 0, 0);
-      cameraState.targetCameraZoom = 1.0;
+      cameraState.targetCameraZoom = getDefaultBoardZoom();
 
       setTimeout(() => {
         cutsceneCancel = null;
@@ -376,7 +376,7 @@ export function cancelActiveCutscene(restoreCamera = true) {
   setMonopolyThreatBeacon(null, false);
   if (restoreCamera && cameraState) {
     cameraState.targetCameraTarget.set(0, 0, 0);
-    cameraState.targetCameraZoom = 1.0;
+    cameraState.targetCameraZoom = getDefaultBoardZoom();
     const snap = Math.PI / 4;
     cameraState.targetCameraAzimuth = Math.round((cameraState.targetCameraAzimuth || (Math.PI / 4)) / snap) * snap;
   }
@@ -420,7 +420,7 @@ export function playMonopolyThreatCinematic(tileId, durationMs = 2000) {
       cancelFlyingThreatCard();
       setMonopolyThreatBeacon(null, false);
       cameraState.targetCameraTarget.set(0, 0, 0);
-      cameraState.targetCameraZoom = 1.0;
+      cameraState.targetCameraZoom = getDefaultBoardZoom();
 
       setTimeout(() => {
         cutsceneCancel = null;

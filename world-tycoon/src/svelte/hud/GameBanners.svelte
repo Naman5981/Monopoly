@@ -29,7 +29,7 @@
       role="status"
       aria-live="polite"
       style="left: 0; right: 0; width: 100%; top: 3.75rem; z-index: 1400;"
-      class="fixed top-14 sm:top-16 left-0 right-0 w-full pointer-events-none z-[1400] flex justify-center select-none px-4"
+      class="monopoly-threat-wrap fixed top-14 sm:top-16 left-0 right-0 w-full pointer-events-none z-[1400] flex justify-center select-none px-4"
       transition:fade={{ duration: 180 }}
     >
       <div

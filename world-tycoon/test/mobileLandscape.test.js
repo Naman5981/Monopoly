@@ -7,6 +7,8 @@ setupBrowserMocks();
 import { context } from '../src/three/core/context.js';
 import {
   cameraState,
+  MOBILE_DEFAULT_BOARD_ZOOM,
+  getDefaultBoardZoom,
   applyZoomAtPoint,
   handleCameraWindowResize,
   resetCameraView
@@ -87,5 +89,26 @@ describe('Mobile Landscape Touch & Orientation Support', () => {
     assert.equal(clickFired, false);
 
     window.addEventListener = origAddWin;
+  });
+
+  it('uses closer default board zoom on mobile landscape and 1.0 on desktop', () => {
+    const prevVV = window.visualViewport;
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: { width: 667, height: 375 }
+    });
+    assert.equal(getDefaultBoardZoom(), MOBILE_DEFAULT_BOARD_ZOOM);
+    resetCameraView();
+    assert.equal(cameraState.targetCameraZoom, MOBILE_DEFAULT_BOARD_ZOOM);
+
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: { width: 1280, height: 800 }
+    });
+    assert.equal(getDefaultBoardZoom(), 1.0);
+    resetCameraView();
+    assert.equal(cameraState.targetCameraZoom, 1.0);
+
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: prevVV });
   });
 });

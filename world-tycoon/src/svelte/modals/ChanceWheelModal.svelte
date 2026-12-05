@@ -72,13 +72,72 @@
   }
 
   @media (max-height: 560px) and (orientation: landscape) {
+    :global(#modal-chance-wheel-card) {
+      overflow: visible !important;
+      max-height: none !important;
+    }
+
+    .chance-modal-header-tag {
+      padding: 2px 10px !important;
+      font-size: 10px !important;
+      margin-bottom: 2px !important;
+    }
+
+    .chance-modal-title {
+      font-size: 15px !important;
+      margin-bottom: 4px !important;
+    }
+
     .perspective-viewport {
-      height: 185px !important;
+      height: 196px !important;
     }
 
     .chance-card {
-      width: 102px;
-      height: 152px;
+      width: 118px;
+      height: 156px;
+    }
+
+    .chance-card.chance-card-winner {
+      transform: translate(0px, 4px) scale(1.14) !important;
+    }
+
+    .card-surface-front, .card-tarot-front {
+      padding: 8px 9px !important;
+      border-radius: 14px !important;
+    }
+
+    .card-surface-back, .card-tarot-back {
+      padding: 7px !important;
+      border-radius: 13px !important;
+    }
+
+    .chance-front-icon {
+      font-size: 24px !important;
+      margin-bottom: 2px !important;
+    }
+
+    .chance-front-title {
+      font-size: 12.5px !important;
+      line-height: 1.15 !important;
+    }
+
+    .chance-front-desc {
+      font-size: 10px !important;
+      line-height: 1.15 !important;
+      margin-top: 2px !important;
+    }
+
+    .chance-back-crest {
+      font-size: 28px !important;
+    }
+
+    .chance-modal-cta-wrap {
+      margin-top: 6px !important;
+    }
+
+    #btn-spin-wheel {
+      padding: 8px 18px !important;
+      font-size: 12px !important;
     }
   }
 
@@ -185,7 +244,7 @@
 
     <!-- Header Tag -->
     <div
-      class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider mb-2 shadow-lg transition-all"
+      class="chance-modal-header-tag inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider mb-2 shadow-lg transition-all"
       style="
         background: {state.wonPrize ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)'};
         border: 1px solid {state.wonPrize ? 'rgba(16, 185, 129, 0.45)' : 'rgba(245, 158, 11, 0.45)'};
@@ -197,7 +256,7 @@
     </div>
 
     <!-- Title -->
-    <div class="text-lg sm:text-xl font-black text-white tracking-tight mb-2 drop-shadow-md">
+    <div class="chance-modal-title text-lg sm:text-xl font-black text-white tracking-tight mb-2 drop-shadow-md">
       {state.wonPrize
         ? (state.isSpectator ? `${state.playerName || 'Player'}'s Fortune Card` : (matchSettings?.boardEdition === 'rajasthan' ? 'Your Royal Decree' : 'Your Fortune Card'))
         : (state.isSpectator ? `${state.playerName || 'Player'} is picking a card...` : (matchSettings?.boardEdition === 'rajasthan' ? 'Draw Your Royal Decree' : 'Pick Your Fortune Card'))}
@@ -223,7 +282,7 @@
             role="button"
             tabindex={isDimmed ? -1 : 0}
             aria-label="Pick Chance Card {idx + 1}"
-            class="chance-card"
+            class="chance-card {isWinner ? 'chance-card-winner' : ''}"
             onclick={() => onPickCard(idx)}
             onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPickCard(idx); } }}
             style="
@@ -269,11 +328,11 @@
 
                 <!-- Center Reward -->
                 <div class="my-auto flex flex-col items-center w-full px-1 relative z-10">
-                  <div class="text-4xl leading-none mb-1.5">{prize.icon || '🎁'}</div>
-                  <div class="text-base sm:text-lg font-black text-white leading-tight tracking-tight">
+                  <div class="chance-front-icon text-4xl leading-none mb-1.5">{prize.icon || '🎁'}</div>
+                  <div class="chance-front-title text-base sm:text-lg font-black text-white leading-tight tracking-tight">
                     {isWinner && state.wonPrize?.label ? state.wonPrize.label : prize.label}
                   </div>
-                  <div class="text-[11px] font-bold text-slate-300 mt-1 line-clamp-2 leading-tight">
+                  <div class="chance-front-desc text-[11px] font-bold text-slate-300 mt-1 line-clamp-2 leading-tight">
                     {isWinner && state.wonPrize?.desc ? state.wonPrize.desc : (prize.desc || prize.title)}
                   </div>
                 </div>
@@ -302,7 +361,7 @@
 
                 <!-- Golden 3D Question Mark Crest -->
                 <div class="my-auto flex flex-col items-center z-10">
-                  <div class="text-4xl sm:text-5xl font-black text-amber-300 drop-shadow-[0_0_12px_rgba(245,158,11,0.85)] leading-none">
+                  <div class="chance-back-crest text-4xl sm:text-5xl font-black text-amber-300 drop-shadow-[0_0_12px_rgba(245,158,11,0.85)] leading-none">
                     {matchSettings?.boardEdition === 'rajasthan' ? '👑' : '?'}
                   </div>
                 </div>
@@ -320,7 +379,7 @@
 
     <!-- Action Area: Disappears on reveal so the card itself is the sole hero (Zero duplication) -->
     {#if !state.wonPrize}
-      <div class="mt-4 flex flex-col items-center w-full max-w-sm px-2">
+      <div class="chance-modal-cta-wrap mt-4 flex flex-col items-center w-full max-w-sm px-2">
         <button
           id="btn-spin-wheel"
           onclick={onDraw}

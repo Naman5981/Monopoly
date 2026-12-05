@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { context } from './core/context.js';
 import { matchSettings } from '../game/state.js';
-import { updateIsometricCamera } from './core/camera.js';
+import { cameraState, getDefaultBoardZoom, updateIsometricCamera } from './core/camera.js';
 import { buildMainDirectionalAndAmbientLights } from './core/lighting.js';
 import { buildDioramaBaseAndPark, buildLowPolyParkDecor3D } from './board/diorama.js';
 import { buildLowPolyFloatingClouds3D } from './environment/clouds.js';
@@ -100,6 +100,10 @@ export function initThreeScene(onTileClickCb) {
   // 1. Scene and DOM container
   context.scene = new THREE.Scene();
   context.container = container;
+
+  const defaultZoom = getDefaultBoardZoom();
+  cameraState.cameraZoom = defaultZoom;
+  cameraState.targetCameraZoom = defaultZoom;
 
   // 2. Isometric orthographic camera
   const aspect = window.innerWidth / window.innerHeight;

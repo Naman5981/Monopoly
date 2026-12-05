@@ -48,11 +48,11 @@
     transition:fly={{ duration: 380, y: isAuctionActive ? -40 : 40, easing: backOut }}
   >
     <div
-      class="relative w-full rounded-2xl border-2 p-3 sm:p-4 shadow-2xl flex flex-col backdrop-blur-sm {isDarkTheme ? 'bg-slate-950/95 text-white' : 'bg-white text-slate-900'}"
+      class="monopoly-card-surface relative w-full rounded-2xl border-2 p-3 sm:p-4 shadow-2xl flex flex-col backdrop-blur-sm {isDarkTheme ? 'bg-slate-950/95 text-white' : 'bg-white text-slate-900'}"
       style="border-color: {state.groupColor || '#f59e0b'}; box-shadow: 0 16px 48px rgba(0, 0, 0, {isDarkTheme ? '0.7' : '0.22'}), 0 0 28px {state.groupColor || '#f59e0b'}40;"
     >
       <!-- Main Content Row -->
-      <div class="w-full flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="monopoly-main-row w-full flex flex-col md:flex-row md:items-center justify-between gap-3">
         
         <!-- Left: Winner Identity + District Badge -->
         <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
