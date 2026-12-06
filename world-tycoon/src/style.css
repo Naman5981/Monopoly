@@ -3095,13 +3095,14 @@ body > canvas {
     align-items: center !important;
     justify-content: space-between !important;
     gap: 6px !important;
-    min-width: 108px !important;
-    max-width: 128px !important;
+    width: auto !important;
+    min-width: 114px !important;
+    max-width: 146px !important;
     height: 28px !important;
     border-radius: 9999px !important;
     padding: 2px 9px 2px 13px !important;
     border-width: 1.5px !important;
-    background: rgba(255, 255, 255, 0.92) !important;
+    background: rgba(255, 255, 255, 0.94) !important;
     box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12) !important;
   }
 
@@ -3120,6 +3121,8 @@ body > canvas {
 
   .player-hud-card .deck-top,
   .hud-ticket-c .deck-top {
+    width: auto !important;
+    flex: 1 1 0% !important;
     background: transparent !important;
     padding: 0 !important;
     gap: 3px !important;
@@ -3129,13 +3132,16 @@ body > canvas {
   .player-hud-card.mirrored .deck-top,
   .hud-ticket-c.mirrored .deck-top {
     padding: 0 !important;
+    justify-content: flex-end !important;
   }
 
   .player-hud-card .deck-bottom,
   .hud-ticket-c .deck-bottom {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    border-top: none !important;
     background: transparent !important;
     padding: 0 !important;
-    flex-shrink: 0 !important;
   }
 
   .player-hud-card.mirrored .deck-bottom,
@@ -3143,16 +3149,25 @@ body > canvas {
     padding: 0 !important;
   }
 
-  .hud-player-name {
+  .player-hud-card .deck-top .name-text,
+  .hud-ticket-c .deck-top .name-text,
+  .player-hud-card .hud-player-name,
+  .hud-ticket-c .hud-player-name {
     color: #0f172a !important;
     text-shadow: none !important;
     font-size: 11px !important;
-    max-width: 58px !important;
+    max-width: 62px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
+  .player-hud-card .deck-bottom .cash-amount,
+  .hud-ticket-c .deck-bottom .cash-amount,
   .hud-cash-amount {
-    font-size: 10.5px !important;
+    font-size: 11px !important;
+    line-height: 1 !important;
     color: #059669 !important;
+    white-space: nowrap !important;
   }
 
   .hud-cash-icon,
@@ -3171,58 +3186,10 @@ body > canvas {
     gap: 6px !important;
   }
 
-  /* Dense 4-per-side stack (7-8 players / 4v4 Team Mode) fits comfortably above bottom docks on 375px height */
+  /* Dense 4-per-side stack (7-8 players / 4v4 Team Mode) */
   #hud-left-players[data-dense-hud="true"],
   #hud-right-players[data-dense-hud="true"] {
     gap: 3px !important;
-  }
-
-  [data-dense-hud="true"] .player-hud-card .avatar-frame,
-  [data-dense-hud="true"] .hud-ticket-c .avatar-frame {
-    width: 34px !important;
-    height: 34px !important;
-    border-width: 2px !important;
-    margin-right: -8px !important;
-  }
-
-  [data-dense-hud="true"] .player-hud-card.mirrored .avatar-frame,
-  [data-dense-hud="true"] .hud-ticket-c.mirrored .avatar-frame {
-    margin-right: 0 !important;
-    margin-left: -8px !important;
-  }
-
-  [data-dense-hud="true"] .player-hud-card .avatar-inner,
-  [data-dense-hud="true"] .hud-ticket-c .clay-avatar {
-    width: 26px !important;
-    height: 26px !important;
-  }
-
-  [data-dense-hud="true"] .player-hud-card .deck-top,
-  [data-dense-hud="true"] .hud-ticket-c .deck-top {
-    padding: 1px 7px 1px 12px !important;
-  }
-
-  [data-dense-hud="true"] .player-hud-card.mirrored .deck-top,
-  [data-dense-hud="true"] .hud-ticket-c.mirrored .deck-top {
-    padding: 1px 12px 1px 7px !important;
-  }
-
-  [data-dense-hud="true"] .player-hud-card .deck-bottom,
-  [data-dense-hud="true"] .hud-ticket-c .deck-bottom {
-    padding: 1px 7px 1px 12px !important;
-  }
-
-  [data-dense-hud="true"] .player-hud-card.mirrored .deck-bottom,
-  [data-dense-hud="true"] .hud-ticket-c.mirrored .deck-bottom {
-    padding: 1px 12px 1px 7px !important;
-  }
-
-  [data-dense-hud="true"] .hud-player-name {
-    font-size: 11px !important;
-  }
-
-  [data-dense-hud="true"] .hud-cash-amount {
-    font-size: 11.5px !important;
   }
 
   [data-dense-hud="true"] .team-networth-pill {
@@ -4195,6 +4162,11 @@ body > canvas {
 /* Narrow Landscape Top Bar & Settings Button Condensation (<= 740px width in landscape, e.g. 667x375) */
 @media (max-height: 560px) and (max-width: 740px) and (orientation: landscape) {
   #btn-top-lobby span {
+    display: none !important;
+  }
+
+  #setup-sound-slider,
+  #setup-sound-volume-val {
     display: none !important;
   }
 

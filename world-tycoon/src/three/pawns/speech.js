@@ -32,7 +32,9 @@ function projectPawnBubble(elementId, targetIdx) {
 
   const rawX = (projectedWorldPos.x * 0.5 + 0.5) * window.innerWidth;
   const rawY = (-projectedWorldPos.y * 0.5 + 0.5) * window.innerHeight;
-  const screenX = Math.round(Math.max(130, Math.min(window.innerWidth - 130, rawX)));
+  const isCompactLandscape = window.innerHeight <= 560 && window.innerWidth > window.innerHeight;
+  const edgePadX = isCompactLandscape ? Math.min(200, Math.round(window.innerWidth * 0.30)) : 130;
+  const screenX = Math.round(Math.max(edgePadX, Math.min(window.innerWidth - edgePadX, rawX)));
   const screenY = Math.round(Math.max(76, Math.min(window.innerHeight - 36, rawY)));
 
   bubble.style.transform = `translate3d(${screenX}px, ${screenY}px, 0) translate(-50%, -100%)`;
