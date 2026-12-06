@@ -387,7 +387,7 @@ export function handleHostReceivedMessage(conn, msg) {
       if (idx === -1 && typeof msg.playerIdx === 'number') {
         idx = msg.playerIdx;
       }
-      if (typeof idx === 'number' && idx >= 0 && idx < 6 && setupPlayers[idx]) {
+      if (typeof idx === 'number' && idx >= 0 && idx < 8 && setupPlayers[idx]) {
         if (idx >= lobbyPlayerCount) {
           setLobbyPlayerCount(idx + 1);
         }
@@ -455,11 +455,11 @@ export function handleHostReceivedMessage(conn, msg) {
         ? setupPlayers.findIndex((p, idx) => idx > 0 && p.reconnectToken === incomingToken)
         : -1;
 
-      // 2. Otherwise find an available AI slot (slots 1 to 5)
+      // 2. Otherwise find an available AI slot (slots 1 to 7)
       if (slotIdx === -1) {
         slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.isAI && !p.isOnlinePeer);
       }
-      if (slotIdx === -1 && lobbyPlayerCount < 6) {
+      if (slotIdx === -1 && lobbyPlayerCount < 8) {
         // Automatically expand player count if room allows
         slotIdx = lobbyPlayerCount;
         setLobbyPlayerCount(lobbyPlayerCount + 1);

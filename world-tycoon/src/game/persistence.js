@@ -142,7 +142,7 @@ export function resumeSavedMatch() {
         matchSettings.customPlayers.splice(0, matchSettings.customPlayers.length, ...restoredCustom);
       }
       const restoredCount = Number(data.matchSettings.playerCount || data.gameState.players?.length || 0);
-      if (restoredCount >= 2 && restoredCount <= 6) {
+      if (restoredCount >= 2 && restoredCount <= 8) {
         setLobbyPlayerCount(restoredCount);
       }
     }

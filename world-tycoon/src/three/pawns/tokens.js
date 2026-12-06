@@ -37,7 +37,7 @@ export function ensure3DPortraitSystemInitialized() {
   portraitCamera.lookAt(0, 0.82, 0);
 
   portraitScenes = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const pScene = new THREE.Scene();
     pScene.add(new THREE.AmbientLight(0xffffff, 0.85));
 
@@ -70,7 +70,7 @@ function rebuild3DPortraits() {
     if (entry.scene) disposeHierarchy(entry.scene);
   });
   portraitScenes = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const pScene = new THREE.Scene();
     pScene.add(new THREE.AmbientLight(0xffffff, 0.85));
 

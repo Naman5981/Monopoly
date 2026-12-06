@@ -47,7 +47,7 @@
         class="mobile-lobby-tab-btn {activeMobileTab === 'players' ? 'is-active' : ''}"
       >
         <i class="fa-solid {state.isTeamMode ? 'fa-shield-halved' : 'fa-users'}"></i>
-        <span>{state.isTeamMode ? 'Teams' : 'Players'} ({state.playerCount || state.players?.length || 4}/6)</span>
+        <span>{state.isTeamMode ? 'Teams' : 'Players'} ({state.playerCount || state.players?.length || 4}/8)</span>
       </button>
       <button
         id="btn-mobile-tab-settings"

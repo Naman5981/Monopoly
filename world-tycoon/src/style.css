@@ -3111,6 +3111,75 @@ body > canvas {
     gap: 6px !important;
   }
 
+  /* Dense 4-per-side stack (7-8 players / 4v4 Team Mode) fits comfortably above bottom docks on 375px height */
+  #hud-left-players[data-dense-hud="true"],
+  #hud-right-players[data-dense-hud="true"] {
+    gap: 3px !important;
+  }
+
+  [data-dense-hud="true"] .player-hud-card .avatar-frame,
+  [data-dense-hud="true"] .hud-ticket-c .avatar-frame {
+    width: 34px !important;
+    height: 34px !important;
+    border-width: 2px !important;
+    margin-right: -8px !important;
+  }
+
+  [data-dense-hud="true"] .player-hud-card.mirrored .avatar-frame,
+  [data-dense-hud="true"] .hud-ticket-c.mirrored .avatar-frame {
+    margin-right: 0 !important;
+    margin-left: -8px !important;
+  }
+
+  [data-dense-hud="true"] .player-hud-card .avatar-inner,
+  [data-dense-hud="true"] .hud-ticket-c .clay-avatar {
+    width: 26px !important;
+    height: 26px !important;
+  }
+
+  [data-dense-hud="true"] .player-hud-card .deck-top,
+  [data-dense-hud="true"] .hud-ticket-c .deck-top {
+    padding: 1px 7px 1px 12px !important;
+  }
+
+  [data-dense-hud="true"] .player-hud-card.mirrored .deck-top,
+  [data-dense-hud="true"] .hud-ticket-c.mirrored .deck-top {
+    padding: 1px 12px 1px 7px !important;
+  }
+
+  [data-dense-hud="true"] .player-hud-card .deck-bottom,
+  [data-dense-hud="true"] .hud-ticket-c .deck-bottom {
+    padding: 1px 7px 1px 12px !important;
+  }
+
+  [data-dense-hud="true"] .player-hud-card.mirrored .deck-bottom,
+  [data-dense-hud="true"] .hud-ticket-c.mirrored .deck-bottom {
+    padding: 1px 12px 1px 7px !important;
+  }
+
+  [data-dense-hud="true"] .hud-player-name {
+    font-size: 11px !important;
+  }
+
+  [data-dense-hud="true"] .hud-cash-amount {
+    font-size: 11.5px !important;
+  }
+
+  [data-dense-hud="true"] .team-networth-pill {
+    margin-top: 1px !important;
+    padding: 2px 8px !important;
+  }
+
+  [data-dense-hud="true"] .team-networth-pill > div {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  [data-dense-hud="true"] .team-networth-pill > div > span:last-child {
+    margin-top: 0 !important;
+  }
+
   /* Bottom-Left Dock (Event Log + Rank) */
   #hud-bottom-left-container {
     bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
@@ -4054,6 +4123,12 @@ body > canvas {
     padding-top: 7px !important;
     padding-bottom: 7px !important;
   }
+}
+
+/* Global Dense 4-per-side HUD spacing on desktop/laptop screens (7-8 players / 4v4) */
+#hud-left-players[data-dense-hud="true"],
+#hud-right-players[data-dense-hud="true"] {
+  gap: 0.65rem;
 }
 
 /* Narrow Landscape Top Bar & Settings Button Condensation (<= 740px width in landscape, e.g. 667x375) */

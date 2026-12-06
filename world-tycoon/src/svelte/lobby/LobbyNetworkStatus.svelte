@@ -51,7 +51,7 @@
   {:else}
     <button id="landing-play-btn" onclick={startMatch} class="w-full py-4 sm:py-4.5 px-5 rounded-full font-rounded font-black {state.isTeamMode ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} text-white tracking-widest uppercase game-btn shadow-2xl inline-flex items-center justify-center gap-2 {state.isTeamMode && !state.isTeamBalanceValid ? 'bg-rose-500 hover:bg-rose-600 ring-4 ring-rose-300/60' : 'game-btn-green'}">
       <i class="fa-solid {state.isTeamMode && !state.isTeamBalanceValid ? 'fa-triangle-exclamation text-xl' : 'fa-play text-xl'}"></i>
-      <span>{state.isTeamMode ? (state.isTeamBalanceValid ? (state.playerCount === 6 ? 'START 3v3 CLASH' : 'START 2v2 CLASH') : 'BALANCE TEAMS') : 'PLAY'}</span>
+      <span>{state.isTeamMode ? (state.isTeamBalanceValid ? (state.playerCount === 8 ? 'START 4v4 CLASH' : (state.playerCount === 6 ? 'START 3v3 CLASH' : 'START 2v2 CLASH')) : 'BALANCE TEAMS') : 'PLAY'}</span>
     </button>
   {/if}
 {/if}

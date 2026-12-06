@@ -46,14 +46,16 @@ export function getPawnTileOffset(tileId, playerIdx = 0) {
       { x: 0.45, z: 0.45 },
       { x: -0.45, z: -0.45 },
       { x: 0.45, z: -0.45 },
-      { x: -0.50, z: 0.0 },
-      { x: 0.50, z: 0.0 }
+      { x: -0.52, z: 0.0 },
+      { x: 0.52, z: 0.0 },
+      { x: 0.0, z: 0.52 },
+      { x: 0.0, z: -0.52 }
     ];
     return cornerOffsets[playerIdx % cornerOffsets.length];
   }
 
   const pos = getTileWorldPosition(tileId);
-  const spreadVariants = [-0.50, 0.50, -0.20, 0.20, -0.70, 0.70];
+  const spreadVariants = [-0.65, 0.65, -0.40, 0.40, -0.15, 0.15, -0.82, 0.82];
   const spread = spreadVariants[playerIdx % spreadVariants.length];
   const curbDist = 0.85; // positioned towards the inner avenue curb
 

@@ -200,6 +200,8 @@ export const PLAYER_THEMES = [
   { name: 'NOVA',    colorHex: '#ec4899', charColor: 0xec4899, hatColor: 0xffffff, isAI: true  },
   { name: 'PHOENIX', colorHex: '#ef4444', charColor: 0xef4444, hatColor: 0xf97316, isAI: true  },
   { name: 'CYBER',   colorHex: '#06b6d4', charColor: 0x06b6d4, hatColor: 0x38bdf8, isAI: true  },
+  { name: 'TITAN',   colorHex: '#8b5cf6', charColor: 0x8b5cf6, hatColor: 0xc084fc, isAI: true  },
+  { name: 'APEX',    colorHex: '#84cc16', charColor: 0x84cc16, hatColor: 0xfef08a, isAI: true  },
 ];
 
 export const TEAM_META = [

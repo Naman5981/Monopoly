@@ -120,7 +120,7 @@ export const matchSettings = {
   lineMonopolyEnabled: true, // Conquering an entire side of the board wins instantly
   matchDurationMinutes: 15, // Match time limit (richest player by Net Worth wins, 0 for unlimited)
   gameSpeed: 1, // 1 | 2 | 4 (Fast-forward multiplier for animations and bot actions)
-  teamMode: false, // true | false (2v2 or 3v3 Team Alliance)
+  teamMode: false, // true | false (2v2, 3v3, or 4v4 Team Alliance)
   teamCount: 2,
   customPlayers: [
     { name: initialPlayerName, isAI: false, charColor: 0x3b82f6, colorHex: '#3b82f6', hatColor: 0xbe123c, hatStyle: initialPawnStyle, teamId: 0 },
@@ -128,7 +128,9 @@ export const matchSettings = {
     { name: 'ATLAS', isAI: true, charColor: 0x22c55e, colorHex: '#22c55e', hatColor: 0x1e293b, hatStyle: 2, teamId: 0 },
     { name: 'NOVA', isAI: true, charColor: 0xec4899, colorHex: '#ec4899', hatColor: 0xffffff, hatStyle: 3, teamId: 1 },
     { name: 'PHOENIX', isAI: true, charColor: 0xef4444, colorHex: '#ef4444', hatColor: 0xf97316, hatStyle: 0, teamId: 0 },
-    { name: 'CYBER', isAI: true, charColor: 0x06b6d4, colorHex: '#06b6d4', hatColor: 0x38bdf8, hatStyle: 3, teamId: 1 }
+    { name: 'CYBER', isAI: true, charColor: 0x06b6d4, colorHex: '#06b6d4', hatColor: 0x38bdf8, hatStyle: 3, teamId: 1 },
+    { name: 'TITAN', isAI: true, charColor: 0x8b5cf6, colorHex: '#8b5cf6', hatColor: 0xc084fc, hatStyle: 6, teamId: 0 },
+    { name: 'APEX', isAI: true, charColor: 0x84cc16, colorHex: '#84cc16', hatColor: 0xfef08a, hatStyle: 4, teamId: 1 }
   ]
 };
 

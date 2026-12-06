@@ -195,7 +195,7 @@
   {@const isRedSeat = variant === 'red'}
   {@const totalPlayers = state.players?.length || state.playerCount || 4}
   {@const isGuest = Boolean(state.isMultiplayer && !state.isHost)}
-  {@const canAdd = totalPlayers < 6 && !isGuest}
+  {@const canAdd = totalPlayers < 8 && !isGuest}
   {#if isGuest}
     <div class="lobby-roster-slot open-team-seat w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed flex items-center justify-between select-none {isRedSeat
       ? 'border-rose-200/80 bg-white/40 text-rose-400'
@@ -268,7 +268,7 @@
         {#each redPlayers as p (p.idx)}
           {@render playerCard(p)}
         {/each}
-        {#each Array(Math.max(0, 3 - redPlayers.length)) as _, idx}
+        {#each Array(Math.max(0, 4 - redPlayers.length)) as _, idx}
           {@render openTeamSeat(`Open Red Seat ${redPlayers.length + idx + 1}`, 'red')}
         {/each}
       </div>
@@ -316,7 +316,7 @@
         {#each bluePlayers as p (p.idx)}
           {@render playerCard(p)}
         {/each}
-        {#each Array(Math.max(0, 3 - bluePlayers.length)) as _, idx}
+        {#each Array(Math.max(0, 4 - bluePlayers.length)) as _, idx}
           {@render openTeamSeat(`Open Blue Seat ${bluePlayers.length + idx + 1}`, 'blue')}
         {/each}
       </div>

@@ -166,7 +166,7 @@ describe('Team Mode Engine & Rules', () => {
     ];
     const res5p = validateTeamModeBalance(5, fivePlayers);
     assert.equal(res5p.valid, false);
-    assert.match(res5p.error, /Team Mode requires 4 players \(2 vs 2\) or 6 players \(3 vs 3\)/);
+    assert.match(res5p.error, /Team Mode requires 4 \(2 vs 2\), 6 \(3 vs 3\), or 8 \(4 vs 4\) players!/);
 
     // 3 players on Team 0, 1 on Team 1 (4-player match) -> REJECTED
     const fourPlayers3v1 = [
@@ -341,5 +341,33 @@ describe('Team Mode Engine & Rules', () => {
     ];
     assert.deepEqual(buildTurnOrder(teamPlayers, true), [0, 3, 1, 4, 2, 5]);
     assert.deepEqual(buildTurnOrder(teamPlayers, false), [0, 1, 2, 3, 4, 5]);
+  });
+
+  it('supports 8-player 4v4 team balance, interleaved turn order, and 4-per-side HUD split', () => {
+    const eightPlayers = [
+      { name: 'P1', isAI: false, teamId: 0 },
+      { name: 'P2', isAI: true,  teamId: 0 },
+      { name: 'P3', isAI: true,  teamId: 0 },
+      { name: 'P4', isAI: true,  teamId: 0 },
+      { name: 'P5', isAI: true,  teamId: 1 },
+      { name: 'P6', isAI: true,  teamId: 1 },
+      { name: 'P7', isAI: true,  teamId: 1 },
+      { name: 'P8', isAI: true,  teamId: 1 }
+    ];
+
+    assert.equal(validateTeamModeBalance(7, eightPlayers).valid, false);
+    assert.equal(validateTeamModeBalance(8, eightPlayers).valid, true);
+
+    assert.deepEqual(buildTurnOrder(eightPlayers, true), [0, 4, 1, 5, 2, 6, 3, 7]);
+    assert.deepEqual(buildTurnOrder(eightPlayers, false), [0, 1, 2, 3, 4, 5, 6, 7]);
+
+    matchSettings.teamMode = true;
+    matchSettings.customPlayers = eightPlayers;
+    resetGameStateForNewMatch(8);
+    assert.equal(gameState.players.length, 8);
+    renderCornerHUDs();
+    const hud = hudStore ? (() => { let v; hudStore.subscribe(x => { v = x; })(); return v; })() : null;
+    assert.equal(hud.leftPlayers.length, 4);
+    assert.equal(hud.rightPlayers.length, 4);
   });
 });

@@ -71,21 +71,23 @@
         {#if state.isTeamMode}
           <span class="text-[10px] font-black uppercase tracking-wider"
             >{state.isTeamBalanceValid
-              ? playerCount === 6
-                ? "3v3 READY"
-                : "2v2 READY"
+              ? playerCount === 8
+                ? "4v4 READY"
+                : playerCount === 6
+                  ? "3v3 READY"
+                  : "2v2 READY"
               : "UNBALANCED"}</span
           >
         {/if}
-        <span class="tabular-nums">{playerCount}/6</span>
+        <span class="tabular-nums">{playerCount}/8</span>
       </div>
     </div>
 
     <!-- Roster list with Svelte 5 PlayerSetupCards -->
     <div id="setup-players-roster" class="space-y-2 sm:space-y-2.5 flex-1 min-h-0 overflow-y-auto pr-0.5">
       <PlayerSetupCards />
-      {#if !state.isTeamMode && playerCount < 6}
-        {#each Array(6 - playerCount) as _, emptyIdx}
+      {#if !state.isTeamMode && playerCount < 8}
+        {#each Array(8 - playerCount) as _, emptyIdx}
           {#if isGuest}
             <div class="lobby-roster-slot open-solo-seat w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed border-slate-200/80 bg-slate-50/40 flex items-center justify-between text-slate-400 select-none">
               <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -128,7 +130,7 @@
     {#if !isGuest}
       <button
         onclick={addBot}
-        disabled={playerCount >= 6}
+        disabled={playerCount >= 8}
         aria-label="Add player or bot"
         class="w-full py-2.5 rounded-2xl font-rounded font-black text-xs sm:text-sm text-white game-btn game-btn-blue shadow-md flex items-center justify-center gap-1.5 transition-transform duration-150 active:scale-[0.96] disabled:opacity-40 disabled:cursor-not-allowed"
       >

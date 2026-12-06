@@ -347,10 +347,10 @@ export function validateTeamModeBalance(playerCount, customPlayers = []) {
     };
   }
 
-  if (playerCount === 5) {
+  if (playerCount % 2 !== 0 || playerCount > 8) {
     return {
       valid: false,
-      error: 'Team Mode requires 4 players (2 vs 2) or 6 players (3 vs 3)! (Current: 5 players)',
+      error: `Team Mode requires 4 (2 vs 2), 6 (3 vs 3), or 8 (4 vs 4) players! (Current: ${playerCount} players)`,
       t0Count: 0,
       t1Count: 0
     };
@@ -365,24 +365,14 @@ export function validateTeamModeBalance(playerCount, customPlayers = []) {
     else t1Count++;
   }
 
-  if (playerCount === 4) {
-    if (t0Count !== 2 || t1Count !== 2) {
-      return {
-        valid: false,
-        error: `Teams must be balanced (2 vs 2)! Current: ${t0Count} Red vs ${t1Count} Blue`,
-        t0Count,
-        t1Count
-      };
-    }
-  } else if (playerCount === 6) {
-    if (t0Count !== 3 || t1Count !== 3) {
-      return {
-        valid: false,
-        error: `Teams must be balanced (3 vs 3)! Current: ${t0Count} Red vs ${t1Count} Blue`,
-        t0Count,
-        t1Count
-      };
-    }
+  const perTeam = playerCount / 2;
+  if (t0Count !== perTeam || t1Count !== perTeam) {
+    return {
+      valid: false,
+      error: `Teams must be balanced (${perTeam} vs ${perTeam})! Current: ${t0Count} Red vs ${t1Count} Blue`,
+      t0Count,
+      t1Count
+    };
   }
 
   return { valid: true, error: null, t0Count, t1Count };

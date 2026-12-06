@@ -62,7 +62,7 @@
 </script>
 
 <!-- Left Players Column -->
-<div id="hud-left-players" class="fixed left-3 sm:left-5 z-30 hidden flex flex-col gap-4 sm:gap-4.5 pointer-events-auto">
+<div id="hud-left-players" data-dense-hud={(state.leftPlayers?.length > 3 || state.rightPlayers?.length > 3) ? 'true' : 'false'} class="fixed left-3 sm:left-5 z-30 hidden flex flex-col gap-4 sm:gap-4.5 pointer-events-auto">
   {#each state.leftPlayers || [] as player (player.id)}
     <div class="player-hud-wrapper flex items-center {player.bankrupt ? 'opacity-35 grayscale' : (player.isCurrent ? 'opacity-100' : 'opacity-90 hover:opacity-100')} transition-opacity duration-150">
       <div
@@ -148,7 +148,7 @@
 </div>
 
 <!-- Right Players Column -->
-<div id="hud-right-players" class="fixed right-3 sm:right-5 z-30 hidden flex flex-col gap-4 sm:gap-4.5 items-end pointer-events-auto">
+<div id="hud-right-players" data-dense-hud={(state.leftPlayers?.length > 3 || state.rightPlayers?.length > 3) ? 'true' : 'false'} class="fixed right-3 sm:right-5 z-30 hidden flex flex-col gap-4 sm:gap-4.5 items-end pointer-events-auto">
   {#each state.rightPlayers || [] as player (player.id)}
     <div class="player-hud-wrapper flex items-center {player.bankrupt ? 'opacity-35 grayscale' : (player.isCurrent ? 'opacity-100' : 'opacity-90 hover:opacity-100')} transition-opacity duration-150">
       <div

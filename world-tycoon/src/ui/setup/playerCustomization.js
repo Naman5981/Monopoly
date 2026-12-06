@@ -33,7 +33,7 @@ export const CANDY_PALETTE = [
   { hex: '#06b6d4', charColor: 0x06b6d4, name: 'Turquoise' }
 ];
 
-export const FIXED_AI_NAMES = ['BARON', 'ATLAS', 'NOVA', 'PHOENIX', 'CYBER'];
+export const FIXED_AI_NAMES = ['BARON', 'ATLAS', 'NOVA', 'PHOENIX', 'CYBER', 'TITAN', 'APEX'];
 
 const FUN_NAMES = [
   ['ACE', 'TITAN', 'BLAZE', 'VIPER', 'SHADOW'],
@@ -177,7 +177,7 @@ export function ensureBotsHaveUniqueColors() {
 
 export function addBotOrSlot() {
   if (networkState.isMultiplayer && !networkState.isHost) return;
-  if (lobbyPlayerCount < 6) {
+  if (lobbyPlayerCount < 8) {
     setLobbyPlayerCount(lobbyPlayerCount + 1);
     const newIdx = lobbyPlayerCount - 1;
     if (matchSettings.customPlayers[newIdx]) {
@@ -241,7 +241,9 @@ export function removePlayerAt(idx) {
     { name: 'ATLAS', isAI: true, charColor: 0x22c55e, colorHex: '#22c55e', hatColor: 0x1e293b, hatStyle: 2 },
     { name: 'NOVA', isAI: true, charColor: 0xec4899, colorHex: '#ec4899', hatColor: 0xffffff, hatStyle: 3 },
     { name: 'PHOENIX', isAI: true, charColor: 0xef4444, colorHex: '#ef4444', hatColor: 0xf97316, hatStyle: 0 },
-    { name: 'CYBER', isAI: true, charColor: 0x06b6d4, colorHex: '#06b6d4', hatColor: 0x38bdf8, hatStyle: 3 }
+    { name: 'CYBER', isAI: true, charColor: 0x06b6d4, colorHex: '#06b6d4', hatColor: 0x38bdf8, hatStyle: 3 },
+    { name: 'TITAN', isAI: true, charColor: 0x8b5cf6, colorHex: '#8b5cf6', hatColor: 0xc084fc, hatStyle: 6 },
+    { name: 'APEX', isAI: true, charColor: 0x84cc16, colorHex: '#84cc16', hatColor: 0xfef08a, hatStyle: 4 }
   ];
   const fallback = defaultThemes[matchSettings.customPlayers.length % defaultThemes.length];
   matchSettings.customPlayers.push({ ...fallback });
