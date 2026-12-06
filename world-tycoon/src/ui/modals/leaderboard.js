@@ -80,6 +80,7 @@ export function renderLeaderboardModal() {
     colorHex: s.theme.colorHex,
     isLocal: s.isLocal,
     isAI: s.player.isAI,
+    bankrupt: s.bankrupt,
     netWorthFormatted: fmtMoney(s.netWorth),
     cashFormatted: fmtMoney(s.cash),
     citiesCount: s.ownedPropsCount,

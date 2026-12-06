@@ -31,7 +31,9 @@
       .sort((a, b) => b.val - a.val);
   });
 
-  function handlePointerScrub(clientX) {
+  let pointerPos = $state(null);
+
+  function handlePointerScrub(clientX, clientY = null) {
     if (!svgEl || !chart || chart.empty || !chart.turns?.length) return;
     const rect = svgEl.getBoundingClientRect();
     if (!rect.width) return;
@@ -39,24 +41,37 @@
     const clampedX = Math.max(chart.padLeft, Math.min(chart.right, svgX));
     const fraction = chart.plotW > 0 ? (clampedX - chart.padLeft) / chart.plotW : 0;
     scrubIdx = Math.max(0, Math.min(chart.turns.length - 1, Math.round(fraction * (chart.turns.length - 1))));
+
+    if (clientY !== null && typeof window !== 'undefined') {
+      const flipLeft = clientX > rect.left + rect.width * 0.52 || clientX + 185 > window.innerWidth;
+      const top = Math.max(12, Math.min(window.innerHeight - 150, clientY - 24));
+      pointerPos = {
+        left: flipLeft ? Math.max(12, clientX - 178) : clientX + 14,
+        top
+      };
+    } else {
+      pointerPos = null;
+    }
   }
 
   function onMouseMove(e) {
-    handlePointerScrub(e.clientX);
+    handlePointerScrub(e.clientX, e.clientY);
   }
 
   function onTouchMove(e) {
     if (e.touches && e.touches[0]) {
-      handlePointerScrub(e.touches[0].clientX);
+      handlePointerScrub(e.touches[0].clientX, e.touches[0].clientY);
     }
   }
 
   function clearScrub() {
     scrubIdx = null;
+    pointerPos = null;
   }
 
   function onChartKeyDown(e) {
     if (!chart || chart.empty || !chart.turns?.length) return;
+    pointerPos = null;
     const maxIdx = chart.turns.length - 1;
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
@@ -74,9 +89,12 @@
   <div class="text-xs font-bold text-center py-4 {isDarkTheme ? 'text-slate-300' : 'text-slate-600'}">No match timeline data recorded</div>
 {:else}
   <div class="w-full flex flex-col items-center relative select-none">
-    <!-- Floating Scrubber Tooltip -->
+    <!-- Floating Scrubber Tooltip (follows cursor with smart flip so graph stays unobstructed) -->
     {#if scrubTurn}
-      <div class="absolute top-1 right-1 bg-slate-950/95 border border-amber-400/50 rounded-lg px-2.5 py-1.5 text-xs font-mono pointer-events-none z-20 shadow-lg">
+      <div
+        class="{pointerPos ? 'fixed z-[1300] min-w-[156px]' : 'absolute top-1 left-1 z-20'} bg-[#0f172a] border border-amber-400/50 rounded-lg px-2.5 py-1.5 text-xs font-mono pointer-events-none shadow-2xl"
+        style={pointerPos ? `left: ${pointerPos.left}px; top: ${pointerPos.top}px;` : ''}
+      >
         <div class="text-amber-300 font-bold border-b border-white/10 pb-0.5 mb-1">
           {scrubIdx === 0 ? 'Match Start' : scrubTurn.isLive ? 'Current (Live)' : `Round ${scrubTurn.turn}`}
         </div>
