@@ -97,7 +97,7 @@
       aria-expanded={isOpen}
     >
       <i class="fa-solid fa-list-ul text-xs {isOpen ? 'text-white' : 'text-indigo-600'}"></i>
-      <span>Event Log</span>
+      <span class="event-log-btn-label">Event Log</span>
     </button>
 
     <button
@@ -109,7 +109,7 @@
       aria-expanded={isLeaderboardOpen}
     >
       <i class="fa-solid fa-trophy text-xs {isLeaderboardOpen ? 'text-slate-950' : 'text-amber-500'}"></i>
-      <span class="tabular-nums font-black">#{localRank} of {totalPlayers}</span>
+      <span class="tabular-nums font-black">#{localRank}<span class="leaderboard-total-players"> of {totalPlayers}</span></span>
       <span class="opacity-40" aria-hidden="true">•</span>
       <span class="tabular-nums font-mono font-black">{localNetWorth}</span>
     </button>

@@ -111,9 +111,9 @@
               {:else if player.isHost}
                 <span class="role-badge" style="background: #fbbf24; color: #451a03;">HOST</span>
               {:else if player.isAI}
-                <span class="role-badge" style="background: rgba(0, 0, 0, 0.28);">BOT</span>
+                <span class="role-badge role-badge-bot" style="background: rgba(0, 0, 0, 0.28);">BOT</span>
               {:else}
-                <span class="role-badge">P{player.id + 1}</span>
+                <span class="role-badge role-badge-seat">P{player.id + 1}</span>
               {/if}
             </div>
           </div>
@@ -197,9 +197,9 @@
               {:else if player.isHost}
                 <span class="role-badge" style="background: #fbbf24; color: #451a03;">HOST</span>
               {:else if player.isAI}
-                <span class="role-badge" style="background: rgba(0, 0, 0, 0.28);">BOT</span>
+                <span class="role-badge role-badge-bot" style="background: rgba(0, 0, 0, 0.28);">BOT</span>
               {:else}
-                <span class="role-badge">P{player.id + 1}</span>
+                <span class="role-badge role-badge-seat">P{player.id + 1}</span>
               {/if}
             </div>
           </div>

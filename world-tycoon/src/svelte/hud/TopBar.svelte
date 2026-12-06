@@ -1,10 +1,22 @@
 <script>
+  import { onMount } from 'svelte';
   import { hudStore } from '../stores/hudStore.js';
   import { BUILD_CONFIG, isLocalDevEnvironment } from '../../game/buildConfig.js';
 
   let state = $state({});
+  let mobileMenuOpen = $state(false);
   const showDebug = BUILD_CONFIG.DEBUG_ENABLED && isLocalDevEnvironment();
   hudStore.subscribe(val => { state = val; });
+
+  onMount(() => {
+    function onDocClick(e) {
+      if (mobileMenuOpen && !e.target.closest?.('#hud-mobile-menu-wrap')) {
+        mobileMenuOpen = false;
+      }
+    }
+    window.addEventListener('click', onDocClick);
+    return () => window.removeEventListener('click', onDocClick);
+  });
 
   function onLobby() { window.handleLobbyButtonClick?.(); }
   function onCities() { window.openPortfolioModal?.(); }
@@ -12,7 +24,14 @@
   function onSpeed() { window.cycleGameSpeed?.(); }
   function onCopyRoom() { window.copyRoomInviteLink?.(); }
   function onLight() { window.cycleLightingMode?.(); }
-  function onToggleSound() { window.toggleSound?.(); }
+  function onToggleSound() {
+    if ((!state.soundEnabled || (state.soundVolume ?? 0) <= 0) && (state.soundVolume ?? 0) <= 0) {
+      window.setGameVolume?.(0.7);
+      if (!state.soundEnabled) window.toggleSound?.();
+      return;
+    }
+    window.toggleSound?.();
+  }
   function onVolumeInput(e) { window.setGameVolume?.(e.target.value / 100); }
   function onRotateLeft() {
     window.rotateBoardLeft?.();
@@ -29,6 +48,8 @@
   function onRules() { window.openRulesModal?.(); }
   function onDebug() { window.toggleDebugPanel?.(); }
 </script>
+
+<svelte:window onkeydown={(e) => { if (mobileMenuOpen && e.key === 'Escape') mobileMenuOpen = false; }} />
 
 <header id="main-game-hud-bar" class="fixed top-2.5 sm:top-3 inset-x-3 sm:inset-x-5 z-40 hidden flex items-center justify-between pointer-events-none select-none gap-2 flex-nowrap">
   <!-- Left Pod: Navigation & Primary Actions -->
@@ -93,7 +114,7 @@
       </button>
     {/if}
 
-    <button onclick={onLight} class="hud-pill text-slate-700" title="Toggle Lighting Theme" aria-label="Toggle Lighting Atmosphere">
+    <button id="btn-hud-lighting" onclick={onLight} class="hud-pill text-slate-700" title="Toggle Lighting Theme" aria-label="Toggle Lighting Atmosphere">
       <i class="fa-solid fa-sun text-amber-500"></i>
       <span class="hidden sm:inline text-xs">{state.lightingMode || 'Day'}</span>
     </button>
@@ -150,6 +171,62 @@
     <button id="btn-hud-rules" onclick={onRules} class="hud-circle-icon-btn transition-transform duration-150 ease-out active:scale-[0.96]" title="How to Play & Game Rules" aria-label="How to Play and Rules">
       <i class="fa-regular fa-circle-question text-slate-700 text-sm"></i>
     </button>
+
+    <!-- Consolidated Mobile Landscape Utility Pill & Popover -->
+    <div id="hud-mobile-menu-wrap" class="relative hidden">
+      <button
+        id="btn-hud-mobile-menu"
+        type="button"
+        onclick={(e) => { e.stopPropagation(); mobileMenuOpen = !mobileMenuOpen; }}
+        class="hud-circle-icon-btn transition-transform duration-150 ease-out active:scale-[0.96] {mobileMenuOpen ? '!bg-indigo-600 !text-white !border-indigo-700' : ''}"
+        title="View, Audio & Rules Menu"
+        aria-label="Open View, Audio and Rules Menu"
+        aria-expanded={mobileMenuOpen}
+      >
+        <i class="fa-solid fa-sliders text-xs {mobileMenuOpen ? 'text-white' : 'text-slate-700'}"></i>
+      </button>
+
+      {#if mobileMenuOpen}
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          id="hud-mobile-utility-popover"
+          role="menu"
+          onclick={(e) => e.stopPropagation()}
+          class="absolute right-0 top-full mt-2 w-52 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-2xl p-2 flex flex-col gap-1.5 z-50 text-slate-800"
+        >
+          <div class="flex items-center justify-between px-1.5 py-1 rounded-xl bg-slate-100/90">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Board</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick={onRotateLeft} class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95 cursor-pointer" title="Turn Board Left" aria-label="Turn Board Left">
+                <i class="fa-solid fa-rotate-left text-xs"></i>
+              </button>
+              <button type="button" onclick={onResetCam} class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-indigo-600 active:scale-95 cursor-pointer" title="Reset Board View" aria-label="Reset Board View">
+                <i class="fa-solid fa-compass text-xs"></i>
+              </button>
+              <button type="button" onclick={onRotateRight} class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95 cursor-pointer" title="Turn Board Right" aria-label="Turn Board Right">
+                <i class="fa-solid fa-rotate-right text-xs"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" onclick={() => { onLight(); mobileMenuOpen = false; }} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-sun text-amber-500 w-4 text-center"></i> Atmosphere</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-extrabold">{state.lightingMode || 'Day'}</span>
+          </button>
+
+          <button type="button" onclick={onToggleSound} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">
+            <span class="flex items-center gap-2"><i class="fa-solid {state.soundEnabled && state.soundVolume > 0 ? 'fa-volume-high text-sky-600' : 'fa-volume-xmark text-slate-400'} w-4 text-center"></i> Sound</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-extrabold">{state.soundEnabled && state.soundVolume > 0 ? 'ON' : 'MUTED'}</span>
+          </button>
+
+          <button type="button" onclick={() => { onRules(); mobileMenuOpen = false; }} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">
+            <span class="flex items-center gap-2"><i class="fa-regular fa-circle-question text-indigo-600 w-4 text-center"></i> Rules &amp; Guide</span>
+            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+          </button>
+        </div>
+      {/if}
+    </div>
 
     <!-- Debug Trigger -->
     {#if showDebug}

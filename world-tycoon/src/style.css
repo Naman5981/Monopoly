@@ -2965,6 +2965,7 @@ body > canvas {
     right: max(8px, env(safe-area-inset-right, 0px)) !important;
     gap: 5px !important;
     flex-wrap: nowrap !important;
+    z-index: 60 !important;
   }
 
   #main-game-hud-bar .hud-pill {
@@ -2983,9 +2984,15 @@ body > canvas {
     flex-shrink: 0 !important;
   }
 
-  #hud-sound-container .sound-slider,
-  #sound-volume-val {
+  #btn-hud-lighting,
+  #hud-sound-container,
+  #hud-camera-controls-pill,
+  #btn-hud-rules {
     display: none !important;
+  }
+
+  #hud-mobile-menu-wrap {
+    display: block !important;
   }
 
   #hud-match-status-capsule {
@@ -3050,9 +3057,14 @@ body > canvas {
 
   .player-hud-card .body-shell,
   .hud-ticket-c .body-shell {
-    min-width: 116px !important;
+    min-width: 98px !important;
     border-radius: 0 12px 12px 0 !important;
     border-width: 2px !important;
+  }
+
+  .role-badge-bot,
+  .role-badge-seat {
+    display: none !important;
   }
 
   .player-hud-card.mirrored .body-shell,
@@ -3110,8 +3122,20 @@ body > canvas {
   #hud-bottom-left-container button {
     height: 36px !important;
     min-height: 36px !important;
-    padding: 0 10px !important;
+    padding: 0 9px !important;
     font-size: 12px !important;
+    gap: 5px !important;
+  }
+
+  #btn-hud-event-log {
+    width: 36px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+
+  .event-log-btn-label,
+  .leaderboard-total-players {
+    display: none !important;
   }
 
   /* Bottom-Right Roll Dock (Readable Status + Prominent Roll CTA, Zero Overlap) */
@@ -3125,9 +3149,13 @@ body > canvas {
     justify-content: flex-end !important;
     gap: 8px !important;
     width: auto !important;
-    max-width: calc(100vw - 246px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    max-width: calc(100vw - 180px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
     padding-left: 0 !important;
     padding-right: 0 !important;
+  }
+
+  #hud-bottom-status-wrap[data-roll-active="true"] #hud-status-pill {
+    display: none !important;
   }
 
   .hud-status-pill {
@@ -3803,98 +3831,119 @@ body > canvas {
   #rent-transfer-banner,
   #go-salary-burst-banner,
   #festival-hero-banner {
-    transform: translateY(-6px) !important;
-    max-width: min(88vw, 440px) !important;
+    transform: translateY(-4px) !important;
+    max-width: min(76vw, 290px) !important;
   }
 
   #buyout-hostile-stamp {
-    transform: rotate(-2deg) translateY(-6px) !important;
-    max-width: min(88vw, 440px) !important;
-    padding: 8px 16px !important;
-    border-radius: 16px !important;
+    transform: rotate(-2deg) translateY(-4px) !important;
+    max-width: min(76vw, 280px) !important;
+    padding: 5px 12px !important;
+    border-radius: 12px !important;
     border-width: 2px !important;
   }
 
   #player-eliminated-banner,
   #doubles-comic-banner,
   #festival-hero-banner {
-    padding: 10px 18px !important;
-    border-radius: 18px !important;
+    padding: 6px 12px !important;
+    border-radius: 14px !important;
     border-width: 2px !important;
+  }
+
+  #doubles-comic-banner {
+    max-width: min(72vw, 250px) !important;
+    padding: 5px 12px !important;
+    border-radius: 12px !important;
   }
 
   #player-eliminated-banner .font-display,
   #buyout-hostile-stamp .font-display,
   #doubles-comic-banner .font-display,
   #festival-hero-banner .festival-headline {
-    font-size: 16px !important;
+    font-size: 13px !important;
     line-height: 1.15 !important;
   }
 
   #player-eliminated-banner i,
   #buyout-hostile-stamp i,
   #doubles-comic-banner i {
-    font-size: 18px !important;
+    font-size: 14px !important;
+  }
+
+  #doubles-comic-banner > div:last-child,
+  #buyout-hostile-stamp > div:last-child,
+  #player-eliminated-banner > div:nth-child(2),
+  #player-eliminated-banner > div:last-child {
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    margin-top: 2px !important;
+    padding: 1px 8px !important;
   }
 
   #world-tour-boarding-pass {
-    min-width: 240px !important;
-    max-width: min(86vw, 340px) !important;
-    padding: 10px 14px !important;
-    gap: 10px !important;
-    border-radius: 18px !important;
+    min-width: 210px !important;
+    max-width: min(74vw, 270px) !important;
+    padding: 7px 10px !important;
+    gap: 8px !important;
+    border-radius: 14px !important;
   }
 
   #world-tour-boarding-pass > div:first-child {
-    width: 36px !important;
-    height: 36px !important;
-    border-radius: 10px !important;
-    font-size: 16px !important;
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
   }
 
   #world-tour-boarding-pass .font-display {
-    font-size: 15px !important;
+    font-size: 13px !important;
   }
 
   #rent-transfer-banner {
-    padding: 6px 14px !important;
-    gap: 10px !important;
+    padding: 5px 11px !important;
+    gap: 8px !important;
   }
 
   #rent-transfer-banner .rent-city-tag {
-    padding-right: 10px !important;
+    padding-right: 8px !important;
   }
 
   #rent-transfer-banner .rent-transfer-flow {
-    padding-left: 10px !important;
+    padding-left: 8px !important;
   }
 
   #rent-transfer-banner .rent-city-name,
   #rent-transfer-banner .rent-player-from,
   #rent-transfer-banner .rent-player-to {
-    font-size: 11.5px !important;
+    font-size: 11px !important;
   }
 
   #rent-transfer-banner .rent-value-amount {
-    font-size: 15px !important;
+    font-size: 14px !important;
   }
 
   #go-salary-burst-banner {
-    padding: 7px 16px !important;
-    border-radius: 18px !important;
+    padding: 4px 12px !important;
+    border-radius: 14px !important;
     border-width: 2px !important;
-    font-size: 15px !important;
+    font-size: 13px !important;
+  }
+
+  #festival-hero-banner .festival-ribbon {
+    padding: 1px 8px !important;
+    font-size: 9.5px !important;
   }
 
   #festival-hero-banner .festival-details-capsule {
-    margin-top: 6px !important;
-    padding: 5px 12px !important;
-    gap: 10px !important;
-    border-radius: 12px !important;
+    margin-top: 4px !important;
+    padding: 4px 10px !important;
+    gap: 8px !important;
+    border-radius: 10px !important;
   }
 
   #festival-hero-banner .festival-rent-val {
-    font-size: 15px !important;
+    font-size: 13px !important;
   }
 
   #world-tour-banner,
@@ -4001,9 +4050,11 @@ body > canvas {
 
 /* Narrow Landscape Top Bar & Settings Button Condensation (<= 740px width in landscape, e.g. 667x375) */
 @media (max-height: 560px) and (max-width: 740px) and (orientation: landscape) {
-  #btn-top-lobby span,
-  #btn-manage-cities span,
-  #btn-trade span {
+  #btn-top-lobby span {
+    display: none !important;
+  }
+
+  #bot-callout-bubble {
     display: none !important;
   }
 

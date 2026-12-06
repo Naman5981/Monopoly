@@ -53,7 +53,7 @@
 {/if}
 
 <!-- Unified Bottom Action Dock -->
-<div id="hud-bottom-status-wrap" class="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 hidden flex flex-col items-center gap-2.5 pointer-events-none w-full max-w-xl px-4 transition-[transform,opacity] duration-300">
+<div id="hud-bottom-status-wrap" data-roll-active={state.rollButton?.visible ? 'true' : 'false'} class="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 hidden flex flex-col items-center gap-2.5 pointer-events-none w-full max-w-xl px-4 transition-[transform,opacity] duration-300">
   <!-- Status Pill (hidden when a bottom action dock is open so it never peeks behind) -->
   <button type="button" id="hud-status-pill" onclick={onStatusPill} aria-label="Open activity log or roll dice" class="hud-status-pill pointer-events-auto cursor-pointer transition-[transform,filter,opacity] duration-150 hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 {hideStatusPillForDock ? 'opacity-0 pointer-events-none' : ''}" title="Click to roll dice or view activity log">
     <div class="hud-status-pill-avatar shrink-0">
