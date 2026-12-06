@@ -13,7 +13,6 @@ const {
   toggleEventLogDrawer
 } = await import('../src/ui/modals/system.js');
 const { openPortfolioModal } = await import('../src/ui/modals/inspector.js');
-const { openTradeModal } = await import('../src/ui/modals/trade.js');
 const { toggleDebugPanel } = await import('../src/game/debug/ui.js');
 const { handleModalBackdropClick } = await import('../src/ui/modals/common.js');
 const { initFastHUDButtonInteractions, updateRollButtonsUI } = await import('../src/ui/hud/controls.js');
@@ -55,15 +54,6 @@ describe('HUD Buttons Activation Latency Benchmark (/bug-hunter)', () => {
     assert.ok(duration < 10, `Execution took ${duration}ms, must be < 10ms`);
   });
 
-  it('measures execution time of openTradeModal (< 10ms)', () => {
-    const start = performance.now();
-    openTradeModal();
-    const duration = performance.now() - start;
-    const modal = document.getElementById('modal-trade');
-    assert.equal(modal.classList.contains('hidden'), false);
-    assert.ok(duration < 10, `Execution took ${duration}ms, must be < 10ms`);
-  });
-
   it('measures execution time of openRulesModal (< 10ms)', () => {
     const start = performance.now();
     openRulesModal();
@@ -100,26 +90,19 @@ describe('HUD Buttons Activation Latency Benchmark (/bug-hunter)', () => {
     });
   });
 
-  it('ensures Manage Cities and Trade buttons never lock with padlocks during non-actionable turn phases', () => {
+  it('ensures Manage Cities button never locks with padlock during non-actionable turn phases', () => {
     // Simulate non-actionable turn (e.g. AI turn or MOVING phase)
     updateRollButtonsUI(false);
 
     const btnManage = document.getElementById('btn-manage-cities');
     const iconManage = document.getElementById('icon-manage-cities');
-    const btnTrade = document.getElementById('btn-trade');
-    const iconTrade = document.getElementById('icon-trade');
 
     assert.ok(btnManage, 'btn-manage-cities element exists');
-    assert.ok(btnTrade, 'btn-trade element exists');
 
     assert.equal(btnManage.classList.contains('pill-locked'), false, 'btn-manage-cities must not have pill-locked');
-    assert.equal(btnTrade.classList.contains('pill-locked'), false, 'btn-trade must not have pill-locked');
 
     assert.ok(iconManage.className.includes('fa-city'), 'icon-manage-cities must show city icon, not padlock');
     assert.ok(!iconManage.className.includes('fa-lock'), 'icon-manage-cities must NOT show padlock');
-
-    assert.ok(iconTrade.className.includes('fa-handshake'), 'icon-trade must show handshake icon, not padlock');
-    assert.ok(!iconTrade.className.includes('fa-lock'), 'icon-trade must NOT show padlock');
   });
 
   it('toggles audio mute state properly', async () => {

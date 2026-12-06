@@ -75,9 +75,6 @@ export function cancelAllGameTimers() {
   }
   clearObserverEndTurnWatchdog();
   AIPlayerController.cancelTimer();
-  if (typeof window !== 'undefined') {
-    window.resumeBotTurnAfterTrade = null;
-  }
 }
 
 export function getGameDelay(ms) {

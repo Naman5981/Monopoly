@@ -41,8 +41,6 @@ describe('P2P Protocol Validation & Sanitization', () => {
         'ACTION_FESTIVAL_BOOST',
         'ACTION_AUCTION_BID',
         'ACTION_AUCTION_PASS',
-        'ACTION_TRADE_OFFER',
-        'ACTION_TRADE_RESPONSE',
         'ACTION_WORLD_TOUR',
         'ACTION_CHANCE_PRIZE',
         'ACTION_CHANCE_SPIN',

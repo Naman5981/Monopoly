@@ -190,7 +190,6 @@ const TURN_ACTION_MODAL_IDS = [
  */
 const INFORMATIONAL_MODAL_SLICES = {
   'modal-portfolio': 'portfolio',
-  'modal-trade': 'trade',
   'modal-rules': 'rules',
   'modal-confirm-exit-lobby': 'confirmExitLobby',
   'modal-leaderboard': 'leaderboard'
@@ -211,7 +210,7 @@ if (typeof window !== 'undefined') {
 
 /**
  * Closes only turn-specific gameplay action dialogs (Buy, Upgrade, Chance, Auction).
- * Preserves informational user modals (Manage Cities, Trade, Rules, Leaderboard, Exit Lobby)
+ * Preserves informational user modals (Manage Cities, Rules, Leaderboard, Exit Lobby)
  * so human players inspecting their empire or reading rules are never interrupted by bot turns.
  */
 export function closeTurnActionModals() {
@@ -278,8 +277,6 @@ export function closeAllGameModals() {
     'modal-chance-wheel',
     'modal-chance-result',
     'modal-tile-inspector',
-    'modal-trade',
-    'modal-incoming-trade',
     'modal-rules',
     'modal-setup',
     'modal-resume-match',

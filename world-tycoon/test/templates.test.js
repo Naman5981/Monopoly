@@ -41,7 +41,6 @@ describe('Modular Templates & HTML Assembly (/clean-code)', () => {
       'RulesModal.svelte',
       'VictoryModal.svelte',
       'BuyoutModal.svelte',
-      'TradeModal.svelte',
       'ChanceWheelModal.svelte',
       'InspectorModal.svelte',
       'FestivalBoostModal.svelte',

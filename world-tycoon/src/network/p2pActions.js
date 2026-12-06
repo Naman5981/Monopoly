@@ -322,13 +322,6 @@ export function executeIncomingNetworkAction(msg) {
       }
       break;
 
-    case 'ACTION_TRADE_OFFER':
-    case 'ACTION_TRADE_RESPONSE':
-      if (networkCallbacks.onTradeAction) {
-        networkCallbacks.onTradeAction(msg);
-      }
-      break;
-
     case 'ACTION_WORLD_TOUR':
       if (networkCallbacks.onWorldTour) {
         networkCallbacks.onWorldTour(msg.playerIdx, msg.destTileId);

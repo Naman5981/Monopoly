@@ -6,7 +6,6 @@ setupBrowserMocks();
 import { gameState } from '../src/game/state.js';
 import { networkState, networkCallbacks } from '../src/network/p2pState.js';
 import { concludeActionPhase, advanceTurn, cancelAllGameTimers } from '../src/game/engine/turnCycle.js';
-import { closeTradeModal, openTradeModal } from '../src/ui/modals/trade.js';
 import { initEngine } from '../src/game/engine.js';
 
 describe('Multiplayer Turn Advancement & Observer Freeze Prevention (/bug-hunter)', () => {
@@ -99,24 +98,5 @@ describe('Multiplayer Turn Advancement & Observer Freeze Prevention (/bug-hunter
 
     assert.equal(gameState.currentPlayerIdx, 1, 'Should NOT revert to player 0 from stale packet');
     assert.equal(gameState.phase, 'ROLL', 'Should remain in ROLL phase');
-  });
-
-  it('closing trade modal restores active HUD and actionable state if turn transitioned', () => {
-    // Open trade modal during game
-    openTradeModal();
-
-    // Turn advances to Player 1 (Guest) while modal is open
-    gameState.currentPlayerIdx = 1;
-    gameState.phase = 'ROLL';
-
-    // Player backs off and closes trade modal
-    closeTradeModal();
-
-    const tradeModal = document.getElementById('modal-trade');
-    if (tradeModal) {
-      assert.ok(tradeModal.classList.contains('hidden') || tradeModal.style.display === 'none', 'Trade modal should be closed');
-    }
-    assert.equal(gameState.currentPlayerIdx, 1);
-    assert.equal(gameState.phase, 'ROLL');
   });
 });

@@ -11,7 +11,6 @@ import { gameState } from '../src/game/state.js';
 import { BOARD_TILES, GROUP_META } from '../src/game/data.js';
 import { openBuyoutCityModal } from '../src/ui/modals/buyoutCity.js';
 import { openBuyCityModal } from '../src/ui/modals/buyCity.js';
-import { openTradeModal } from '../src/ui/modals/trade.js';
 import { drawChanceWheelCanvas } from '../src/ui/modals/chanceCanvas.js';
 import { modalStore } from '../src/svelte/stores/modalStore.js';
 
@@ -41,32 +40,6 @@ describe('UI Visual Fixes: Contrast, Dots, Canvas & Trade (/better-interface /bu
 
     assert.equal(currentSlice.cityName, 'CAIRO');
     assert.equal(currentSlice.colorHex, GROUP_META.brown.hex);
-  });
-
-  it('openTradeModal populates property colors from GROUP_META instead of fallback blue', () => {
-    // Player 0 owns Cairo (brown) and Athens (lightblue)
-    gameState.properties[1] = { owner: 0, level: 0 };
-    gameState.properties[6] = { owner: 0, level: 0 };
-    // Player 1 owns Madrid (pink)
-    gameState.properties[10] = { owner: 1, level: 0 };
-
-    openTradeModal();
-
-    let tradeSlice = {};
-    modalStore.subscribe(val => { tradeSlice = val.trade || {}; })();
-
-    const cairoProp = (tradeSlice.myProperties || []).find(p => p.id === 1);
-    const athensProp = (tradeSlice.myProperties || []).find(p => p.id === 6);
-    const madridProp = (tradeSlice.partnerProperties || []).find(p => p.id === 10);
-
-    assert.ok(cairoProp, 'Cairo property must be in myProperties');
-    assert.equal(cairoProp.color, GROUP_META.brown.hex, 'Cairo dot must match brown hex');
-
-    assert.ok(athensProp, 'Athens property must be in myProperties');
-    assert.equal(athensProp.color, GROUP_META.lightblue.hex, 'Athens dot must match lightblue hex');
-
-    assert.ok(madridProp, 'Madrid property must be in partnerProperties');
-    assert.equal(madridProp.color, GROUP_META.pink.hex, 'Madrid dot must match pink hex');
   });
 
   it('drawChanceWheelCanvas renders without throwing and returns true when canvas context exists', () => {
@@ -105,12 +78,6 @@ describe('UI Visual Fixes: Contrast, Dots, Canvas & Trade (/better-interface /bu
   });
 
   it('verifies Svelte modals have proper templates and overflow containment', () => {
-    const tradePath = path.resolve(__dirname, '../src/svelte/modals/TradeModal.svelte');
-    const tradeContent = fs.readFileSync(tradePath, 'utf8');
-
-    // Both property columns must have bottom clearance to prevent bottom clipping
-    assert.ok(tradeContent.includes('pb-6'), 'TradeModal property columns must have pb-6 padding');
-
     const buyoutPath = path.resolve(__dirname, '../src/svelte/modals/BuyoutModal.svelte');
     const buyoutContent = fs.readFileSync(buyoutPath, 'utf8');
     assert.ok(buyoutContent.includes('buyout-modal-name'), 'BuyoutModal must have buyout-modal-name');

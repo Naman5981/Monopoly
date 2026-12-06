@@ -116,7 +116,6 @@ export function returnToLobbyFromDisconnect() {
   } else {
     updateModalSlice('inspector', { visible: false });
     updateModalSlice('buyCity', { visible: false });
-    updateModalSlice('trade', { visible: false });
     updateModalSlice('monopolyCelebration', { visible: false });
     updateModalSlice('rules', { visible: false });
     updateLobbyStore({ visible: true });

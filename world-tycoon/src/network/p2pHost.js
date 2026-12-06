@@ -65,15 +65,6 @@ export function forceConvertDisconnectedSlotToAI(targetIdx) {
     matchSettings.customPlayers[targetIdx].isOnlinePeer = false;
   }
 
-  if (typeof window !== 'undefined' && typeof window.getActiveIncomingTradeProposal === 'function') {
-    const prop = window.getActiveIncomingTradeProposal();
-    if (prop && (prop.proposerIdx === targetIdx || prop.targetIdx === targetIdx)) {
-      if (typeof window.closeIncomingTradeModal === 'function') {
-        window.closeIncomingTradeModal(true);
-      }
-    }
-  }
-
   if (networkCallbacks.onPlayerConvertedToAI) {
     networkCallbacks.onPlayerConvertedToAI(targetIdx);
   }
@@ -366,10 +357,6 @@ export function isAuthorizedSender(conn, msg) {
       return msg.debtorIdx === ownerIdx;
     case 'ACTION_BANKRUPTCY':
       return msg.bankruptIdx === ownerIdx;
-    case 'ACTION_TRADE_OFFER':
-      return !msg.proposal || msg.proposal.proposerIdx === undefined || msg.proposal.proposerIdx === ownerIdx;
-    case 'ACTION_TRADE_RESPONSE':
-      return !msg.proposal || msg.proposal.targetIdx === undefined || msg.proposal.targetIdx === ownerIdx;
     default:
       return true;
   }
@@ -624,8 +611,6 @@ export function handleHostReceivedMessage(conn, msg) {
     case 'ACTION_AUCTION_BID':
     case 'ACTION_AUCTION_PASS':
     case 'ACTION_AUCTION_CONCLUDE':
-    case 'ACTION_TRADE_OFFER':
-    case 'ACTION_TRADE_RESPONSE':
     case 'ACTION_WORLD_TOUR':
     case 'ACTION_CHANCE_PRIZE':
     case 'ACTION_CHANCE_SPIN':
@@ -648,9 +633,6 @@ export function handleHostReceivedMessage(conn, msg) {
         }
       });
       executeIncomingNetworkAction(msg);
-      if (msg.type === 'ACTION_TRADE_RESPONSE' && msg.accepted) {
-        broadcastFullGameState();
-      }
       break;
     }
     case 'ACTION_GUEST_TEAM_SELECT': {

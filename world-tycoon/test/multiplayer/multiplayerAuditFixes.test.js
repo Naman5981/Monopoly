@@ -17,7 +17,6 @@ import { isValidPacket } from '../../src/network/protocol.js';
 import { networkState, registerNetworkCallbacks } from '../../src/network/p2pState.js';
 import { handleGuestReceivedMessage } from '../../src/network/p2pGuest.js';
 import { gameState, resetGameStateForNewMatch } from '../../src/game/state.js';
-import { completeTradeTransfer } from '../../src/ui/modals/trade.js';
 import { checkAndHandleNegativeCash } from '../../src/game/rules.js';
 
 describe('Multiplayer Comprehensive Audit Fixes (/bug-hunter /clean-code)', () => {
@@ -67,34 +66,6 @@ describe('Multiplayer Comprehensive Audit Fixes (/bug-hunter /clean-code)', () =
       tileId: 1,
       refund: 50000
     });
-  });
-
-  it('blocks completeTradeTransfer if either trader is bankrupt', () => {
-    gameState.players[0].bankrupt = true;
-    gameState.properties[1] = { owner: 0, level: 0, festivalBoost: false };
-
-    const success = completeTradeTransfer(0, 1, 0, 0, [1], []);
-    assert.equal(success, false);
-    assert.equal(gameState.properties[1].owner, 0); // Ownership was NOT stolen
-  });
-
-  it('blocks completeTradeTransfer if proposed property is no longer owned by giver', () => {
-    // Tile 1 is actually owned by Player 1, but Player 0 tries to trade it
-    gameState.properties[1] = { owner: 1, level: 0, festivalBoost: false };
-
-    const success = completeTradeTransfer(0, 1, 0, 0, [1], []);
-    assert.equal(success, false);
-    assert.equal(gameState.properties[1].owner, 1);
-  });
-
-  it('successfully transfers valid properties and ignores illegitimate ones', () => {
-    gameState.properties[1] = { owner: 0, level: 0, festivalBoost: false };
-    gameState.properties[2] = { owner: 99, level: 0, festivalBoost: false }; // Not owned by 0
-
-    const success = completeTradeTransfer(0, 1, 0, 0, [1, 2], []);
-    assert.equal(success, true);
-    assert.equal(gameState.properties[1].owner, 1); // Legitimate property transferred
-    assert.equal(gameState.properties[2].owner, 99); // Stolen property remains untouched
   });
 
   it('broadcasts ACTION_BANKRUPTCY during tax insolvency in multiplayer', () => {

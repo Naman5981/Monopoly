@@ -31,7 +31,6 @@ export let networkCallbacks = {
   onDowngradeCity: () => {},
   onFestivalBoost: () => {},
   onAuctionAction: () => {},
-  onTradeAction: () => {},
   onReaction: () => {},
   onWorldTour: () => {},
   onChanceSpin: () => {},

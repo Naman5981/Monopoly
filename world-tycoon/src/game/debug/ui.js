@@ -7,7 +7,7 @@ import { BOARD_TILES, GROUP_META, CHANCE_WHEEL_PRIZES } from '../data.js';
 import { gameState, debugState } from '../state.js';
 import { fmtMoney } from '../utils.js';
 import { calculateTileRent } from '../rules.js';
-import { openBuyCityModal, openTradeModal } from '../../ui/modals.js';
+import { openBuyCityModal } from '../../ui/modals.js';
 import { toggleDebugStoreVisible, setDebugStoreTab, updateDebugStore } from '../../svelte/stores/debugStore.js';
 import {
   ensureGameStarted,

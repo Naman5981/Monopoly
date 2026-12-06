@@ -12,7 +12,6 @@ export * from './modals/sellRent.js';
 export * from '../game/engine/auction.js';
 export * from './modals/chanceWheel.js';
 export * from './modals/inspector.js';
-export * from './modals/trade.js';
 export * from './modals/victory.js';
 export * from './modals/system.js';
 export * from './modals/leaderboard.js';

@@ -7,7 +7,6 @@ import { createSafeLobbyStatePacket } from '../../src/network/protocol.js';
 import { networkState, broadcastAction } from '../../src/network/p2p.js';
 import { gameState, matchSettings, setupPlayers } from '../../src/game/state.js';
 import { togglePlayerTeam } from '../../src/ui/setup/playerCards.js';
-import { completeTradeTransfer } from '../../src/ui/modals/trade.js';
 import { executeIncomingNetworkAction } from '../../src/network/p2pActions.js';
 import { BOARD_TILES } from '../../src/game/data.js';
 
@@ -50,18 +49,6 @@ describe('Multiplayer Mode Bug Fixes & Edge Cases (/bug-hunter)', () => {
 
     assert.equal(matchSettings.customPlayers[1].teamId, 0, 'Guest teamId should flip from 1 to 0');
     assert.equal(setupPlayers[1].teamId, 0, 'Setup player teamId should flip from 1 to 0');
-  });
-
-  it('voids trade transfer completely if all offered properties were lost before acceptance', () => {
-    // Tile 22 is already owned by Player 1 (lost by Player 0)
-    gameState.properties[22] = { owner: 1, level: 0 };
-    gameState.properties[6] = { owner: 1, level: 0 };
-
-    // Player 0 offers Paris (22) in exchange for Athens (6)
-    const result = completeTradeTransfer(0, 1, 0, 0, [22], [6]);
-
-    assert.equal(result, false, 'Trade should be voided because Paris was lost by Player 0');
-    assert.equal(gameState.properties[6].owner, 1, 'Athens should remain with Player 1');
   });
 
   it('ACTION_TEAM_BAILOUT updates player balances across peers in multiplayer', () => {

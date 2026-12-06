@@ -129,18 +129,6 @@ import {
   openPortfolioModal,
   closePortfolioModal,
   handleModalBackdropClick,
-  openTradeModal,
-  closeTradeModal,
-  handleTradeDeclined,
-  populateTradePartnerProps,
-  executeTradeOffer,
-  acceptTradeCounterOffer,
-  rejectTradeCounterOffer,
-  showIncomingTradeOfferModal,
-  acceptIncomingTrade,
-  counterIncomingTrade,
-  declineIncomingTrade,
-  closeIncomingTradeModal,
   openRulesModal,
   closeRulesModal,
   sendQuickEmote,
@@ -290,18 +278,6 @@ window.handlePayIslandBail = handlePayIslandBail;
 window.openPortfolioModal = openPortfolioModal;
 window.closePortfolioModal = closePortfolioModal;
 window.handleModalBackdropClick = handleModalBackdropClick;
-window.openTradeModal = openTradeModal;
-window.closeTradeModal = closeTradeModal;
-window.handleTradeDeclined = handleTradeDeclined;
-window.populateTradePartnerProps = populateTradePartnerProps;
-window.executeTradeOffer = executeTradeOffer;
-window.acceptTradeCounterOffer = acceptTradeCounterOffer;
-window.rejectTradeCounterOffer = rejectTradeCounterOffer;
-window.showIncomingTradeOfferModal = showIncomingTradeOfferModal;
-window.acceptIncomingTrade = acceptIncomingTrade;
-window.counterIncomingTrade = counterIncomingTrade;
-window.declineIncomingTrade = declineIncomingTrade;
-window.closeIncomingTradeModal = closeIncomingTradeModal;
 window.cycleGameSpeed = cycleGameSpeed;
 window.updateGameSpeedUI = updateGameSpeedUI;
 window.resetCameraView = resetCameraView;
@@ -748,8 +724,6 @@ function initApp() {
         closeRulesModal();
       } else if (!document.getElementById('modal-portfolio')?.classList.contains('hidden')) {
         closePortfolioModal();
-      } else if (!document.getElementById('modal-trade')?.classList.contains('hidden')) {
-        closeTradeModal();
       } else if (!document.getElementById('modal-buyout-city')?.classList.contains('hidden')) {
         passBuyoutCity();
       } else if (!document.getElementById('modal-tile-inspector')?.classList.contains('hidden')) {

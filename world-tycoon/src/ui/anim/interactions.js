@@ -182,25 +182,6 @@ export function animateBuildingUpgradeBounce(target = '#upgrade-city-3d-canvas')
 }
 
 /**
- * Bot Trade Proposal Handshake Pop
- * @param {string|HTMLElement} target - Trade modal card
- */
-export function animateBotTradeHandshake(target = '#modal-incoming-trade-card, #modal-incoming-trade .game-modal-shell, #modal-trade-offer .game-modal-shell') {
-  if (typeof anime === 'undefined' || isReducedMotion()) return;
-  const el = typeof target === 'string' ? document.querySelector(target) : target;
-  if (!el) return;
-
-  anime.remove(el);
-  anime({
-    targets: el,
-    scale: [0.75, 1.08, 1],
-    rotate: [-5, 0],
-    duration: 550,
-    easing: 'spring(1, 80, 10, 0)'
-  });
-}
-
-/**
  * Dice Slingshot Pullback & Snap
  * @param {HTMLElement} btn - Roll dice button element
  */

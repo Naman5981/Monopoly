@@ -1,5 +1,4 @@
 <script>
-  import TradeModal from './TradeModal.svelte';
   import BuyoutModal from './BuyoutModal.svelte';
   import InspectorModal from './InspectorModal.svelte';
   import ChanceWheelModal from './ChanceWheelModal.svelte';
@@ -20,7 +19,6 @@
 </script>
 
 <div class="game-modals-svelte-root">
-  <TradeModal />
   <BuyoutModal />
   <InspectorModal />
   <ChanceWheelModal />

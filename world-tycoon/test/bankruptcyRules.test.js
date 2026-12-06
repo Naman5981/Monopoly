@@ -62,11 +62,4 @@ describe('Bankruptcy Rules & Creditor Asset Recovery (/clean-code /bug-hunter)',
     assert.equal(gameState.properties[3].owner, null, 'Properties must revert to unowned');
     assert.equal(gameState.properties[1].level, 0, 'Building levels reset to 0');
   });
-
-  it('cleans up window.resumeBotTurnAfterTrade on cancelAllGameTimers', () => {
-    window.resumeBotTurnAfterTrade = () => {};
-    assert.equal(typeof window.resumeBotTurnAfterTrade, 'function');
-    cancelAllGameTimers();
-    assert.equal(window.resumeBotTurnAfterTrade, null, 'window.resumeBotTurnAfterTrade must be nulled');
-  });
 });

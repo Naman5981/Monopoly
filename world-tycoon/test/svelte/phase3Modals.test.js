@@ -12,7 +12,6 @@ setupBrowserMocks();
 import { modalStore, updateModalSlice, closeAllModalsInStore } from '../../src/svelte/stores/modalStore.js';
 import { gameState } from '../../src/game/state.js';
 import { BOARD_TILES } from '../../src/game/data.js';
-import { openTradeModal, closeTradeModal } from '../../src/ui/modals/trade.js';
 import { openBuyoutCityModal, passBuyoutCity, clearBuyoutTimers } from '../../src/ui/modals/buyoutCity.js';
 import { openInspectorModal, closeInspectorModal } from '../../src/ui/modals/inspector.js';
 import { openChanceWheelModal, spinChanceWheel, clearChanceTimers } from '../../src/ui/modals/chanceWheel.js';
@@ -37,34 +36,15 @@ describe('Phase 3: Modal Consolidation & Reactive Modal Store (/clean-code)', ()
     });
   });
 
-  it('initializes modalStore with all 5 modal slices hidden', () => {
+  it('initializes modalStore with modal slices hidden', () => {
     let state;
     const unsub = modalStore.subscribe(val => { state = val; });
     unsub();
 
-    assert.equal(state.trade.visible, false);
     assert.equal(state.buyout.visible, false);
     assert.equal(state.inspector.visible, false);
     assert.equal(state.chanceWheel.visible, false);
     assert.equal(state.festivalBoost.visible, false);
-  });
-
-  it('updates trade modal state on openTradeModal and closeTradeModal', () => {
-    openTradeModal();
-
-    let state;
-    const unsub1 = modalStore.subscribe(val => { state = val; });
-    unsub1();
-
-    assert.equal(state.trade.visible, true);
-    assert.ok(state.trade.myWallet.length > 0);
-
-    closeTradeModal();
-
-    const unsub2 = modalStore.subscribe(val => { state = val; });
-    unsub2();
-
-    assert.equal(state.trade.visible, false);
   });
 
   it('updates buyout modal state on openBuyoutCityModal and passBuyoutCity', () => {
@@ -158,7 +138,6 @@ describe('Phase 3: Modal Consolidation & Reactive Modal Store (/clean-code)', ()
   });
 
   it('resets all modals with closeAllModalsInStore', () => {
-    updateModalSlice('trade', { visible: true });
     updateModalSlice('buyout', { visible: true });
     updateModalSlice('inspector', { visible: true });
 
@@ -168,7 +147,6 @@ describe('Phase 3: Modal Consolidation & Reactive Modal Store (/clean-code)', ()
     const unsub = modalStore.subscribe(val => { state = val; });
     unsub();
 
-    assert.equal(state.trade.visible, false);
     assert.equal(state.buyout.visible, false);
     assert.equal(state.inspector.visible, false);
     assert.equal(state.chanceWheel.visible, false);

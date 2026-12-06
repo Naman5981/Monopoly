@@ -26,7 +26,6 @@
 
   function onLobby() { window.handleLobbyButtonClick?.(); }
   function onCities() { window.openPortfolioModal?.(); }
-  function onTrade() { window.openTradeModal?.(); }
   function onSpeed() { window.cycleGameSpeed?.(); }
   function onEventLog() { window.toggleEventLogDrawer?.(); mobileMenuOpen = false; }
   function onCopyRoom() { window.copyRoomInviteLink?.(); }
@@ -72,11 +71,6 @@
       <i class="fa-solid fa-city text-indigo-600"></i>
       <span class="hidden md:inline text-xs">Manage Cities</span>
       <span class="md:hidden text-xs">Cities</span>
-    </button>
-    <div class="hud-top-left-sep h-4 w-px bg-slate-300/60 hidden"></div>
-    <button id="btn-trade" onclick={onTrade} class="hud-pill text-emerald-950 transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Trade Properties with Opponents" aria-label="Trade Properties">
-      <i class="fa-solid fa-handshake text-emerald-600"></i>
-      <span class="text-xs">Trade</span>
     </button>
   </div>
 

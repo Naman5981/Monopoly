@@ -404,14 +404,6 @@ export function handleGuestReceivedMessage(msg) {
       if (msg.playerIdx !== undefined && gameState.players && gameState.players[msg.playerIdx]) {
         gameState.players[msg.playerIdx].isAI = true;
       }
-      if (typeof window !== 'undefined' && typeof window.getActiveIncomingTradeProposal === 'function') {
-        const prop = window.getActiveIncomingTradeProposal();
-        if (prop && (prop.proposerIdx === msg.playerIdx || prop.targetIdx === msg.playerIdx)) {
-          if (typeof window.closeIncomingTradeModal === 'function') {
-            window.closeIncomingTradeModal(true);
-          }
-        }
-      }
       const leavingName = setupPlayers[msg.playerIdx]?.name || `Player ${msg.playerIdx !== undefined ? msg.playerIdx + 1 : ''}`;
       logEvent(`⚠️ <strong>${leavingName}</strong> disconnected (converted to AI).`);
       updateMultiplayerUI();
@@ -550,8 +542,6 @@ export function handleGuestReceivedMessage(msg) {
     case 'ACTION_AUCTION_BID':
     case 'ACTION_AUCTION_PASS':
     case 'ACTION_AUCTION_CONCLUDE':
-    case 'ACTION_TRADE_OFFER':
-    case 'ACTION_TRADE_RESPONSE':
     case 'ACTION_SETTLE_RENT':
     case 'ACTION_BANKRUPTCY':
     case 'ACTION_FESTIVAL_BOOST':

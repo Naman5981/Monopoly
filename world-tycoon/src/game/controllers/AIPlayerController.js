@@ -9,8 +9,6 @@ import { IPlayerController } from './IPlayerController.js';
 import { gameState, debugState, matchSettings, localPlayerIdx } from '../state.js';
 import { setStatusPill, logEvent, updateRollButtonsUI } from '../../ui/hud.js';
 import { showSpeechBubble } from '../../three/scene.js';
-import { generateProactiveBotTrade } from '../trading.js';
-import { showIncomingTradeOfferModal } from '../../ui/modals.js';
 import { networkState } from '../../network/p2p.js';
 
 function getGameDelay(ms) {
@@ -59,25 +57,6 @@ export class AIPlayerController extends IPlayerController {
     if (debugState?.freezeAI) {
       logEvent(`⏸️ <strong>[DEBUG]</strong> AI roll paused for <strong>${p.name}</strong> (AI Frozen).`);
       return;
-    }
-
-    // Check proactive bot trade offer to local player in single-player mode.
-    // In multiplayer, suppress proactive bot trade pauses to prevent stalling remote peers.
-    if (!networkState.isMultiplayer) {
-      const humanIdx = localPlayerIdx || 0;
-      const botTrade = generateProactiveBotTrade(this.playerIndex);
-      if (botTrade && botTrade.targetIdx === humanIdx && !gameState.players[humanIdx]?.bankrupt) {
-        AIPlayerController.cancelTimer();
-        window.resumeBotTurnAfterTrade = () => {
-          window.resumeBotTurnAfterTrade = null;
-          if (!gameState.gameStarted || gameState.phase === 'SETUP' || gameState.phase === 'VICTORY') return;
-          if (typeof executeRollFn === 'function') {
-            executeRollFn();
-          }
-        };
-        showIncomingTradeOfferModal(botTrade);
-        return;
-      }
     }
 
     AIPlayerController.cancelTimer();

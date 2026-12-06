@@ -7,23 +7,6 @@
 import { writable } from 'svelte/store';
 
 const initialModalState = {
-  trade: {
-    visible: false,
-    partnerIdx: null,
-    partners: [],
-    selectedPartnerIdx: null,
-    myProperties: [],
-    partnerProperties: [],
-    statusMessage: '',
-    isWaiting: false,
-    incomingTrade: {
-      visible: false,
-      botName: '',
-      theyOfferProps: [],
-      theyReqProps: [],
-      rationale: ''
-    }
-  },
   buyout: {
     visible: false,
     tile: null,
@@ -216,7 +199,7 @@ export function isAnyModalOpen() {
   for (const key of Object.keys(currentModalState)) {
     const slice = currentModalState[key];
     if (!slice) continue;
-    if (slice.visible || slice.resultVisible || slice.noPropertiesVisible || slice.incomingTrade?.visible) {
+    if (slice.visible || slice.resultVisible || slice.noPropertiesVisible) {
       return true;
     }
   }
@@ -229,7 +212,7 @@ if (typeof window !== 'undefined') {
 
 /**
  * Updates a specific modal slice in modalStore.
- * @param {'trade' | 'buyout' | 'inspector' | 'chanceWheel' | 'festivalBoost' | 'buyCity' | 'upgradeCity' | 'sellCities' | 'auction' | 'portfolio' | 'rules' | 'victory' | 'wardrobe'} modalKey
+ * @param {'buyout' | 'inspector' | 'chanceWheel' | 'festivalBoost' | 'buyCity' | 'upgradeCity' | 'sellCities' | 'auction' | 'portfolio' | 'rules' | 'victory' | 'wardrobe'} modalKey
  * @param {Record<string, any>} patch
  */
 export function updateModalSlice(modalKey, patch) {
@@ -249,7 +232,6 @@ export function updateModalSlice(modalKey, patch) {
 export function closeAllModalsInStore() {
   modalStore.update(state => {
     const nextState = {
-      trade: { ...state.trade, visible: false, incomingTrade: { ...state.trade.incomingTrade, visible: false } },
       buyout: { ...state.buyout, visible: false },
       inspector: { ...state.inspector, visible: false },
       chanceWheel: { ...state.chanceWheel, visible: false, resultVisible: false },
@@ -302,11 +284,6 @@ function syncModalDom(modalKey, slice) {
       if (passBtn && slice.secondsLeft !== undefined) {
         passBtn.innerHTML = `PASS (${slice.secondsLeft}s)`;
       }
-      break;
-    }
-    case 'trade': {
-      toggleElementVisibility('modal-trade', slice.visible);
-      toggleElementVisibility('modal-incoming-trade', slice.incomingTrade?.visible);
       break;
     }
     case 'inspector': {

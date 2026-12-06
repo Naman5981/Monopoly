@@ -35,7 +35,7 @@ export function showTurnLockToast(msg = 'Wait for your turn to manage cities!') 
   }, 2200);
 }
 
-/** Update the roll / end-turn buttons and manage-cities / trade pill locks. */
+/** Update the roll / end-turn buttons and manage-cities pill locks. */
 export function updateRollButtonsUI(isHumanTurnActionable) {
   const btnCenter = document.getElementById('btn-center-roll');
   const btnBottom = document.getElementById('btn-bottom-roll');
@@ -74,18 +74,11 @@ export function updateRollButtonsUI(isHumanTurnActionable) {
 
   const btnManage = document.getElementById('btn-manage-cities');
   const iconManage = document.getElementById('icon-manage-cities');
-  const btnTrade = document.getElementById('btn-trade');
-  const iconTrade = document.getElementById('icon-trade');
 
   if (btnManage) {
     btnManage.classList.remove('pill-locked');
     btnManage.removeAttribute('aria-disabled');
     if (iconManage) iconManage.className = 'fa-solid fa-city text-indigo-600';
-  }
-  if (btnTrade) {
-    btnTrade.classList.remove('pill-locked');
-    btnTrade.removeAttribute('aria-disabled');
-    if (iconTrade) iconTrade.className = 'fa-solid fa-handshake text-emerald-600';
   }
 
   const rollStation = document.getElementById('hud-roll-station');

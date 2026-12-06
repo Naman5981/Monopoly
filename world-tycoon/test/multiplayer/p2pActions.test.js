@@ -450,22 +450,17 @@ describe('P2P Action Dispatcher & Executor', () => {
       unsubscribe();
     });
 
-    it('routes auctions, trades, and world tours properly', () => {
+    it('routes auctions and world tours properly', () => {
       let auctionMsg = null;
-      let tradeMsg = null;
       let tourData = null;
 
       registerNetworkCallbacks({
         onAuctionAction: (msg) => { auctionMsg = msg; },
-        onTradeAction: (msg) => { tradeMsg = msg; },
         onWorldTour: (playerIdx, destTileId) => { tourData = { playerIdx, destTileId }; }
       });
 
       executeIncomingNetworkAction({ type: 'ACTION_AUCTION_BID', senderIdx: 0, bidAmount: 150000 });
       assert.equal(auctionMsg.bidAmount, 150000);
-
-      executeIncomingNetworkAction({ type: 'ACTION_TRADE_OFFER', senderIdx: 0, targetIdx: 1 });
-      assert.equal(tradeMsg.targetIdx, 1);
 
       executeIncomingNetworkAction({ type: 'ACTION_WORLD_TOUR', senderIdx: 0, playerIdx: 0, destTileId: 15 });
       assert.deepEqual(tourData, { playerIdx: 0, destTileId: 15 });

@@ -66,11 +66,6 @@ import {
   openMonopolyCelebrationModal,
   checkAndTriggerMonopoly,
   triggerMonopolyThreatAlert,
-  showIncomingTradeOfferModal,
-  completeTradeTransfer,
-  closeIncomingTradeModal,
-  closeTradeModal,
-  handleTradeDeclined,
   showChanceAwardPopup,
   handleRemoteChancePrize,
   executeRemoteChanceSpin,
@@ -332,41 +327,6 @@ export function initEngine() {
       } else if (msg.type === 'ACTION_AUCTION_CONCLUDE') {
         if (!networkState.isHost) {
           applyAuctionConcludeFromHost(msg);
-        }
-      }
-    },
-    onTradeAction: (msg) => {
-      if (msg.type === 'ACTION_TRADE_OFFER') {
-        if (msg.targetIdx === networkState.localPlayerIdx && msg.proposal) {
-          closeTradeModal();
-          showIncomingTradeOfferModal(msg.proposal);
-        }
-      } else if (msg.type === 'ACTION_TRADE_RESPONSE') {
-        const p = msg.proposal;
-        if (p) {
-          const proposerIdx = p.proposerIdx !== undefined ? p.proposerIdx : p.giverIdx;
-          const targetIdx = p.targetIdx !== undefined ? p.targetIdx : p.receiverIdx;
-          if (msg.accepted) {
-            try {
-              completeTradeTransfer(proposerIdx, targetIdx, p.offerCash || 0, p.reqCash || 0, p.offerTileIds, p.reqTileIds);
-              const proposer = gameState.players[proposerIdx];
-              const target = gameState.players[targetIdx];
-              logEvent(`🤝 <strong>Trade Deal Struck!</strong> ${target ? target.name : 'Player'} accepted ${proposer ? proposer.name : 'Player'}'s proposal.`);
-            } catch (err) {
-              console.error('[P2P Trade Action Error]', err);
-            } finally {
-              closeTradeModal();
-              closeIncomingTradeModal(false);
-            }
-          } else {
-            const target = gameState.players[targetIdx];
-            logEvent(`❌ <strong>${target ? target.name : 'Player'}</strong> declined the trade offer.`);
-            handleTradeDeclined(target ? target.name : 'Partner');
-            closeIncomingTradeModal(true);
-          }
-        } else {
-          closeTradeModal();
-          closeIncomingTradeModal(false);
         }
       }
     },
