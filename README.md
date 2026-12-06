@@ -1,22 +1,22 @@
 # World Tycoon: Global Edition
 
-[![Three.js](https://img.shields.io/badge/Three.js-r128-black?style=for-the-badge&logo=three.js)](https://threejs.org/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.169-black?style=for-the-badge&logo=three.js)](https://threejs.org/)
+[![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?style=for-the-badge&logo=svelte)](https://svelte.dev/)
 [![WebRTC](https://img.shields.io/badge/WebRTC-PeerJS-339933?style=for-the-badge&logo=webrtc)](https://peerjs.com/)
-[![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
+[![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
 
-A 3D Monopoly board game built with Three.js, WebRTC (PeerJS), and Tailwind CSS. Play solo against AI bots or start an online match with friends using a 4-character room code at [worldtycoon.vercel.app](https://worldtycoon.vercel.app).
+A 3D isometric Monopoly-style board game built with Three.js, Svelte 5, WebRTC (PeerJS), and Tailwind CSS. Play live in the browser at **[worldtycoon.vercel.app](https://worldtycoon.vercel.app)** — solo against AI bots or online with friends using a 4-character room code.
 
 ---
 
 ## Features
 
-- **P2P Multiplayer**: Share a 4-digit code or link to play with friends over WebRTC. No account setup or dedicated server needed.
-- **Solo Play with AI**: Fill any empty seat with an AI bot for quick offline matches.
-- **3D Board**: 32 international cities, animated road traffic, day/sunset/night lighting modes, and visible houses and skyscrapers on tiles.
-- **Property Trading & Upgrades**: Buy cities, complete color sets, construct houses and skyscrapers, trade with opponents, and collect rent.
-- **Special Tiles**: Tropical Island jail, World Festival rent boost, World Tour Airport fast-travel, and Chance wheels.
-- **Avatars & Reactions**: 4 character archetypes (Aviator, Banker, Explorer, Cyber Nova), custom colors, and animated emoji reactions.
-- **Synthesized Audio**: Sound effects for dice rolls, token moves, purchases, and victory celebrations built with the Web Audio API.
+- **2–8 Players & 4v4 Team Mode**: Play Solo Free-For-All or Team Mode (2v2, 3v3, 4v4) with shared color-set monopolies, teammate rent immunity, and team bailouts.
+- **P2P Multiplayer**: Share a 4-character room code or invite link to play with friends over WebRTC with automatic host/guest state sync and reconnect recovery.
+- **Two 3D Board Editions**: Switch between **World Edition** (including `BALI` and `RIVIERA` resorts) and **Rajasthan Edition** (`MOUNT ABU` and `SAM DUNES`), with Day, Sunset, Night, and Cyberpunk lighting themes.
+- **Hostile Buyouts, Auctions & Landmarks**: Complete color sets, upgrade cities into immune Skyscraper Landmarks, execute 2× Hostile Buyouts on rival cities, and bid in Public Auctions. Resorts are immune to hostile buyouts and can only be acquired from another player when sold at auction.
+- **Desktop & Mobile Landscape UI**: Adaptive HUD with fullscreen toggle, touch pinch-to-zoom, live Empire Standings & Net Worth Trajectory chart, and automatic match resume across refreshes.
+- **Synthesized Audio**: Procedural Web Audio sound effects and adaptive music for dice rolls, token hops, auctions, and victories.
 
 ---
 
@@ -24,40 +24,30 @@ A 3D Monopoly board game built with Three.js, WebRTC (PeerJS), and Tailwind CSS.
 
 | Action | Input |
 | :--- | :--- |
-| Roll dice / Confirm turn | `Space` or click Roll |
-| Rotate camera | Right-click + drag, or Middle-click + drag |
+| Roll dice / Confirm turn | `Space` or click **Roll** |
+| Inspect / Upgrade a city | Click the city tile directly on the 3D board |
+| Rotate camera | Right-click + drag, Middle-click + drag, or top-right camera controls |
 | Pan camera | Left-click + drag |
-| Zoom | Mouse wheel |
-| Send reactions | Click emojis on the bottom dock |
+| Zoom | Mouse wheel or two-finger pinch on mobile |
 
 ---
 
-## Running Locally
+## Local Development
 
-### Option 1: Development Server (Node.js)
 ```bash
 cd world-tycoon
 npm install
 npm run dev
 ```
+
 Open `http://localhost:5173` in your browser.
 
-### Option 2: PowerShell Server
-```powershell
-powershell -ExecutionPolicy Bypass -File .\server.ps1
-```
-Open `http://localhost:3000` in your browser.
+### Useful Scripts
 
-### Option 3: Windows Batch Script
-Double-click `run.bat` in the project root.
-
----
-
-## Building the Windows Executable
-
-To compile `WorldTycoon.exe` from source:
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build_exe.ps1
+```bash
+cd world-tycoon
+npm test       # Run Node unit test suites
+npm run build  # Compile Tailwind CSS and build production bundle to dist/
 ```
 
 ---
