@@ -7,7 +7,7 @@ import { BOARD_TILES, PLAYER_THEMES } from '../../game/data.js';
 import { gameState, matchSettings } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
 import { playSFX } from '../../game/audio.js';
-import { calculatePlayerNetWorth, countCompletedColorGroups } from '../../game/rules.js';
+import { calculatePlayerNetWorth, calculateTeamNetWorth, countCompletedColorGroups } from '../../game/rules.js';
 import { networkState } from '../../network/p2p.js';
 import { isLobbyScreenActive, closeOtherInformationalModals } from './common.js';
 import { animateModalSpringOpen, animateModalSpringClose } from '../anim.js';
@@ -89,11 +89,20 @@ export function renderLeaderboardModal() {
 
   const roundCount = Math.max(0, (gameState.netWorthHistory?.length || 1) - 1);
 
+  const isTeamMode = matchSettings.gameMode === 'team';
+  const teamTotals = isTeamMode ? {
+    redFormatted: fmtMoney(calculateTeamNetWorth(0)),
+    blueFormatted: fmtMoney(calculateTeamNetWorth(1)),
+  } : null;
+
   updateModalSlice('leaderboard', {
     visible: true,
     matchTimerText,
+    timeRemainingShort: timeStr,
     summaryText,
     roundCount,
+    isTeamMode,
+    teamTotals,
     standings: formattedStandings,
     historyChart: buildNetWorthChartData()
   });
