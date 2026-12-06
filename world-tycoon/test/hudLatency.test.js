@@ -90,21 +90,6 @@ describe('HUD Buttons Activation Latency Benchmark (/bug-hunter)', () => {
     });
   });
 
-  it('ensures Manage Cities button never locks with padlock during non-actionable turn phases', () => {
-    // Simulate non-actionable turn (e.g. AI turn or MOVING phase)
-    updateRollButtonsUI(false);
-
-    const btnManage = document.getElementById('btn-manage-cities');
-    const iconManage = document.getElementById('icon-manage-cities');
-
-    assert.ok(btnManage, 'btn-manage-cities element exists');
-
-    assert.equal(btnManage.classList.contains('pill-locked'), false, 'btn-manage-cities must not have pill-locked');
-
-    assert.ok(iconManage.className.includes('fa-city'), 'icon-manage-cities must show city icon, not padlock');
-    assert.ok(!iconManage.className.includes('fa-lock'), 'icon-manage-cities must NOT show padlock');
-  });
-
   it('toggles audio mute state properly', async () => {
     const mod = await import('../src/game/state.js');
     const initial = mod.soundEnabled;

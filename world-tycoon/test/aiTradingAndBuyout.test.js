@@ -9,7 +9,9 @@ import {
   shouldAIBuyoutTile,
   resetBuyoutMemory
 } from '../src/game/engine/strategies/PropertyLandingStrategy.js';
-import { calculateBuyoutCost } from '../src/ui/modals/buyoutCity.js';
+import { calculateBuyoutCost, openBuyoutCityModal } from '../src/ui/modals/buyoutCity.js';
+import { startSoldPropertiesAuctionSequence, placeAuctionBid } from '../src/game/engine/auction.js';
+import { modalStore } from '../src/svelte/stores/modalStore.js';
 
 describe('AI Hostile Buyout Rebalancing (/bug-hunter)', () => {
   let cairoTile, mumbaiTile, monacoTile, istanbulTile;
@@ -89,6 +91,50 @@ describe('AI Hostile Buyout Rebalancing (/bug-hunter)', () => {
       assert.equal(cost, 0, 'Skyscraper buyout cost must be 0');
       const decision = shouldAIBuyoutTile(1, mumbaiTile, gameState.properties[mumbaiTile.id], cost);
       assert.equal(decision, false, 'Skyscraper is immune to AI hostile buyout');
+    });
+
+    it('makes Resort tiles (BALI / RIVIERA) immune to hostile buyout for both humans and AI', () => {
+      const baliTile = BOARD_TILES[7];
+      assert.equal(baliTile.name, 'BALI');
+      assert.equal(baliTile.type, 'resort');
+
+      gameState.properties[baliTile.id].owner = 0;
+      const cost = calculateBuyoutCost(baliTile, gameState.properties[baliTile.id]);
+      assert.equal(cost, 0, 'Resort buyout cost must be 0');
+
+      assert.equal(
+        shouldAIBuyoutTile(1, baliTile, gameState.properties[baliTile.id], 400000),
+        false,
+        'AI must never hostile-buyout a Resort'
+      );
+
+      let modalState;
+      const unsub = modalStore.subscribe(v => { modalState = v.buyout; });
+      openBuyoutCityModal(baliTile, false);
+      unsub();
+      assert.equal(modalState.visible, false, 'Buyout modal must not open on a Resort');
+    });
+
+    it('allows another player to acquire an owned Resort only when sold into Public Auction', () => {
+      const baliTile = BOARD_TILES[7];
+      gameState.properties[baliTile.id].owner = 0;
+      gameState.players[0].cash = 500000;
+      gameState.players[1].cash = 1000000;
+
+      // Owner 0 sells BALI into auction
+      gameState.properties[baliTile.id].owner = null;
+      startSoldPropertiesAuctionSequence([baliTile], 0, false);
+
+      assert.equal(gameState.auction.active, true, 'Auction must start for sold Resort');
+      assert.equal(gameState.auction.tile.id, baliTile.id);
+
+      const validBid = gameState.auction.currentBid + gameState.auction.increments[0];
+      // Seller (0) cannot bid, Rival (1) can bid
+      const sellerBid = placeAuctionBid(validBid, 0);
+      assert.equal(sellerBid, false, 'Seller cannot bid on their own auctioned Resort');
+
+      const rivalBid = placeAuctionBid(validBid, 1);
+      assert.equal(rivalBid, true, 'Other player can bid on the auctioned Resort');
     });
   });
 });

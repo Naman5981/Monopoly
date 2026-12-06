@@ -78,7 +78,7 @@
         <div>
           <div class="text-xs font-black uppercase tracking-wider" style="color: var(--wt-accent-purple);">Hostile Buyouts & Landmark Caps</div>
           <div class="wt-muted text-xs font-medium mt-0.5">
-            Take over rival cities for 2× price. Seller receives 1.4× + houses; 30% is burned as <strong style="color: var(--wt-text);">Bank Tax</strong>. On the 2nd takeover, the city locks forever as an immune <strong style="color: var(--wt-text);">Protected Landmark</strong>!
+            Take over rival cities for 2× price. Seller receives 1.4× + houses; 30% is burned as <strong style="color: var(--wt-text);">Bank Tax</strong>. On the 2nd takeover, the city locks forever as an immune <strong style="color: var(--wt-text);">Protected Landmark</strong>! <strong style="color: var(--wt-text);">Resorts</strong> are immune to hostile buyouts and can only be acquired from another player when sold at auction.
           </div>
         </div>
       </div>

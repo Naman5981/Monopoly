@@ -25,7 +25,6 @@
   });
 
   function onLobby() { window.handleLobbyButtonClick?.(); }
-  function onCities() { window.openPortfolioModal?.(); }
   function onSpeed() { window.cycleGameSpeed?.(); }
   function onEventLog() { window.toggleEventLogDrawer?.(); mobileMenuOpen = false; }
   function onCopyRoom() { window.copyRoomInviteLink?.(); }
@@ -63,14 +62,6 @@
     <button id="btn-top-lobby" onclick={onLobby} class="hud-pill text-indigo-950 font-bold cursor-pointer transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Return to Lobby" aria-label="Return to Lobby">
       <i class="fa-solid fa-house text-indigo-600"></i>
       <span class="text-xs">Lobby</span>
-    </button>
-
-    <div class="hud-top-left-sep h-5 w-px bg-slate-300/60 hidden sm:block"></div>
-
-    <button id="btn-manage-cities" onclick={onCities} class="hud-pill text-indigo-950 transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Manage Cities" aria-label="Manage Cities Portfolio">
-      <i class="fa-solid fa-city text-indigo-600"></i>
-      <span class="hidden md:inline text-xs">Manage Cities</span>
-      <span class="md:hidden text-xs">Cities</span>
     </button>
   </div>
 
@@ -117,7 +108,15 @@
     {/if}
 
     <button id="btn-hud-lighting" onclick={onLight} class="hud-pill text-slate-700" title="Toggle Lighting Theme" aria-label="Toggle Lighting Atmosphere">
-      <i class="fa-solid fa-sun text-amber-500"></i>
+      {#if state.lightingMode === 'Night'}
+        <i class="fa-solid fa-moon text-indigo-400"></i>
+      {:else if state.lightingMode === 'Sunset'}
+        <i class="fa-solid fa-cloud-sun text-orange-400"></i>
+      {:else if state.lightingMode === 'Cyberpunk'}
+        <i class="fa-solid fa-bolt text-fuchsia-400"></i>
+      {:else}
+        <i class="fa-solid fa-sun text-amber-500"></i>
+      {/if}
       <span class="hidden sm:inline text-xs">{state.lightingMode || 'Day'}</span>
     </button>
 
@@ -126,7 +125,7 @@
       <button id="btn-sound" onclick={onToggleSound} class="text-slate-700 hover:text-slate-950 transition-colors cursor-pointer flex items-center justify-center p-1 rounded-full hover:bg-slate-100/80 active:scale-95 flex-shrink-0" title="Mute / Unmute Sound" aria-label="Mute or Unmute Sound">
         <i id="btn-sound-icon" class="fa-solid {state.soundEnabled && state.soundVolume > 0 ? (state.soundVolume >= 50 ? 'fa-volume-high' : 'fa-volume-low') : 'fa-volume-xmark'} text-xs text-sky-600"></i>
       </button>
-      <div class="hidden md:flex items-center gap-1.5 flex-shrink-0">
+      <div class="hidden xl:flex items-center gap-1.5 flex-shrink-0">
         <input id="sound-volume-slider" type="range" min="0" max="100" value={state.soundVolume} oninput={onVolumeInput} class="sound-slider min-w-[64px] w-16 sm:w-20 flex-shrink-0" title="Slide to adjust volume" aria-label="Sound volume slider">
         <span id="sound-volume-val" class="text-[11px] font-black tabular-nums text-slate-700 w-7 text-right flex-shrink-0">{state.soundVolume}%</span>
       </div>

@@ -53,6 +53,7 @@ export function shouldAIBuyoutTile(playerIdx, tile, st, buyoutCost) {
   const player = gameState.players[playerIdx];
   if (!player || !player.isAI || player.bankrupt) return false;
   if (!tile || !st || st.owner === playerIdx || st.owner === null || isTeammate(st.owner, playerIdx)) return false;
+  if (tile.type === 'resort' || buyoutCost <= 0) return false;
 
   if ((st.level || 0) >= 4) return false;
   if (player.cash < buyoutCost + 600000) return false;

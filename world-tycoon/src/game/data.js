@@ -37,7 +37,7 @@ const WORLD_BOARD_TILES = [
   { id: 4,  name: 'BENGALURU',  price: 180000, rent: [40000, 110000, 260000, 440000, 650000], houseCost: 100000, type: 'city',   group: 'lightblue' },
   { id: 5,  name: 'BANGKOK',    price: 190000, rent: [45000, 120000, 280000, 470000, 700000], houseCost: 100000, type: 'city',   group: 'lightblue' },
   { id: 6,  name: 'ATHENS',     price: 200000, rent: [50000, 130000, 300000, 500000, 750000], houseCost: 100000, type: 'city',   group: 'lightblue' },
-  { id: 7,  name: 'RESORT',     price: 200000, rent: [60000, 140000, 280000, 500000, 500000], type: 'resort' },
+  { id: 7,  name: 'BALI',       price: 200000, rent: [60000, 140000, 280000, 500000, 500000], type: 'resort' },
 
   // Left Corner (8)
   { id: 8,  name: 'ISLAND',     subtitle: 'Roll double to leave', type: 'island' },

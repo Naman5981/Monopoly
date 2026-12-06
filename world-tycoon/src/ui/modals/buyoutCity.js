@@ -46,6 +46,7 @@ export function clearBuyoutTimers() {
 
 export function calculateBuyoutCost(tile, propState) {
   if (!tile || !propState) return 0;
+  if (tile.type === 'resort') return 0; // Resorts are immune to hostile buyout; only acquired via bank or seller auction
   if ((propState.level || 0) >= 4) return 0; // Maxed skyscrapers are immune to hostile takeover
   if ((propState.takeoverCount || 0) >= 2) return 0; // Protected landmark after 2 takeovers
   const baseCost = (tile.price || 0) * 2;
@@ -144,7 +145,7 @@ export function confirmBuyoutCity() {
   const prevOwnerIdx = st.owner;
   const prevOwner = gameState.players[prevOwnerIdx];
   const buyoutCost = calculateBuyoutCost(tile, st);
-  if (p.cash < buyoutCost) return;
+  if (buyoutCost <= 0 || p.cash < buyoutCost) return;
 
   const basePrice = (tile.price || 0) * 2;
   const housesCost = (st.level || 0) * (tile.houseCost || 0);

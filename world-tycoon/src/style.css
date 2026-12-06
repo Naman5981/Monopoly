@@ -86,12 +86,12 @@ body.theme-dark-ui {
   --wt-accent-sky: #38bdf8;
   --wt-accent-rose: #fb7185;
   --wt-accent-purple: #c084fc;
-  --wt-pill-bg: rgba(30, 41, 59, 0.94);
-  --wt-pill-border: rgba(148, 163, 184, 0.28);
+  --wt-pill-bg: #162032;
+  --wt-pill-border: rgba(148, 163, 184, 0.32);
   --wt-pill-text: #f8fafc;
-  --wt-pill-hover-bg: rgba(51, 65, 85, 0.96);
+  --wt-pill-hover-bg: #1e293b;
   --wt-pill-hover-border: rgba(148, 163, 184, 0.55);
-  --wt-status-bg: rgba(15, 23, 42, 0.96);
+  --wt-status-bg: #0f172a;
   --wt-status-border: rgba(255, 255, 255, 0.18);
   --wt-status-text: #f8fafc;
   --wt-status-strong: #fde047;
@@ -176,12 +176,43 @@ body.theme-dark-ui .hud-glass-capsule button:hover {
 }
 
 body.theme-dark-ui .hud-turn-timer-bg {
-  fill: rgba(15, 23, 42, 0.94);
-  stroke: rgba(148, 163, 184, 0.28);
+  fill: #0f172a;
+  stroke: rgba(148, 163, 184, 0.32);
 }
 
 body.theme-dark-ui .hud-turn-timer-text {
   color: #f8fafc !important;
+}
+
+body.theme-dark-ui #hud-camera-controls-pill {
+  border-color: var(--wt-pill-border) !important;
+}
+
+body.theme-dark-ui #hud-camera-controls-pill > span {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+body.theme-dark-ui .sound-slider {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+body.theme-dark-ui .sound-slider:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+
+body.theme-dark-ui .sound-slider::-webkit-slider-thumb {
+  background: #38bdf8;
+}
+
+body.theme-dark-ui .sound-slider::-moz-range-thumb {
+  background: #38bdf8;
+}
+
+.hud-pill:focus-visible,
+.hud-circle-icon-btn:focus-visible,
+#main-game-hud-bar button:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
 }
 
 body.theme-dark-ui .team-networth-pill {
@@ -195,8 +226,8 @@ body.theme-dark-ui .team-networth-pill .text-slate-900 {
 }
 
 body.theme-dark-ui #hud-mobile-utility-popover {
-  background: rgba(15, 23, 42, 0.96) !important;
-  border-color: rgba(148, 163, 184, 0.28) !important;
+  background: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
   color: #f1f5f9 !important;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55) !important;
 }
