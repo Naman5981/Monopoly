@@ -22,6 +22,7 @@
   function onCities() { window.openPortfolioModal?.(); }
   function onTrade() { window.openTradeModal?.(); }
   function onSpeed() { window.cycleGameSpeed?.(); }
+  function onEventLog() { window.toggleEventLogDrawer?.(); mobileMenuOpen = false; }
   function onCopyRoom() { window.copyRoomInviteLink?.(); }
   function onLight() { window.cycleLightingMode?.(); }
   function onToggleSound() {
@@ -53,19 +54,20 @@
 
 <header id="main-game-hud-bar" class="fixed top-2.5 sm:top-3 inset-x-3 sm:inset-x-5 z-40 hidden flex items-center justify-between pointer-events-none select-none gap-2 flex-nowrap">
   <!-- Left Pod: Navigation & Primary Actions -->
-  <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0">
+  <div class="hud-top-left-pod flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0">
     <button id="btn-top-lobby" onclick={onLobby} class="hud-pill text-indigo-950 font-bold cursor-pointer transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Return to Lobby" aria-label="Return to Lobby">
       <i class="fa-solid fa-house text-indigo-600"></i>
       <span class="text-xs">Lobby</span>
     </button>
 
-    <div class="h-5 w-px bg-slate-300/60 hidden sm:block"></div>
+    <div class="hud-top-left-sep h-5 w-px bg-slate-300/60 hidden sm:block"></div>
 
     <button id="btn-manage-cities" onclick={onCities} class="hud-pill text-indigo-950 transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Manage Cities" aria-label="Manage Cities Portfolio">
       <i class="fa-solid fa-city text-indigo-600"></i>
       <span class="hidden md:inline text-xs">Manage Cities</span>
       <span class="md:hidden text-xs">Cities</span>
     </button>
+    <div class="hud-top-left-sep h-4 w-px bg-slate-300/60 hidden"></div>
     <button id="btn-trade" onclick={onTrade} class="hud-pill text-emerald-950 transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Trade Properties with Opponents" aria-label="Trade Properties">
       <i class="fa-solid fa-handshake text-emerald-600"></i>
       <span class="text-xs">Trade</span>
@@ -80,7 +82,7 @@
     </div>
 
     {#if !state.isMultiplayer}
-      <span class="hud-capsule-divider"></span>
+      <span class="hud-capsule-divider hud-speed-divider"></span>
 
       <button id="btn-game-speed" onclick={onSpeed} class="hud-capsule-btn px-2 py-0.5 rounded-full text-slate-700 hover:text-sky-600 hover:bg-slate-100 text-xs font-black cursor-pointer transition focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none" title="Game Speed (1x, 2x, 4x Turbo)" aria-label="Cycle Game Speed">
         <span id="game-speed-label" class="inline-flex items-center gap-1">
@@ -209,6 +211,18 @@
               </button>
             </div>
           </div>
+
+          {#if !state.isMultiplayer}
+            <button type="button" onclick={onSpeed} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">
+              <span class="flex items-center gap-2"><i class="fa-solid fa-forward-fast text-sky-500 w-4 text-center"></i> Speed</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-extrabold">{state.gameSpeed || 1}×</span>
+            </button>
+          {/if}
+
+          <button type="button" onclick={onEventLog} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-list-ul text-indigo-500 w-4 text-center"></i> Event Log</span>
+            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+          </button>
 
           <button type="button" onclick={() => { onLight(); mobileMenuOpen = false; }} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">
             <span class="flex items-center gap-2"><i class="fa-solid fa-sun text-amber-500 w-4 text-center"></i> Atmosphere</span>

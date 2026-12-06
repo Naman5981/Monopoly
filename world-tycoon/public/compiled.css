@@ -6249,26 +6249,57 @@ body > canvas {
     z-index: 60 !important;
   }
 
+  #main-game-hud-bar .hud-top-left-pod {
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.95) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+    border-radius: 9999px !important;
+    height: 30px !important;
+    padding: 0 4px !important;
+    gap: 2px !important;
+  }
+
+  #main-game-hud-bar .hud-top-left-pod .hud-pill {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 7px !important;
+    font-size: 11px !important;
+    gap: 4px !important;
+  }
+
+  #main-game-hud-bar .hud-top-left-sep {
+    display: block !important;
+    width: 1px !important;
+    height: 14px !important;
+    background: rgba(15, 23, 42, 0.14) !important;
+  }
+
   #main-game-hud-bar .hud-pill {
-    height: 32px !important;
-    min-height: 32px !important;
+    height: 30px !important;
+    min-height: 30px !important;
     padding: 0 9px !important;
-    font-size: 12px !important;
+    font-size: 11.5px !important;
     gap: 5px !important;
     white-space: nowrap !important;
   }
 
   #main-game-hud-bar .hud-circle-icon-btn {
-    width: 32px !important;
-    height: 32px !important;
-    min-height: 32px !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
     flex-shrink: 0 !important;
   }
 
   #btn-hud-lighting,
   #hud-sound-container,
   #hud-camera-controls-pill,
-  #btn-hud-rules {
+  #btn-hud-rules,
+  #btn-game-speed,
+  .hud-speed-divider {
     display: none !important;
   }
 
@@ -6282,45 +6313,47 @@ body > canvas {
     align-items: center !important;
     padding: 0 10px !important;
     gap: 6px !important;
-    font-size: 12px !important;
+    font-size: 11px !important;
     white-space: nowrap !important;
     flex-wrap: nowrap !important;
-    height: 32px !important;
+    height: 28px !important;
+    background: rgba(255, 255, 255, 0.88) !important;
   }
 
   #hud-match-status-capsule > div,
   #hud-match-status-capsule button {
     white-space: nowrap !important;
-    font-size: 12px !important;
+    font-size: 11px !important;
   }
 
-  #hud-camera-controls-pill button {
-    width: 26px !important;
-    height: 26px !important;
-  }
-
-  /* Compact Side Player Cards (Zero Avatar Clipping, Readable 12px Text, 3 per Side Without Scroll) */
+  /* Single-Row Frosted Player Chips (Option A Minimalist Mobile HUD) */
   #hud-left-players {
-    top: calc(46px + env(safe-area-inset-top, 0px)) !important;
-    left: max(10px, env(safe-area-inset-left, 0px)) !important;
-    gap: 5px !important;
+    top: calc(44px + env(safe-area-inset-top, 0px)) !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    gap: 4px !important;
     overflow: visible !important;
     max-height: none !important;
   }
 
   #hud-right-players {
-    top: calc(46px + env(safe-area-inset-top, 0px)) !important;
-    right: max(10px, env(safe-area-inset-right, 0px)) !important;
-    gap: 5px !important;
+    top: calc(44px + env(safe-area-inset-top, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    gap: 4px !important;
     overflow: visible !important;
     max-height: none !important;
   }
 
+  .player-hud-card,
+  .hud-ticket-c {
+    gap: 0 !important;
+    align-items: center !important;
+  }
+
   .player-hud-card .avatar-frame,
   .hud-ticket-c .avatar-frame {
-    width: 40px !important;
-    height: 40px !important;
-    border-width: 2.5px !important;
+    width: 28px !important;
+    height: 28px !important;
+    border-width: 2px !important;
     margin-right: -10px !important;
   }
 
@@ -6332,59 +6365,86 @@ body > canvas {
 
   .player-hud-card .avatar-inner,
   .hud-ticket-c .clay-avatar {
-    width: 31px !important;
-    height: 31px !important;
+    width: 22px !important;
+    height: 22px !important;
   }
 
   .player-hud-card .body-shell,
   .hud-ticket-c .body-shell {
-    min-width: 98px !important;
-    border-radius: 0 12px 12px 0 !important;
-    border-width: 2px !important;
-  }
-
-  .role-badge-bot,
-  .role-badge-seat {
-    display: none !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    min-width: 108px !important;
+    max-width: 128px !important;
+    height: 28px !important;
+    border-radius: 9999px !important;
+    padding: 2px 9px 2px 13px !important;
+    border-width: 1.5px !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12) !important;
   }
 
   .player-hud-card.mirrored .body-shell,
   .hud-ticket-c.mirrored .body-shell {
-    border-radius: 12px 0 0 12px !important;
+    flex-direction: row-reverse !important;
+    border-radius: 9999px !important;
+    padding: 2px 13px 2px 9px !important;
+  }
+
+  .player-hud-card.active-turn-hud .body-shell,
+  .hud-ticket-c.is-turn .body-shell {
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3), 0 4px 12px rgba(15, 23, 42, 0.16) !important;
   }
 
   .player-hud-card .deck-top,
   .hud-ticket-c .deck-top {
-    padding: 2px 8px 2px 14px !important;
-    gap: 6px !important;
+    background: transparent !important;
+    padding: 0 !important;
+    gap: 3px !important;
+    min-width: 0 !important;
   }
 
   .player-hud-card.mirrored .deck-top,
   .hud-ticket-c.mirrored .deck-top {
-    padding: 2px 14px 2px 8px !important;
+    padding: 0 !important;
   }
 
   .player-hud-card .deck-bottom,
   .hud-ticket-c .deck-bottom {
-    padding: 2px 8px 2px 14px !important;
+    background: transparent !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
   }
 
   .player-hud-card.mirrored .deck-bottom,
   .hud-ticket-c.mirrored .deck-bottom {
-    padding: 2px 14px 2px 8px !important;
+    padding: 0 !important;
   }
 
   .hud-player-name {
-    font-size: 12px !important;
-    max-width: 82px !important;
+    color: #0f172a !important;
+    text-shadow: none !important;
+    font-size: 11px !important;
+    max-width: 58px !important;
   }
 
   .hud-cash-amount {
-    font-size: 12.5px !important;
+    font-size: 10.5px !important;
+    color: #059669 !important;
   }
 
-  .hud-cash-icon {
-    font-size: 12px !important;
+  .hud-cash-icon,
+  .role-badge:not(.jail-badge),
+  .turn-badge-live {
+    display: none !important;
+  }
+
+  .jail-badge {
+    font-size: 9px !important;
+    padding: 1px 4px !important;
   }
 
   .team-networth-pill {
@@ -6470,17 +6530,15 @@ body > canvas {
 
   #hud-bottom-left-container .hud-pill,
   #hud-bottom-left-container button {
-    height: 36px !important;
-    min-height: 36px !important;
-    padding: 0 9px !important;
-    font-size: 12px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
     gap: 5px !important;
   }
 
   #btn-hud-event-log {
-    width: 36px !important;
-    padding: 0 !important;
-    justify-content: center !important;
+    display: none !important;
   }
 
   .event-log-btn-label,
@@ -6509,29 +6567,31 @@ body > canvas {
   }
 
   .hud-status-pill {
-    padding: 6px 12px !important;
-    font-size: 12px !important;
-    min-height: 36px !important;
+    padding: 4px 10px !important;
+    font-size: 11px !important;
+    height: 30px !important;
+    min-height: 30px !important;
     min-width: 0 !important;
-    max-width: none !important;
+    max-width: 230px !important;
   }
 
   .hud-status-pill-text {
-    max-width: 240px !important;
+    max-width: 195px !important;
     min-width: 0 !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
   }
 
   #hud-roll-station {
-    gap: 6px !important;
+    gap: 5px !important;
     flex-shrink: 0 !important;
   }
 
   #btn-bottom-roll {
-    padding: 7px 16px !important;
+    padding: 6px 14px !important;
     font-size: 13px !important;
-    min-height: 40px !important;
+    height: 36px !important;
+    min-height: 36px !important;
     border-radius: 9999px !important;
   }
 
@@ -6542,25 +6602,25 @@ body > canvas {
   .bottom-bail-btn {
     position: static !important;
     margin-right: 4px !important;
-    padding: 6px 10px !important;
-    font-size: 12px !important;
-    min-height: 36px !important;
+    padding: 5px 10px !important;
+    font-size: 11.5px !important;
+    min-height: 32px !important;
   }
 
   #hud-roll-station > div:last-child {
     position: static !important;
-    margin-left: 4px !important;
-    width: 36px !important;
-    height: 36px !important;
+    margin-left: 2px !important;
+    width: 30px !important;
+    height: 30px !important;
   }
 
   #hud-roll-station > div:last-child svg {
-    width: 36px !important;
-    height: 36px !important;
+    width: 30px !important;
+    height: 30px !important;
   }
 
   #hud-roll-station > div:last-child span {
-    font-size: 12px !important;
+    font-size: 11px !important;
   }
 
   /* ═══ LANDSCAPE TITLE & LOBBY SHELL (ZERO SCROLLING) ═══ */
@@ -7118,14 +7178,15 @@ body > canvas {
   }
 
   .action-chip-modal {
-    bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
-    max-width: 440px !important;
-    padding: 4px !important;
+    bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 380px !important;
+    padding: 2px !important;
     overflow: visible !important;
   }
 
   .action-chip-card {
-    padding: 10px 14px !important;
+    padding: 8px 12px !important;
+    border-radius: 18px !important;
     gap: 6px !important;
     overflow: visible !important;
     max-height: none !important;
