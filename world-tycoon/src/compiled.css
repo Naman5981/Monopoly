@@ -1580,6 +1580,9 @@ video {
   --tw-border-opacity: 1;
   border-color: rgb(56 189 248 / var(--tw-border-opacity, 1));
 }
+.border-sky-400\/40{
+  border-color: rgb(56 189 248 / 0.4);
+}
 .border-sky-500{
   --tw-border-opacity: 1;
   border-color: rgb(14 165 233 / var(--tw-border-opacity, 1));
@@ -3065,6 +3068,11 @@ video {
 }
 .transition-\[transform\2c background-color\2c color\2c border-color\]{
   transition-property: transform,background-color,color,border-color;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.transition-\[transform\2c background-color\2c color\2c padding\]{
+  transition-property: transform,background-color,color,padding;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
 }
@@ -4853,6 +4861,26 @@ body.theme-dark-ui #hud-mobile-utility-popover button:hover {
   pointer-events: none;
   z-index: 99999;
   will-change: transform, opacity;
+}
+
+.flying-dollar-bill-svg {
+  width: 78px;
+  height: 38px;
+  display: block;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.42));
+}
+
+.flying-gold-coin-svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.42));
+}
+
+body.theme-dark-ui .hud-cam-reset-chip {
+  background-color: rgba(56, 189, 248, 0.2) !important;
+  color: #7dd3fc !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
 }
 
 .flying-cash-note {
@@ -7857,6 +7885,9 @@ body > canvas {
 }
 .hover\:bg-sky-50\/70:hover{
   background-color: rgb(240 249 255 / 0.7);
+}
+.hover\:bg-sky-500\/25:hover{
+  background-color: rgb(14 165 233 / 0.25);
 }
 .hover\:bg-sky-700:hover{
   --tw-bg-opacity: 1;

@@ -148,11 +148,14 @@
       <button
         id="btn-hud-camera-reset"
         onclick={onResetCam}
-        class="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        class="flex items-center justify-center rounded-full transition-[transform,background-color,color,padding] duration-150 ease-out active:scale-[0.96] cursor-pointer {state.isCameraOffCenter ? 'hud-cam-reset-chip h-7 px-2.5 gap-1.5 text-[11px] font-extrabold bg-sky-500/15 text-sky-600 border border-sky-400/40 hover:bg-sky-500/25' : 'h-8 w-8 sm:h-9 sm:w-9 text-slate-600 hover:text-indigo-600 hover:bg-slate-100'}"
         title="Reset Board View (Home)"
         aria-label="Reset Board View"
       >
-        <i class="fa-solid fa-compass text-xs sm:text-sm text-indigo-600"></i>
+        <i class="fa-solid fa-compass text-xs sm:text-sm {state.isCameraOffCenter ? 'text-sky-500' : 'text-indigo-600'}"></i>
+        {#if state.isCameraOffCenter}
+          <span>Reset</span>
+        {/if}
       </button>
 
       <span class="w-px h-3.5 bg-slate-200/90"></span>

@@ -254,25 +254,55 @@ export function animateRentTransferOnHUD(fromIdx, toIdx, amount, tileObj = null)
     // 2. Display declarative Svelte rent settlement pill
     showRentTransferBanner(fromPlayer.name, toPlayer.name, amount, fromIdx, toIdx, cityName, groupColor);
 
-    // 3. Staggered flying cash bills & coins with multi-particle ballistic spring physics
+    // 3. Staggered flying engraved Dollar Bills & Gold Coins with multi-particle ballistic spring physics
     const billCount = 16;
     const duration = 1450;
     let landedCount = 0;
+
+    const DOLLAR_BILL_SVG = `
+      <svg class="flying-dollar-bill-svg" viewBox="0 0 120 56" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="wtBillPaper" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ecfccb"/>
+            <stop offset="50%" stop-color="#d9f99d"/>
+            <stop offset="100%" stop-color="#bbf7d0"/>
+          </linearGradient>
+        </defs>
+        <rect x="1.5" y="1.5" width="117" height="53" rx="4" fill="url(#wtBillPaper)" stroke="#14532d" stroke-width="2"/>
+        <rect x="5.5" y="5.5" width="109" height="45" rx="2" fill="none" stroke="#166534" stroke-width="1" stroke-dasharray="2.5,1.2"/>
+        <ellipse cx="60" cy="28" rx="16" ry="18" fill="#dcfce7" stroke="#15803d" stroke-width="1.4"/>
+        <text x="60" y="34" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="20" fill="#14532d">$</text>
+        <circle cx="24" cy="28" r="6" fill="none" stroke="#15803d" stroke-width="1" opacity="0.65"/>
+        <circle cx="96" cy="28" r="6" fill="none" stroke="#15803d" stroke-width="1" opacity="0.65"/>
+        <text x="11" y="16" font-family="Georgia,serif" font-weight="900" font-size="9.5" fill="#14532d">100</text>
+        <text x="109" y="16" text-anchor="end" font-family="Georgia,serif" font-weight="900" font-size="9.5" fill="#14532d">100</text>
+        <text x="11" y="47" font-family="Georgia,serif" font-weight="900" font-size="9.5" fill="#14532d">100</text>
+        <text x="109" y="47" text-anchor="end" font-family="Georgia,serif" font-weight="900" font-size="9.5" fill="#14532d">100</text>
+        <line x1="34" y1="15" x2="43" y2="15" stroke="#15803d" stroke-width="0.9" opacity="0.5"/>
+        <line x1="77" y1="41" x2="86" y2="41" stroke="#15803d" stroke-width="0.9" opacity="0.5"/>
+      </svg>
+    `;
+
+    const GOLD_COIN_SVG = `
+      <svg class="flying-gold-coin-svg" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="wtCoinGold" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="55%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </radialGradient>
+        </defs>
+        <circle cx="16" cy="16" r="14" fill="url(#wtCoinGold)" stroke="#fde047" stroke-width="1.6"/>
+        <circle cx="16" cy="16" r="10.5" fill="none" stroke="#92400e" stroke-width="1" opacity="0.55"/>
+        <text x="16" y="21" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="14" fill="#78350f">$</text>
+      </svg>
+    `;
 
     for (let i = 0; i < billCount; i++) {
       setTimeout(() => {
         const bill = document.createElement('div');
         bill.className = 'flying-cash-bill';
-        if (i % 4 === 0) {
-          bill.innerHTML = `<div class="flying-cash-coin">🪙</div>`;
-        } else {
-          bill.innerHTML = `
-            <div class="flying-cash-note">
-              <span class="cash-note-icon">💵</span>
-              <span class="cash-note-curr">$</span>
-            </div>
-          `;
-        }
+        bill.innerHTML = (i % 4 === 0) ? GOLD_COIN_SVG : DOLLAR_BILL_SVG;
         bill.style.left = '0px';
         bill.style.top = '0px';
         document.body.appendChild(bill);

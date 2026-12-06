@@ -21,6 +21,7 @@ const initialHudState = {
   boardStyle: 'wood',
   soundVolume: 75,
   soundEnabled: true,
+  isCameraOffCenter: false,
   statusPill: {
     text: 'Welcome to World Tycoon! Roll to start.',
     dotColor: '#10b981',

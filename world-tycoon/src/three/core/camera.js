@@ -6,6 +6,9 @@
 import * as THREE from 'three';
 import { context } from './context.js';
 import { BASE_TILE_Y } from '../board/coords.js';
+import { updateHudState } from '../../svelte/stores/hudStore.js';
+
+let lastCameraOffCenter = false;
 
 export const cameraState = {
   cameraZoom: 1.0,
@@ -68,6 +71,15 @@ export function updateCameraDamping(dt = 0.016) {
 
   if (camChanged) {
     updateIsometricCamera();
+  }
+
+  const offAzimuth = Math.abs(cameraState.targetCameraAzimuth - (Math.PI / 4)) > 0.05;
+  const offTarget = cameraState.targetCameraTarget.lengthSq() > 0.25;
+  const offZoom = Math.abs(cameraState.targetCameraZoom - getDefaultBoardZoom()) > 0.12;
+  const isOffCenter = offAzimuth || offTarget || offZoom;
+  if (isOffCenter !== lastCameraOffCenter) {
+    lastCameraOffCenter = isOffCenter;
+    updateHudState({ isCameraOffCenter: isOffCenter });
   }
 }
 
