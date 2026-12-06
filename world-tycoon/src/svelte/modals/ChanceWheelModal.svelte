@@ -327,12 +327,12 @@
                 </div>
 
                 <!-- Center Reward -->
-                <div class="my-auto flex flex-col items-center w-full px-1 relative z-10">
-                  <div class="chance-front-icon text-4xl leading-none mb-1.5">{prize.icon || '🎁'}</div>
-                  <div class="chance-front-title text-base sm:text-lg font-black text-white leading-tight tracking-tight">
+                <div class="my-auto flex flex-col items-center w-full px-1 py-1 relative z-10">
+                  <div class="chance-front-icon text-3xl sm:text-4xl leading-none mb-1.5">{prize.icon || '🎁'}</div>
+                  <div class="chance-front-title text-sm sm:text-base font-black text-white leading-tight tracking-tight">
                     {isWinner && state.wonPrize?.label ? state.wonPrize.label : prize.label}
                   </div>
-                  <div class="chance-front-desc text-[11px] font-bold text-slate-300 mt-1 line-clamp-2 leading-tight">
+                  <div class="chance-front-desc text-[10.5px] font-bold text-slate-300 mt-1.5 leading-snug">
                     {isWinner && state.wonPrize?.desc ? state.wonPrize.desc : (prize.desc || prize.title)}
                   </div>
                 </div>
