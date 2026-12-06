@@ -3800,6 +3800,14 @@ body > canvas {
     gap: 8px !important;
   }
 
+  /* Compact Debug & QA Drawer on Mobile Landscape */
+  #debug-suite-panel {
+    top: max(42px, env(safe-area-inset-top, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    max-height: calc(100dvh - 50px) !important;
+    width: min(420px, calc(100vw - 16px)) !important;
+  }
+
   /* Compact Mobile Landscape Alert Boxes, Banners & Toast Pills */
   .monopoly-threat-wrap {
     top: 44px !important;

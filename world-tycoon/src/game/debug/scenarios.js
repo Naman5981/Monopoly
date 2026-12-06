@@ -3,6 +3,7 @@
  * Pre-configured 1-click test scenarios for QA and rapid feature testing.
  */
 
+import { BOARD_TILES } from '../data.js';
 import { gameState, displayedCash, matchSettings } from '../state.js';
 import { logEvent } from '../../ui/hud.js';
 import { refreshTileTextureAndBuildings, showSpeechBubble } from '../../three/scene.js';
@@ -10,6 +11,7 @@ import { cancelAllGameTimers, startNewMatch } from '../engine.js';
 import { closeAllGameModals, showVictoryModal } from '../../ui/modals.js';
 import { checkVictoryConditions } from '../rules.js';
 import {
+  getActiveEditionChancePrizes,
   ensureGameStarted,
   debugForceTurn,
   debugTeleport,
@@ -17,7 +19,10 @@ import {
   debugToggleIsland,
   debugSetPropertyOwner,
   debugGrantMonopoly,
-  debugAdjustCash
+  debugAdjustCash,
+  debugTriggerChancePrize,
+  debugTriggerAuction,
+  debugResetAllProperties
 } from './actions.js';
 
 function setForcedDiceInputs(d1, d2) {
@@ -36,9 +41,6 @@ export async function debugRunScenario(scenarioKey) {
 
   switch (scenarioKey) {
     case 'rent-squeeze': {
-      // Player 0 has $60,000 cash
-      // Player 1 owns Tokyo (Green, Tile 28) with Level 4 (Landmark) -> rent is $1.9M!
-      // Teleport Player 0 directly to Tokyo to test huge rent transfer, asset liquidation, or bankruptcy!
       const p0 = gameState.players[0];
       const p1 = gameState.players[1];
       if (!p0 || !p1) return;
@@ -46,17 +48,17 @@ export async function debugRunScenario(scenarioKey) {
       p0.cash = 60000;
       displayedCash[0] = 60000;
 
-      const tokyoId = 28;
-      const st = gameState.properties[tokyoId];
+      const targetCity = [...BOARD_TILES].reverse().find(t => t.type === 'city') || BOARD_TILES[28];
+      const st = gameState.properties[targetCity.id];
       if (st) {
         st.owner = 1;
         st.level = 4;
-        refreshTileTextureAndBuildings(tokyoId);
+        refreshTileTextureAndBuildings(targetCity.id);
       }
 
       debugForceTurn(0);
-      showSpeechBubble('Rent Squeeze Scenario: Landing on Tokyo!', 2500);
-      await debugTeleport(0, tokyoId, true, false);
+      showSpeechBubble(`Rent Squeeze: Landing on ${targetCity.name}!`, 2500);
+      await debugTeleport(0, targetCity.id, true, false);
       break;
     }
 
@@ -150,6 +152,53 @@ export async function debugRunScenario(scenarioKey) {
         desc: `Match time limit expired (15m)! Crowned champion with the highest total Net Worth!`
       };
       showVictoryModal(vic.winner, vic);
+      break;
+    }
+
+    case 'hostile-buyout': {
+      const p0 = gameState.players[0];
+      const p1 = gameState.players[1];
+      if (!p0 || !p1) return;
+      const targetCity = BOARD_TILES.find(t => t.type === 'city' && t.id >= 6) || BOARD_TILES.find(t => t.type === 'city');
+      if (!targetCity) return;
+      const st = gameState.properties[targetCity.id];
+      if (st) {
+        st.owner = 1;
+        st.level = 2;
+        refreshTileTextureAndBuildings(targetCity.id);
+      }
+      p0.cash = 4000000;
+      displayedCash[0] = 4000000;
+      debugForceTurn(0);
+      showSpeechBubble(`Hostile Buyout Ready: Landing on ${targetCity.name}!`, 2500);
+      await debugTeleport(0, targetCity.id, true, false);
+      break;
+    }
+
+    case 'free-upgrade-chance': {
+      const p0 = gameState.players[0];
+      if (!p0) return;
+      const owned = BOARD_TILES.find(t => t.type === 'city' && gameState.properties[t.id]?.owner === 0 && (gameState.properties[t.id]?.level || 0) < 4);
+      if (!owned) {
+        const firstCity = BOARD_TILES.find(t => t.type === 'city');
+        if (firstCity) debugSetPropertyOwner(firstCity.id, 0, false);
+      }
+      const prizes = getActiveEditionChancePrizes();
+      const upgradeIdx = Math.max(0, prizes.findIndex(pr => pr.type === 'upgrade'));
+      await debugTriggerChancePrize(upgradeIdx, 0);
+      break;
+    }
+
+    case 'auction-frenzy': {
+      const candidate = [...BOARD_TILES].reverse().find(t => t.type === 'city' && gameState.properties[t.id]?.owner === null)
+        || [...BOARD_TILES].reverse().find(t => t.type === 'city');
+      if (candidate) debugTriggerAuction(candidate.id);
+      break;
+    }
+
+    case 'clean-slate': {
+      debugResetAllProperties();
+      showSpeechBubble('Clean Slate: All properties returned to Bank!', 2200);
       break;
     }
 

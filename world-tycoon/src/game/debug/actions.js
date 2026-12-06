@@ -3,16 +3,17 @@
  * Granular debugging operations: rolls, teleports, ownership, cash, turns, and AI freezing.
  */
 
-import { BOARD_TILES, GROUP_META, CHANCE_WHEEL_PRIZES } from '../data.js';
-import { gameState, displayedCash, debugState, isHumanTurnActionable } from '../state.js';
+import { BOARD_TILES, GROUP_META, CHANCE_WHEEL_PRIZES, BOARD_EDITIONS } from '../data.js';
+import { gameState, displayedCash, debugState, matchSettings, isHumanTurnActionable } from '../state.js';
 import { fmtMoney } from '../utils.js';
 import { playSFX } from '../audio.js';
-import { checkVictoryConditions } from '../rules.js';
+import { checkVictoryConditions, buildTurnOrder } from '../rules.js';
 import {
   refreshTileTextureAndBuildings,
   refreshTileAndGroup,
   updatePlayerTokenPositions3D,
-  showSpeechBubble
+  showSpeechBubble,
+  playCityFreeUpgradeAnimation
 } from '../../three/scene.js';
 import {
   renderCornerHUDs,
@@ -22,11 +23,25 @@ import {
 } from '../../ui/hud.js';
 import {
   openChanceWheelModal,
+  openBuyCityModal,
+  openBuyoutCityModal,
+  openUpgradeCityModal,
+  startSoldPropertiesAuctionSequence,
+  openFestivalBoostModal,
   openMonopolyCelebrationModal,
   checkAndTriggerMonopoly,
   showVictoryModal,
   closeAllGameModals
 } from '../../ui/modals.js';
+import { bannerStore } from '../../svelte/stores/bannerStore.js';
+import { modalStore } from '../../svelte/stores/modalStore.js';
+import { animateBuyoutHostileStamp, animatePlayerEliminatedBanner } from '../../ui/anim/banners.js';
+
+/** Return the Chance prize list for the currently active board edition. */
+export function getActiveEditionChancePrizes() {
+  const edition = matchSettings?.boardEdition && BOARD_EDITIONS[matchSettings.boardEdition];
+  return edition?.chancePrizes || CHANCE_WHEEL_PRIZES;
+}
 import {
   executePlayerRoll,
   evaluateTileLanding,
@@ -421,7 +436,8 @@ export async function debugTriggerChancePrize(prizeIdx = null, playerIdx = null)
   }
 
   prizeIdx = parseInt(prizeIdx, 10);
-  const prize = CHANCE_WHEEL_PRIZES[prizeIdx] || CHANCE_WHEEL_PRIZES[0];
+  const activePrizes = getActiveEditionChancePrizes();
+  const prize = activePrizes[prizeIdx] || activePrizes[0];
   const p = gameState.players[playerIdx];
 
   logEvent(`🌈 <strong>[DEBUG]</strong> Applying Chance prize to <strong>${p.name}</strong>: <em>${prize.desc}</em>`);
@@ -487,4 +503,201 @@ export function debugTriggerVictory(playerIdx = null) {
     desc: 'Victory triggered via Debug Suite test.'
   });
   if (window.syncDebugUIState) window.syncDebugUIState();
+}
+
+/** Open Buy City Modal for any selected purchasable tile. */
+export function debugTriggerBuyModal(tileId) {
+  ensureGameStarted();
+  const tile = BOARD_TILES[parseInt(tileId, 10)];
+  if (!tile || (tile.type !== 'city' && tile.type !== 'resort')) return;
+  openBuyCityModal(tile, false);
+}
+
+/** Prepare and open Hostile Buyout Modal for a selected city. */
+export function debugTriggerBuyoutModal(tileId) {
+  ensureGameStarted();
+  const tile = BOARD_TILES[parseInt(tileId, 10)];
+  if (!tile || tile.type !== 'city') return;
+  const activeIdx = gameState.currentPlayerIdx ?? 0;
+  const rivalIdx = gameState.players.findIndex((_, i) => i !== activeIdx);
+  if (rivalIdx < 0) return;
+
+  const st = gameState.properties[tile.id];
+  if (!st) return;
+  if (st.owner === null || st.owner === activeIdx) {
+    st.owner = rivalIdx;
+    st.level = Math.max(1, st.level || 1);
+    refreshTileTextureAndBuildings(tile.id);
+  }
+  const activePlayer = gameState.players[activeIdx];
+  if (activePlayer && activePlayer.cash < (tile.price || 400000) * 4) {
+    activePlayer.cash = (tile.price || 400000) * 5;
+    displayedCash[activeIdx] = activePlayer.cash;
+  }
+  renderCornerHUDs();
+  openBuyoutCityModal(tile, false);
+  if (window.syncDebugUIState) window.syncDebugUIState();
+}
+
+/** Prepare and open Upgrade City Modal for a selected city. */
+export function debugTriggerUpgradeModal(tileId) {
+  ensureGameStarted();
+  const tile = BOARD_TILES[parseInt(tileId, 10)];
+  if (!tile || tile.type !== 'city') return;
+  const activeIdx = gameState.currentPlayerIdx ?? 0;
+  const st = gameState.properties[tile.id];
+  if (!st) return;
+  if (st.owner !== activeIdx) {
+    st.owner = activeIdx;
+    st.level = Math.min(3, st.level || 0);
+    refreshTileTextureAndBuildings(tile.id);
+  }
+  renderCornerHUDs();
+  openUpgradeCityModal(tile, false, false);
+  if (window.syncDebugUIState) window.syncDebugUIState();
+}
+
+/** Start a live Bank Auction on a selected purchasable tile. */
+export function debugTriggerAuction(tileId = null) {
+  ensureGameStarted();
+  const tile = tileId !== null && tileId !== undefined
+    ? BOARD_TILES[parseInt(tileId, 10)]
+    : BOARD_TILES.find(t => (t.type === 'city' || t.type === 'resort') && gameState.properties[t.id]?.owner === null)
+      || BOARD_TILES.find(t => t.type === 'city');
+  if (!tile || (tile.type !== 'city' && tile.type !== 'resort')) return;
+  const st = gameState.properties[tile.id];
+  if (st) {
+    st.owner = null;
+    st.level = 0;
+    st.festivalBoost = false;
+    refreshTileTextureAndBuildings(tile.id);
+  }
+  startSoldPropertiesAuctionSequence([tile], gameState.currentPlayerIdx ?? 0, false);
+  if (window.syncDebugUIState) window.syncDebugUIState();
+}
+
+/** Trigger the Three.js City Free Upgrade halo & beacon animation on a selected or owned city. */
+export async function debugTriggerUpgradeAnim(tileId = null) {
+  ensureGameStarted();
+  const activeIdx = gameState.currentPlayerIdx ?? 0;
+  const p = gameState.players[activeIdx];
+  const candidate = (tileId !== null && tileId !== undefined ? BOARD_TILES[parseInt(tileId, 10)] : null)
+    || BOARD_TILES.find(t => t.type === 'city' && gameState.properties[t.id]?.owner === activeIdx)
+    || BOARD_TILES.find(t => t.type === 'city');
+  if (!candidate) return;
+  const st = gameState.properties[candidate.id];
+  if (st) {
+    if (st.owner === null) st.owner = activeIdx;
+    if (st.level < 4) st.level += 1;
+    refreshTileTextureAndBuildings(candidate.id);
+  }
+  await playCityFreeUpgradeAnimation(candidate.id, p?.colorHex || '#f59e0b');
+  renderCornerHUDs();
+  if (window.syncDebugUIState) window.syncDebugUIState();
+}
+
+/** Toggle a player's team between Red (0) and Blue (1) and rebuild interleaved turnOrder. */
+export function debugTogglePlayerTeam(playerIdx) {
+  ensureGameStarted();
+  const p = gameState.players[parseInt(playerIdx, 10)];
+  if (!p) return;
+  p.teamId = p.teamId === 0 ? 1 : 0;
+  gameState.turnOrder = buildTurnOrder(gameState.players, gameState.isTeamMode);
+  logEvent(`🛡️ <strong>[DEBUG]</strong> Moved <strong>${p.name}</strong> to <strong>${p.teamId === 0 ? 'TEAM RED' : 'TEAM BLUE'}</strong>.`);
+  renderCornerHUDs();
+  saveCurrentMatchToStorage();
+  if (window.syncDebugUIState) window.syncDebugUIState();
+}
+
+/** Toggle whether a player slot is controlled by AI or Human. */
+export function debugTogglePlayerAI(playerIdx) {
+  ensureGameStarted();
+  const p = gameState.players[parseInt(playerIdx, 10)];
+  if (!p) return;
+  p.isAI = !p.isAI;
+  logEvent(`🤖 <strong>[DEBUG]</strong> <strong>${p.name}</strong> is now <strong>${p.isAI ? 'AI Bot' : 'Human'}</strong>.`);
+  renderCornerHUDs();
+  updateRollButtonsUI(isHumanTurnActionable());
+  if (window.syncDebugUIState) window.syncDebugUIState();
+}
+
+/** Bankrupt/eliminate a player to test elimination banners and asset liquidation. */
+export function debugBankruptPlayer(playerIdx) {
+  ensureGameStarted();
+  const idx = parseInt(playerIdx, 10);
+  const p = gameState.players[idx];
+  if (!p) return;
+  p.bankrupt = true;
+  p.cash = 0;
+  displayedCash[idx] = 0;
+  BOARD_TILES.forEach(t => {
+    const st = gameState.properties[t.id];
+    if (st && st.owner === idx) {
+      st.owner = null;
+      st.level = 0;
+      st.festivalBoost = false;
+      refreshTileTextureAndBuildings(t.id);
+    }
+  });
+  animatePlayerEliminatedBanner(p, null);
+  logEvent(`💀 <strong>[DEBUG]</strong> Eliminated <strong>${p.name}</strong> (Bankrupt).`);
+  renderCornerHUDs();
+  saveCurrentMatchToStorage();
+  if (window.syncDebugUIState) window.syncDebugUIState();
+}
+
+/** Reset all properties back to Bank ownership and clear festival boosts. */
+export function debugResetAllProperties() {
+  ensureGameStarted();
+  BOARD_TILES.forEach(t => {
+    const st = gameState.properties[t.id];
+    if (st) {
+      st.owner = null;
+      st.level = 0;
+      st.festivalBoost = false;
+      refreshTileTextureAndBuildings(t.id);
+    }
+  });
+  gameState.festivalPot = 0;
+  logEvent(`🧹 <strong>[DEBUG]</strong> Reset all board properties and Festival Pot.`);
+  renderCornerHUDs();
+  saveCurrentMatchToStorage();
+  if (window.syncDebugUIState) window.syncDebugUIState();
+}
+
+/** Trigger QA previews for banners, festival boost modal, and system alert dialogs. */
+export function debugTriggerAlertPreview(kind) {
+  ensureGameStarted();
+  const p = gameState.players[gameState.currentPlayerIdx ?? 0] || { name: 'TYCOON', colorHex: '#ef4444' };
+  const sampleCity = BOARD_TILES.find(t => t.type === 'city') || { name: 'CITY', group: 'brown' };
+  switch (kind) {
+    case 'monopolyThreat':
+      bannerStore.set({
+        activeBanner: 'monopolyThreat',
+        data: {
+          playerName: p.name,
+          playerColor: p.colorHex,
+          missingCityName: sampleCity.name,
+          groupName: GROUP_META[sampleCity.group]?.name || 'District'
+        }
+      });
+      setTimeout(() => bannerStore.set({ activeBanner: null, data: {} }), 3200);
+      break;
+    case 'buyout':
+      animateBuyoutHostileStamp(sampleCity.name, p.name, gameState.players[1]?.name || 'BARON');
+      break;
+    case 'festivalSelect': {
+      const owned = BOARD_TILES.filter(t => t.type === 'city' && gameState.properties[t.id]?.owner === (gameState.currentPlayerIdx ?? 0));
+      if (owned.length === 0) debugSetPropertyOwner(sampleCity.id, gameState.currentPlayerIdx ?? 0, false);
+      const list = BOARD_TILES.filter(t => t.type === 'city' && gameState.properties[t.id]?.owner === (gameState.currentPlayerIdx ?? 0));
+      openFestivalBoostModal(list, false, gameState.currentPlayerIdx ?? 0);
+      break;
+    }
+    case 'disconnect':
+      modalStore.update(m => ({ ...m, disconnectNotice: { visible: true, message: '[DEBUG] Sample host disconnect alert preview.' } }));
+      break;
+    case 'reconnect':
+      modalStore.update(m => ({ ...m, reconnectGrace: { visible: true, roomCode: 'WT-QA', secondsRemaining: 25, timedOut: false, statusDesc: '[DEBUG] Sample reconnect grace alert preview.' } }));
+      break;
+  }
 }

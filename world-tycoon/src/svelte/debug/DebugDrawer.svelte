@@ -2,14 +2,18 @@
   /**
    * svelte/debug/DebugDrawer.svelte
    * Pure declarative Svelte 5 Developer & QA Suite panel.
-   * Replaces 1,000+ lines of imperative DOM string template injection.
+   * Standardized with World Tycoon's `.wt-modal-card` / `--wt-*` design system
+   * and dynamically synced with active Board Edition, Team Mode, and game state.
    */
   import { debugStore, updateDebugStore, toggleDebugStoreVisible, setDebugStoreTab } from '../stores/debugStore.js';
-  import { BOARD_TILES, GROUP_META, CHANCE_WHEEL_PRIZES } from '../../game/data.js';
-  import { gameState, debugState } from '../../game/state.js';
+  import { hudStore } from '../stores/hudStore.js';
+  import { BOARD_TILES, GROUP_META, BOARD_EDITIONS } from '../../game/data.js';
+  import { gameState, debugState, matchSettings } from '../../game/state.js';
+  import { BUILD_CONFIG } from '../../game/buildConfig.js';
   import { fmtMoney } from '../../game/utils.js';
   import { calculateTileRent } from '../../game/rules.js';
   import {
+    getActiveEditionChancePrizes,
     debugRoll,
     debugTeleport,
     debugSetPropertyOwner,
@@ -23,49 +27,84 @@
     debugForceTurn,
     debugAdvanceTurn,
     debugToggleFreezeAI,
+    debugStepAI,
     debugTriggerChancePrize,
     debugAdjustFestivalPot,
     debugTriggerFestivalJackpot,
-    debugTriggerVictory
+    debugTriggerVictory,
+    debugTriggerBuyModal,
+    debugTriggerBuyoutModal,
+    debugTriggerUpgradeModal,
+    debugTriggerAuction,
+    debugTriggerUpgradeAnim,
+    debugTogglePlayerTeam,
+    debugTogglePlayerAI,
+    debugBankruptPlayer,
+    debugTriggerAlertPreview
   } from '../../game/debug/actions.js';
   import { debugRunScenario } from '../../game/debug/scenarios.js';
 
   let state = $state({});
+  let hud = $state({});
   debugStore.subscribe(val => { state = val; });
+  hudStore.subscribe(val => { hud = val || {}; });
 
-  const purchasableTiles = BOARD_TILES.filter(t => t.type === 'city' || t.type === 'resort');
-  const groupKeys = Object.keys(GROUP_META);
+  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
 
-  // Derived state calculations
-  let currPlayer = $derived(
-    gameState?.players && gameState.players[gameState.currentPlayerIdx]
+  // Re-evaluate live board edition, tiles, groups, and prizes whenever state.rev or edition changes
+  let activeEditionId = $derived((void state.rev, matchSettings?.boardEdition || 'world'));
+  let activeEditionMeta = $derived(BOARD_EDITIONS[activeEditionId] || BOARD_EDITIONS.world);
+  let allTiles = $derived((void state.rev, void activeEditionId, [...BOARD_TILES]));
+  let purchasableTiles = $derived(allTiles.filter(t => t.type === 'city' || t.type === 'resort'));
+  let groupKeys = $derived((void state.rev, void activeEditionId, Object.keys(GROUP_META)));
+  let activeChancePrizes = $derived((void state.rev, void activeEditionId, getActiveEditionChancePrizes()));
+
+  let currPlayer = $derived.by(() => {
+    void state.rev;
+    return gameState?.players && gameState.players[gameState.currentPlayerIdx]
       ? gameState.players[gameState.currentPlayerIdx]
-      : { name: 'Player 0', isAI: false }
-  );
+      : { name: 'Player 0', isAI: false };
+  });
 
-  let selectedPropState = $derived(
-    gameState?.properties && gameState.properties[state.selectedPropId]
+  let selectedPropState = $derived.by(() => {
+    void state.rev;
+    return gameState?.properties && gameState.properties[state.selectedPropId]
       ? gameState.properties[state.selectedPropId]
-      : { owner: null, level: 0, festivalBoost: false }
-  );
+      : { owner: null, level: 0, festivalBoost: false };
+  });
 
-  let selectedPlayerState = $derived(
-    gameState?.players && gameState.players[state.selectedPlayerIdx]
+  let selectedPropRent = $derived.by(() => {
+    void state.rev;
+    return calculateTileRent(state.selectedPropId);
+  });
+
+  let selectedPlayerState = $derived.by(() => {
+    void state.rev;
+    return gameState?.players && gameState.players[state.selectedPlayerIdx]
       ? gameState.players[state.selectedPlayerIdx]
-      : { cash: 0, position: 0, inIsland: false, islandTurns: 0, bankrupt: false, isAI: false, name: 'Player' }
-  );
+      : { cash: 0, position: 0, inIsland: false, islandTurns: 0, bankrupt: false, isAI: false, teamId: 0, name: 'Player' };
+  });
 
   function handleRoll() {
     debugRoll(Number(state.forcedD1), Number(state.forcedD2));
   }
 
   function handleTeleport() {
-    debugTeleport(gameState?.currentPlayerIdx ?? 0, Number(state.selectedTileId), true);
+    debugTeleport(
+      gameState?.currentPlayerIdx ?? 0,
+      Number(state.selectedTileId),
+      state.teleportTriggersLanding !== false
+    );
   }
 
   function handleToggleFreeze() {
     debugToggleFreezeAI();
     updateDebugStore({ freezeAI: Boolean(debugState?.freezeAI) });
+  }
+
+  function handleStepAI() {
+    debugStepAI();
+    updateDebugStore({});
   }
 
   function handleSetPropOwner(ownerIdx) {
@@ -121,42 +160,74 @@
     debugRunScenario(name);
     updateDebugStore({});
   }
+
+  function handleSetSpeed(spd) {
+    if (typeof window !== 'undefined' && typeof window.setGameSpeed === 'function') {
+      window.setGameSpeed(spd);
+    } else if (matchSettings) {
+      matchSettings.gameSpeed = spd;
+    }
+    updateDebugStore({});
+  }
 </script>
 
 <div
   id="debug-suite-panel"
-  class="{state.visible ? 'flex' : 'hidden'} fixed top-12 right-3 z-[1400] w-[460px] max-w-[96vw] max-h-[88vh] bg-slate-950/95 backdrop-blur-xs border-2 border-amber-400/80 rounded-3xl shadow-2xl text-slate-100 flex-col overflow-hidden select-none font-sans text-xs"
+  class="wt-modal-card {state.visible ? 'flex' : 'hidden'} fixed top-12 right-3 z-[1400] w-[440px] max-w-[96vw] max-h-[86vh] flex-col overflow-hidden select-none font-ui text-xs"
   style="display: {state.visible ? 'flex' : 'none'};"
+  role="dialog"
+  aria-label="World Tycoon Developer and QA Suite"
 >
   <!-- 1. Header Bar -->
-  <div class="p-3.5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
-    <div class="flex items-center gap-2">
-      <div class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center font-black text-sm shadow">
-        <i class="fa-solid fa-bug"></i>
+  <div class="px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--wt-divider);">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black text-sm shadow-xs shrink-0">
+        <i class="fa-solid fa-bug" aria-hidden="true"></i>
       </div>
-      <div>
-        <div class="font-black text-sm text-amber-300 tracking-wide flex items-center gap-2">
-          DEV & QA SUITE
-          <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40 font-mono">v2.0.0</span>
+      <div class="min-w-0">
+        <div class="font-display font-black text-sm tracking-tight flex items-center gap-1.5 flex-wrap">
+          <span>DEV &amp; QA SUITE</span>
+          <span class="wt-subtle-row font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md" style="color: var(--wt-accent-amber);">
+            v{BUILD_CONFIG.VERSION}
+          </span>
+          <span class="wt-subtle-row text-[10px] font-extrabold px-1.5 py-0.5 rounded-md uppercase" style="color: var(--wt-accent-sky);">
+            {activeEditionMeta.id === 'rajasthan' ? 'Rajasthan' : 'Global'}
+          </span>
+          {#if gameState?.isTeamMode}
+            <span class="wt-subtle-row text-[10px] font-extrabold px-1.5 py-0.5 rounded-md uppercase" style="color: var(--wt-accent-emerald);">
+              2v2 Team
+            </span>
+          {/if}
         </div>
-        <div id="debug-header-subtitle" class="text-[10px] text-slate-400 font-medium">
-          <span>Turn: <strong>P{gameState?.currentPlayerIdx ?? 0} ({currPlayer.name})</strong></span> •
-          <span>Phase: <strong>{gameState?.phase ?? 'INIT'}</strong></span> •
-          <span>{debugState?.freezeAI ? 'AI FROZEN' : 'AI Active'}</span>
+        <div id="debug-header-subtitle" class="wt-muted text-[10px] font-semibold truncate">
+          <span>Turn: <strong>P{gameState?.currentPlayerIdx ?? 0} ({currPlayer.name})</strong></span> &bull;
+          <span>Phase: <strong>{gameState?.phase ?? 'INIT'}</strong></span> &bull;
+          <span class={debugState?.freezeAI ? 'text-rose-500 font-extrabold' : ''}>{debugState?.freezeAI ? 'AI FROZEN' : 'AI Active'}</span>
         </div>
       </div>
     </div>
-    <div class="flex items-center gap-1.5">
+
+    <div class="flex items-center gap-1.5 shrink-0">
       <button
-        onclick={handleToggleFreeze}
-        class="px-2.5 py-1 rounded-lg text-[10px] font-black cursor-pointer transition border {debugState?.freezeAI ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-slate-800 text-slate-300 border-slate-700'}"
-        title="Toggle AI Automation Pause"
+        type="button"
+        onclick={handleStepAI}
+        class="wt-btn-secondary px-2 py-1.5 rounded-xl text-[10px] font-black cursor-pointer transition-[transform,opacity] duration-150 active:scale-[0.96]"
+        title="Step AI Turn Once"
       >
-        <span id="quick-freeze-label">{debugState?.freezeAI ? 'Resume AI' : 'Freeze AI'}</span>
+        Step AI
       </button>
       <button
+        type="button"
+        onclick={handleToggleFreeze}
+        class="px-2.5 py-1.5 rounded-xl text-[10px] font-black cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.96] {debugState?.freezeAI ? 'bg-rose-500 text-white' : 'wt-btn-secondary'}"
+        title="Toggle AI Automation Pause"
+      >
+        <span id="quick-freeze-label">{debugState?.freezeAI ? 'Resume' : 'Freeze AI'}</span>
+      </button>
+      <button
+        type="button"
         onclick={() => toggleDebugStoreVisible(false)}
-        class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer transition"
+        class="wt-btn-secondary w-7 h-7 rounded-xl flex items-center justify-center cursor-pointer transition-[transform,opacity] duration-150 active:scale-[0.96]"
         title="Close Panel (~ or F2)"
         aria-label="Close Debug Panel"
       >
@@ -166,56 +237,40 @@
   </div>
 
   <!-- 2. Tab Navigation Bar -->
-  <div class="flex items-center gap-1 p-2 bg-slate-900/90 border-b border-slate-800 shrink-0 overflow-x-auto">
-    <button
-      id="debug-tab-btn-dice"
-      onclick={() => setDebugStoreTab('dice')}
-      class="flex-1 py-1.5 rounded-lg text-center transition flex items-center justify-center gap-1 text-[11px] font-bold {state.activeTab === 'dice' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'}"
-    >
-      🎲 Dice
-    </button>
-    <button
-      id="debug-tab-btn-props"
-      onclick={() => setDebugStoreTab('props')}
-      class="flex-1 py-1.5 rounded-lg text-center transition flex items-center justify-center gap-1 text-[11px] font-bold {state.activeTab === 'props' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'}"
-    >
-      🏙️ Props
-    </button>
-    <button
-      id="debug-tab-btn-players"
-      onclick={() => setDebugStoreTab('players')}
-      class="flex-1 py-1.5 rounded-lg text-center transition flex items-center justify-center gap-1 text-[11px] font-bold {state.activeTab === 'players' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'}"
-    >
-      👤 Players
-    </button>
-    <button
-      id="debug-tab-btn-events"
-      onclick={() => setDebugStoreTab('events')}
-      class="flex-1 py-1.5 rounded-lg text-center transition flex items-center justify-center gap-1 text-[11px] font-bold {state.activeTab === 'events' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'}"
-    >
-      ⚡ Events
-    </button>
-    <button
-      id="debug-tab-btn-scenarios"
-      onclick={() => setDebugStoreTab('scenarios')}
-      class="flex-1 py-1.5 rounded-lg text-center transition flex items-center justify-center gap-1 text-[11px] font-bold {state.activeTab === 'scenarios' ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-white'}"
-    >
-      🧪 Scenarios
-    </button>
+  <div class="flex items-center gap-1 px-2.5 py-1.5 border-b shrink-0 overflow-x-auto" style="border-color: var(--wt-divider);">
+    {#each [
+      { id: 'dice', label: '🎲 Dice' },
+      { id: 'props', label: '🏙️ Props' },
+      { id: 'players', label: '👤 Players' },
+      { id: 'events', label: '⚡ Events' },
+      { id: 'scenarios', label: '🧪 Scenarios' }
+    ] as tab}
+      <button
+        id="debug-tab-btn-{tab.id}"
+        type="button"
+        onclick={() => setDebugStoreTab(tab.id)}
+        class="flex-1 py-1.5 px-2 rounded-xl text-center transition-[transform,background-color,color] duration-150 flex items-center justify-center gap-1 text-[11px] font-extrabold whitespace-nowrap cursor-pointer active:scale-[0.96] {state.activeTab === tab.id ? 'bg-indigo-600 text-white shadow-xs' : 'wt-muted hover:opacity-80'}"
+      >
+        {tab.label}
+      </button>
+    {/each}
   </div>
 
   <!-- 3. Tab Contents Area -->
-  <div class="p-3.5 space-y-3 flex-1 overflow-y-auto">
+  <div class="p-3 space-y-2.5 flex-1 overflow-y-auto overscroll-contain">
     <!-- TAB 1: DICE & TURNS -->
     {#if state.activeTab === 'dice'}
-      <div id="debug-tab-content-dice" class="space-y-3">
-        <div class="bg-slate-900/80 p-3 rounded-2xl border border-slate-800 space-y-2">
-          <span class="text-[10px] font-black uppercase text-amber-400 tracking-wider">🎲 Forced Dice Override</span>
+      <div id="debug-tab-content-dice" class="space-y-2.5">
+        <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-amber);">🎲 Forced Dice Override</span>
+            <span class="wt-muted font-mono text-[10px] font-bold">Doubles: {gameState?.doublesCount ?? 0}/3</span>
+          </div>
           <div class="flex items-center gap-2">
             <select
               id="debug-d1"
               bind:value={state.forcedD1}
-              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 font-bold text-center"
+              class="flex-1 rounded-xl px-2.5 py-1.5 font-bold text-center border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
               {#each [1, 2, 3, 4, 5, 6] as d}
                 <option value={d}>Die 1: {d}</option>
@@ -224,139 +279,206 @@
             <select
               id="debug-d2"
               bind:value={state.forcedD2}
-              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 font-bold text-center"
+              class="flex-1 rounded-xl px-2.5 py-1.5 font-bold text-center border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
               {#each [1, 2, 3, 4, 5, 6] as d}
                 <option value={d}>Die 2: {d}</option>
               {/each}
             </select>
             <button
+              type="button"
               onclick={handleRoll}
-              class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black cursor-pointer shadow active:scale-95 transition"
+              class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black cursor-pointer shadow-xs active:scale-[0.96] transition"
             >
               Roll
             </button>
           </div>
-          <div class="flex items-center gap-1.5 pt-1">
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
             <button
+              type="button"
               onclick={() => { state.forcedD1 = 6; state.forcedD2 = 6; handleRoll(); }}
-              class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px]"
+              class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer"
             >
               Double 6s
             </button>
             <button
+              type="button"
               onclick={() => { state.forcedD1 = 1; state.forcedD2 = 1; handleRoll(); }}
-              class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px]"
+              class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer"
             >
               Double 1s
             </button>
             <button
+              type="button"
               onclick={() => debugAdvanceTurn(true)}
-              class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-[10px]"
+              class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer"
+              style="color: var(--wt-accent-sky);"
             >
               Skip Turn ⏭
             </button>
           </div>
         </div>
 
-        <div class="bg-slate-900/80 p-3 rounded-2xl border border-slate-800 space-y-2">
-          <span class="text-[10px] font-black uppercase text-sky-400 tracking-wider">🚀 Teleport Player</span>
+        <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-sky);">🚀 Teleport Player</span>
+            <label class="flex items-center gap-1.5 text-[10px] font-bold cursor-pointer">
+              <input type="checkbox" bind:checked={state.teleportTriggersLanding} class="accent-sky-500 rounded" />
+              <span>Trigger Landing</span>
+            </label>
+          </div>
           <div class="flex items-center gap-2">
             <select
               id="debug-teleport-tile"
               bind:value={state.selectedTileId}
-              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 font-bold"
+              class="flex-1 min-w-0 rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
-              {#each BOARD_TILES as t}
-                <option value={t.id}>[{t.id}] {t.group ? `[${t.group.toUpperCase()}] ` : ''}{t.name} {t.type ? `(${t.type.toUpperCase()})` : ''}</option>
+              {#each allTiles as t}
+                <option value={t.id}>[{t.id}] {t.group ? `[${t.group.toUpperCase()}] ` : ''}{t.name} ({t.type?.toUpperCase()})</option>
               {/each}
             </select>
             <button
+              type="button"
               onclick={handleTeleport}
-              class="px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-black cursor-pointer shadow active:scale-95 transition"
+              class="px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-black cursor-pointer shadow-xs active:scale-[0.96] transition shrink-0"
             >
               Go
             </button>
           </div>
         </div>
+
+        {#if gameState?.turnOrder?.length > 0}
+          <div class="wt-subtle-row px-3 py-2 rounded-2xl flex items-center justify-between gap-2 text-[10px]">
+            <span class="wt-muted font-black uppercase tracking-wider shrink-0">Turn Order</span>
+            <div class="flex items-center gap-1 flex-wrap justify-end">
+              {#each gameState.turnOrder as pIdx}
+                {@const tp = gameState.players?.[pIdx]}
+                <span class="px-1.5 py-0.5 rounded-md font-black {pIdx === gameState.currentPlayerIdx ? 'bg-indigo-600 text-white' : 'wt-btn-secondary'}">
+                  P{pIdx}{tp?.teamId !== undefined && gameState.isTeamMode ? (tp.teamId === 0 ? '🔴' : '🔵') : ''}
+                </span>
+              {/each}
+            </div>
+          </div>
+        {/if}
       </div>
 
     <!-- TAB 2: PROPERTIES -->
     {:else if state.activeTab === 'props'}
-      <div id="debug-tab-content-props" class="space-y-3">
-        <div class="bg-slate-900/80 p-3 rounded-2xl border border-slate-800 space-y-2">
-          <span class="text-[10px] font-black uppercase text-amber-400 tracking-wider">Select Property</span>
+      <div id="debug-tab-content-props" class="space-y-2.5">
+        <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
+          <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-amber);">Select Property ({activeEditionMeta.badge})</span>
           <select
             id="debug-prop-select"
             bind:value={state.selectedPropId}
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 font-bold"
+            class="w-full rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
           >
             {#each purchasableTiles as t}
               <option value={t.id}>{t.group ? `[${t.group.toUpperCase()}] ` : '[RESORT] '}{t.name} ({fmtMoney(t.price)})</option>
             {/each}
           </select>
 
-          <div class="grid grid-cols-2 gap-2 p-2 bg-slate-950 rounded-xl text-[10px]">
-            <div>Owner: <span id="debug-prop-val-owner" class="font-bold text-amber-300">{selectedPropState.owner !== null ? `P${selectedPropState.owner}` : 'Bank'}</span></div>
-            <div>Level: <span id="debug-prop-val-level" class="font-bold text-sky-300">{selectedPropState.level}</span></div>
-            <div>Rent: <span id="debug-prop-val-rent" class="font-bold text-emerald-300">{fmtMoney(calculateTileRent(state.selectedPropId))}</span></div>
-            <div>Status: <span id="debug-prop-val-status" class="font-bold text-indigo-300">{selectedPropState.festivalBoost ? '2× BOOSTED' : 'Normal'}</span></div>
+          <div class="grid grid-cols-2 gap-1.5 p-2 rounded-xl text-[10px] border" style="border-color: var(--wt-divider);">
+            <div>Owner: <span id="debug-prop-val-owner" class="font-bold" style="color: var(--wt-accent-amber);">{selectedPropState.owner !== null ? `P${selectedPropState.owner}` : 'Bank'}</span></div>
+            <div>Level: <span id="debug-prop-val-level" class="font-bold" style="color: var(--wt-accent-sky);">{selectedPropState.level}</span></div>
+            <div>Rent: <span id="debug-prop-val-rent" class="font-bold" style="color: var(--wt-accent-emerald);">{fmtMoney(selectedPropRent)}</span></div>
+            <div>Status: <span id="debug-prop-val-status" class="font-bold text-indigo-500">{selectedPropState.festivalBoost ? '2× BOOSTED' : 'Normal'}</span></div>
           </div>
 
-          <div class="flex items-center gap-1.5 pt-1 flex-wrap">
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
             <button
+              type="button"
               onclick={() => handleSetPropOwner(gameState?.currentPlayerIdx ?? 0)}
-              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px]"
+              class="py-1.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] cursor-pointer"
             >
-              Give Active Player
+              Give Active
             </button>
             <button
+              type="button"
               onclick={() => handleSetPropOwner(-1)}
-              class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px]"
+              class="wt-btn-secondary py-1.5 px-2 rounded-xl font-bold text-[10px] cursor-pointer"
             >
               Make Bank
             </button>
             <button
+              type="button"
               onclick={handleToggleBoost}
-              class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10px]"
+              class="py-1.5 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[10px] cursor-pointer"
             >
-              Toggle 2× Boost
+              2× Boost
             </button>
           </div>
 
-          <div class="flex items-center gap-1 pt-1">
+          <div class="flex items-center gap-1 pt-0.5">
             {#each [0, 1, 2, 3, 4] as lvl}
               <button
+                type="button"
                 onclick={() => handleSetPropLevel(lvl)}
-                class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px]"
+                class="flex-1 py-1 rounded-xl font-bold text-[10px] cursor-pointer {selectedPropState.level === lvl ? 'bg-indigo-600 text-white' : 'wt-btn-secondary'}"
               >
                 Lvl {lvl}
               </button>
             {/each}
           </div>
+
+          <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+            <button
+              type="button"
+              onclick={() => debugTriggerBuyModal(state.selectedPropId)}
+              class="wt-btn-secondary py-1 rounded-xl font-bold text-[10px] cursor-pointer"
+            >
+              Buy Modal
+            </button>
+            <button
+              type="button"
+              onclick={() => debugTriggerBuyoutModal(state.selectedPropId)}
+              class="wt-btn-secondary py-1 rounded-xl font-bold text-[10px] cursor-pointer"
+              style="color: var(--wt-accent-rose);"
+            >
+              Buyout
+            </button>
+            <button
+              type="button"
+              onclick={() => debugTriggerUpgradeModal(state.selectedPropId)}
+              class="wt-btn-secondary py-1 rounded-xl font-bold text-[10px] cursor-pointer"
+              style="color: var(--wt-accent-emerald);"
+            >
+              Upgrade
+            </button>
+            <button
+              type="button"
+              onclick={() => debugTriggerAuction(state.selectedPropId)}
+              class="wt-btn-secondary py-1 rounded-xl font-bold text-[10px] cursor-pointer"
+              style="color: var(--wt-accent-amber);"
+            >
+              Auction
+            </button>
+          </div>
         </div>
 
-        <div class="bg-slate-900/80 p-3 rounded-2xl border border-slate-800 space-y-2">
-          <span class="text-[10px] font-black uppercase text-indigo-400 tracking-wider">Group Monopoly Actions</span>
+        <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
+          <span class="text-[10px] font-black uppercase tracking-wider text-indigo-500">Group Monopoly Actions</span>
           <div class="flex items-center gap-2">
             <select
               id="debug-monopoly-group"
               bind:value={state.selectedGroup}
-              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 font-bold"
+              class="flex-1 rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
               {#each groupKeys as k}
-                <option value={k}>{GROUP_META[k].name} ({k.toUpperCase()})</option>
+                <option value={k}>{GROUP_META[k]?.name || k} ({k.toUpperCase()})</option>
               {/each}
             </select>
             <button
+              type="button"
               onclick={handleMonopoly}
-              class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black"
+              class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black cursor-pointer"
             >
               Monopoly
             </button>
             <button
+              type="button"
               onclick={handleClearGroup}
-              class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 font-bold"
+              class="wt-btn-secondary px-3 py-1.5 rounded-xl font-bold cursor-pointer"
+              style="color: var(--wt-accent-rose);"
             >
               Clear
             </button>
@@ -366,125 +488,137 @@
 
     <!-- TAB 3: PLAYERS -->
     {:else if state.activeTab === 'players'}
-      <div id="debug-tab-content-players" class="space-y-3">
-        <div class="bg-slate-900/80 p-3 rounded-2xl border border-slate-800 space-y-2">
-          <span class="text-[10px] font-black uppercase text-emerald-400 tracking-wider">Select Player</span>
+      <div id="debug-tab-content-players" class="space-y-2.5">
+        <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
+          <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-emerald);">Select Player</span>
           <select
             id="debug-player-select"
             bind:value={state.selectedPlayerIdx}
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 font-bold"
+            class="w-full rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
           >
             {#each (gameState?.players || []) as p, idx}
-              <option value={idx}>P{idx}: {p.name} {p.isAI ? '(AI)' : '(YOU)'}</option>
+              <option value={idx}>P{idx}: {p.name} {p.isAI ? '(AI)' : '(YOU)'}{gameState?.isTeamMode ? (p.teamId === 0 ? ' [RED]' : ' [BLUE]') : ''}</option>
             {/each}
           </select>
 
-          <div class="grid grid-cols-2 gap-2 p-2 bg-slate-950 rounded-xl text-[10px]">
-            <div>Cash: <span id="debug-player-val-cash" class="font-bold text-emerald-300">{fmtMoney(selectedPlayerState.cash)}</span></div>
-            <div>Pos: <span id="debug-player-val-pos" class="font-bold text-sky-300">{selectedPlayerState.position}</span></div>
-            <div>Island: <span id="debug-player-val-island" class="font-bold text-amber-300">{selectedPlayerState.inIsland ? 'YES' : 'No'}</span></div>
-            <div>Type: <span id="debug-player-val-type" class="font-bold text-indigo-300">{selectedPlayerState.bankrupt ? 'BANKRUPT' : (selectedPlayerState.isAI ? 'AI' : 'Human')}</span></div>
+          <div class="grid grid-cols-2 gap-1.5 p-2 rounded-xl text-[10px] border" style="border-color: var(--wt-divider);">
+            <div>Cash: <span id="debug-player-val-cash" class="font-bold" style="color: var(--wt-accent-emerald);">{fmtMoney(selectedPlayerState.cash)}</span></div>
+            <div>Pos: <span id="debug-player-val-pos" class="font-bold" style="color: var(--wt-accent-sky);">{selectedPlayerState.position} ({allTiles[selectedPlayerState.position]?.name || ''})</span></div>
+            <div>Island: <span id="debug-player-val-island" class="font-bold" style="color: var(--wt-accent-amber);">{selectedPlayerState.inIsland ? 'YES' : 'No'}</span></div>
+            <div>Role: <span id="debug-player-val-type" class="font-bold text-indigo-500">{selectedPlayerState.bankrupt ? 'BANKRUPT' : (selectedPlayerState.isAI ? 'AI Bot' : 'Human')}</span></div>
           </div>
 
-          <div class="flex items-center gap-2 pt-1">
+          <div class="flex items-center gap-2 pt-0.5">
             <input
               type="number"
               bind:value={state.cashInput}
               step="100000"
-              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 font-mono text-center font-bold"
+              class="flex-1 rounded-xl px-2.5 py-1.5 font-mono text-center font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             />
             <button
+              type="button"
               onclick={handleSetCash}
-              class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black"
+              class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black cursor-pointer"
             >
               Set Cash
             </button>
           </div>
 
-          <div class="flex items-center gap-1.5 pt-1">
-            <button
-              onclick={() => handleAdjustCash(500000)}
-              class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold text-[10px]"
-            >
-              +$500k
+          <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+            <button type="button" onclick={() => handleAdjustCash(500000)} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-emerald);">+$500k</button>
+            <button type="button" onclick={() => handleAdjustCash(-500000)} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-rose);">-$500k</button>
+            <button type="button" onclick={handleToggleIsland} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-amber);">Jail</button>
+            <button type="button" onclick={() => debugForceTurn(Number(state.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-sky);">Force Turn</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+            <button type="button" onclick={() => debugTogglePlayerAI(Number(state.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer">
+              Toggle AI/Human
             </button>
-            <button
-              onclick={() => handleAdjustCash(-500000)}
-              class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 font-bold text-[10px]"
-            >
-              -$500k
+            <button type="button" onclick={() => debugBankruptPlayer(Number(state.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-rose);">
+              Bankrupt
             </button>
-            <button
-              onclick={handleToggleIsland}
-              class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-[10px]"
-            >
-              Toggle Island
-            </button>
-            <button
-              onclick={() => debugForceTurn(Number(state.selectedPlayerIdx))}
-              class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-[10px]"
-            >
-              Force Turn
-            </button>
+            {#if gameState?.isTeamMode}
+              <button type="button" onclick={() => debugTogglePlayerTeam(Number(state.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer text-indigo-500">
+                Swap Team
+              </button>
+            {:else}
+              <div class="flex items-center gap-1">
+                {#each [1, 2, 4] as spd}
+                  <button
+                    type="button"
+                    onclick={() => handleSetSpeed(spd)}
+                    class="flex-1 py-1.5 rounded-xl font-black text-[10px] cursor-pointer {matchSettings?.gameSpeed === spd ? 'bg-sky-500 text-white' : 'wt-btn-secondary'}"
+                  >
+                    {spd}×
+                  </button>
+                {/each}
+              </div>
+            {/if}
           </div>
         </div>
       </div>
 
-    <!-- TAB 4: EVENTS & JACKPOTS -->
+    <!-- TAB 4: EVENTS & ALERTS -->
     {:else if state.activeTab === 'events'}
-      <div id="debug-tab-content-events" class="space-y-3">
-        <div class="bg-slate-900/80 p-3 rounded-2xl border border-slate-800 space-y-2">
-          <span class="text-[10px] font-black uppercase text-amber-400 tracking-wider">🎲 Chance Card Wheel Prize</span>
+      <div id="debug-tab-content-events" class="space-y-2.5">
+        <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
+          <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-amber);">🎲 {activeEditionMeta.badge} Chance Deck</span>
           <div class="flex items-center gap-2">
             <select
               id="debug-chance-prize-select"
               bind:value={state.selectedChancePrize}
-              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 font-bold"
+              class="flex-1 min-w-0 rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
-              {#each CHANCE_WHEEL_PRIZES as p, idx}
+              {#each activeChancePrizes as p, idx}
                 <option value={idx}>{p.label} - {p.desc}</option>
               {/each}
             </select>
             <button
+              type="button"
               onclick={handleTriggerChance}
-              class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black"
+              class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black cursor-pointer shrink-0"
             >
               Trigger
             </button>
           </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button type="button" onclick={() => debugTriggerUpgradeAnim(state.selectedPropId)} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-amber);">
+              ✨ 3D Upgrade Anim
+            </button>
+            <button type="button" onclick={() => debugTriggerAlertPreview('festivalSelect')} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-emerald);">
+              🎪 Festival Modal
+            </button>
+          </div>
         </div>
 
-        <div class="bg-slate-900/80 p-3 rounded-2xl border border-slate-800 space-y-2">
-          <span class="text-[10px] font-black uppercase text-emerald-400 tracking-wider">🎪 World Festival Jackpot Pot</span>
+        <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
+          <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-emerald);">🎪 World Festival Jackpot Pot</span>
           <div class="flex items-center justify-between text-xs">
-            <span>Current Pot:</span>
-            <span id="debug-festival-pot-val" class="font-black text-amber-300">{fmtMoney(gameState?.festivalPot || 0)}</span>
+            <span class="wt-muted font-bold">Current Pot:</span>
+            <span id="debug-festival-pot-val" class="font-mono font-black" style="color: var(--wt-accent-amber);">{fmtMoney(gameState?.festivalPot || 0)}</span>
           </div>
-          <div class="flex items-center gap-1.5 pt-1">
-            <button
-              onclick={() => handleAdjustPot(500000)}
-              class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold text-[10px]"
-            >
-              +$500k Pot
-            </button>
-            <button
-              onclick={() => handleAdjustPot(2000000)}
-              class="flex-1 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold text-[10px]"
-            >
-              +$2M Mega Pot
-            </button>
-            <button
-              onclick={() => debugTriggerFestivalJackpot(gameState?.currentPlayerIdx ?? 0)}
-              class="flex-1 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[10px]"
-            >
-              Win Jackpot!
-            </button>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick={() => handleAdjustPot(500000)} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-emerald);">+$500k</button>
+            <button type="button" onclick={() => handleAdjustPot(2000000)} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-emerald);">+$2M</button>
+            <button type="button" onclick={() => debugTriggerFestivalJackpot(gameState?.currentPlayerIdx ?? 0)} class="py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[10px] cursor-pointer">Win Jackpot</button>
+          </div>
+        </div>
+
+        <div class="wt-subtle-row p-3 rounded-2xl space-y-1.5">
+          <span class="text-[10px] font-black uppercase tracking-wider text-indigo-500">🚨 Alert &amp; Banner QA Previews</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick={() => debugTriggerAlertPreview('monopolyThreat')} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer">⚠️ Threat Banner</button>
+            <button type="button" onclick={() => debugTriggerAlertPreview('buyout')} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer">⚔️ Hostile Stamp</button>
+            <button type="button" onclick={() => debugTriggerAlertPreview('disconnect')} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer">🔌 Disconnect Alert</button>
+            <button type="button" onclick={() => debugTriggerAlertPreview('reconnect')} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer">🛰️ Reconnect Alert</button>
           </div>
         </div>
 
         <button
+          type="button"
           onclick={() => debugTriggerVictory(gameState?.currentPlayerIdx ?? 0)}
-          class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs cursor-pointer shadow active:scale-98 transition"
+          class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs cursor-pointer shadow-xs active:scale-[0.98] transition"
         >
           🏆 Instant Victory Trigger
         </button>
@@ -492,43 +626,30 @@
 
     <!-- TAB 5: SCENARIOS -->
     {:else if state.activeTab === 'scenarios'}
-      <div id="debug-tab-content-scenarios" class="space-y-2">
-        <span class="text-[10px] font-black uppercase text-indigo-400 tracking-wider">1-Click QA Test Scenarios</span>
-        <button
-          onclick={() => handleScenario('monopolyShowdown')}
-          class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left font-bold text-sky-300 flex items-center justify-between"
-        >
-          <span>👑 Monopoly Showdown (P0 vs P1 sets)</span>
-          <i class="fa-solid fa-chevron-right text-xs"></i>
-        </button>
-        <button
-          onclick={() => handleScenario('hostileBuyoutReady')}
-          class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left font-bold text-amber-300 flex items-center justify-between"
-        >
-          <span>⚔️ Hostile Buyout Scenario</span>
-          <i class="fa-solid fa-chevron-right text-xs"></i>
-        </button>
-        <button
-          onclick={() => handleScenario('auctionFrenzy')}
-          class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left font-bold text-emerald-300 flex items-center justify-between"
-        >
-          <span>🔨 Auction Frenzy (Bank Liquidations)</span>
-          <i class="fa-solid fa-chevron-right text-xs"></i>
-        </button>
-        <button
-          onclick={() => handleScenario('debtCrisis')}
-          class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left font-bold text-rose-300 flex items-center justify-between"
-        >
-          <span>💸 Debt Crisis & Sell Cities</span>
-          <i class="fa-solid fa-chevron-right text-xs"></i>
-        </button>
-        <button
-          onclick={() => handleScenario('cleanSlate')}
-          class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left font-bold text-slate-300 flex items-center justify-between"
-        >
-          <span>🧹 Clean Slate (Reset Properties)</span>
-          <i class="fa-solid fa-chevron-right text-xs"></i>
-        </button>
+      <div id="debug-tab-content-scenarios" class="space-y-1.5">
+        <span class="text-[10px] font-black uppercase tracking-wider text-indigo-500 block mb-1">1-Click Current-Game QA Scenarios</span>
+        {#each [
+          { key: 'hostile-buyout', label: '⚔️ Hostile Buyout Modal & Stamp', accent: 'var(--wt-accent-amber)' },
+          { key: 'free-upgrade-chance', label: '✨ Free Upgrade Chance + 3D Halo', accent: 'var(--wt-accent-emerald)' },
+          { key: 'auction-frenzy', label: '🔨 Live Bank Auction', accent: 'var(--wt-accent-sky)' },
+          { key: 'monopoly-ready', label: '👑 1-Step Monopoly Ready', accent: 'var(--wt-accent-sky)' },
+          { key: 'rent-squeeze', label: '💸 Rent Squeeze / Debt Crisis', accent: 'var(--wt-accent-rose)' },
+          { key: 'festival-jackpot', label: '🎪 Festival Jackpot + 2× Boost', accent: 'var(--wt-accent-emerald)' },
+          { key: 'world-tour', label: '✈️ World Tour Flight Landing', accent: 'var(--wt-accent-sky)' },
+          { key: 'island-bail', label: '🏝️ Island Detention & Bail', accent: 'var(--wt-accent-amber)' },
+          { key: 'triple-monopoly-win', label: '🏆 Triple Monopoly Instant Win', accent: 'var(--wt-accent-amber)' },
+          { key: 'clean-slate', label: '🧹 Clean Slate (Reset All Props)', accent: 'var(--wt-text-muted)' }
+        ] as sc}
+          <button
+            type="button"
+            onclick={() => handleScenario(sc.key)}
+            class="wt-subtle-row w-full py-2 px-3 rounded-xl text-left font-bold flex items-center justify-between cursor-pointer transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.98] border"
+            style="border-color: var(--wt-divider); color: {sc.accent};"
+          >
+            <span>{sc.label}</span>
+            <i class="fa-solid fa-chevron-right text-[10px] opacity-60"></i>
+          </button>
+        {/each}
       </div>
     {/if}
   </div>

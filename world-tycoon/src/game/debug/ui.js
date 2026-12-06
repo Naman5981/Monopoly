@@ -8,7 +8,7 @@ import { gameState, debugState } from '../state.js';
 import { fmtMoney } from '../utils.js';
 import { calculateTileRent } from '../rules.js';
 import { openBuyCityModal, openTradeModal } from '../../ui/modals.js';
-import { toggleDebugStoreVisible, setDebugStoreTab } from '../../svelte/stores/debugStore.js';
+import { toggleDebugStoreVisible, setDebugStoreTab, updateDebugStore } from '../../svelte/stores/debugStore.js';
 import {
   ensureGameStarted,
   debugRoll,
@@ -282,6 +282,8 @@ export function syncDebugUIState() {
   if (potVal) {
     potVal.textContent = fmtMoney(gameState.festivalPot || 0);
   }
+
+  updateDebugStore({ freezeAI: Boolean(debugState?.freezeAI) });
 }
 
 export function syncSelectedPropertyInfo() {
@@ -439,5 +441,6 @@ window.triggerDebugWorldTour = function() {
 };
 
 window.triggerDebugAuctionModal = function() {
-  // Auction feature has been removed.
+  const tileId = parseInt(document.getElementById('debug-prop-select')?.value, 10);
+  import('./actions.js').then(m => m.debugTriggerAuction?.(isNaN(tileId) ? null : tileId));
 };

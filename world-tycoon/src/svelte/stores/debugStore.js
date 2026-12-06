@@ -12,28 +12,30 @@ const initialDebugState = {
   forcedD1: 1,
   forcedD2: 1,
   selectedTileId: 1,
+  teleportTriggersLanding: true,
   selectedPropId: 1,
   selectedPlayerIdx: 0,
   selectedGroup: 'brown',
   selectedChancePrize: 0,
   cashInput: 1000000,
   festivalPotInput: 500000,
-  freezeAI: false
+  freezeAI: false,
+  rev: 0
 };
 
 export const debugStore = writable(initialDebugState);
 
-export function updateDebugStore(partial) {
-  debugStore.update(s => ({ ...s, ...partial }));
+export function updateDebugStore(partial = {}) {
+  debugStore.update(s => ({ ...s, ...partial, rev: (s.rev || 0) + 1 }));
 }
 
 export function toggleDebugStoreVisible(force = null) {
   debugStore.update(s => {
     const nextVis = force !== null ? force : !s.visible;
-    return { ...s, visible: nextVis, freezeAI: Boolean(debugState?.freezeAI) };
+    return { ...s, visible: nextVis, freezeAI: Boolean(debugState?.freezeAI), rev: (s.rev || 0) + 1 };
   });
 }
 
 export function setDebugStoreTab(tab) {
-  debugStore.update(s => ({ ...s, activeTab: tab }));
+  debugStore.update(s => ({ ...s, activeTab: tab, rev: (s.rev || 0) + 1 }));
 }
