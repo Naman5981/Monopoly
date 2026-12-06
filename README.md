@@ -3,22 +3,8 @@
 [![Three.js](https://img.shields.io/badge/Three.js-r128-black?style=for-the-badge&logo=three.js)](https://threejs.org/)
 [![WebRTC](https://img.shields.io/badge/WebRTC-PeerJS-339933?style=for-the-badge&logo=webrtc)](https://peerjs.com/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
-[![Build & Release](https://img.shields.io/github/actions/workflow/status/Naman5981/Monopoly/build-and-release.yml?branch=main&style=for-the-badge&label=Build%20%26%20Release)](https://github.com/Naman5981/Monopoly/actions/workflows/build-and-release.yml)
-[![Download EXE](https://img.shields.io/badge/Download-WorldTycoon.exe-brightgreen?style=for-the-badge&logo=windows)](https://github.com/Naman5981/Monopoly/releases/download/latest/WorldTycoon.exe)
 
-A 3D Monopoly board game built with Three.js, WebRTC (PeerJS), and Tailwind CSS. You can play solo against AI bots or start an online match with friends using a simple 4-character room code.
-
-Downloads and releases are available on the [Releases page](https://github.com/Naman5981/Monopoly/releases/tag/latest).
-
----
-
-## Downloads
-
-| Platform | File | Notes |
-| :--- | :--- | :--- |
-| Windows | [WorldTycoon.exe](https://github.com/Naman5981/Monopoly/releases/download/latest/WorldTycoon.exe) | Single executable, no setup required. Double-click to start. |
-| Windows (ZIP) | [WorldTycoon_Online_Game.zip](https://github.com/Naman5981/Monopoly/releases/download/latest/WorldTycoon_Online_Game.zip) | Portable directory with batch launcher. |
-| macOS | [WorldTycoon-Mac.zip](https://github.com/Naman5981/Monopoly/releases/download/latest/WorldTycoon-Mac.zip) | Mac app bundle. |
+A 3D Monopoly board game built with Three.js, WebRTC (PeerJS), and Tailwind CSS. Play solo against AI bots or start an online match with friends using a 4-character room code at [worldtycoon.vercel.app](https://worldtycoon.vercel.app).
 
 ---
 
