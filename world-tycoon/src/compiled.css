@@ -3438,6 +3438,58 @@ body.theme-dark-ui .hud-glass-capsule button:hover {
   background-color: rgba(255, 255, 255, 0.12) !important;
 }
 
+body.theme-dark-ui .hud-turn-timer-bg {
+  fill: rgba(15, 23, 42, 0.94);
+  stroke: rgba(148, 163, 184, 0.28);
+}
+
+body.theme-dark-ui .hud-turn-timer-text {
+  color: #f8fafc !important;
+}
+
+body.theme-dark-ui .team-networth-pill {
+  background: var(--wt-pill-bg) !important;
+  color: var(--wt-pill-text) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38) !important;
+}
+
+body.theme-dark-ui .team-networth-pill .text-slate-900 {
+  color: #f8fafc !important;
+}
+
+body.theme-dark-ui #hud-mobile-utility-popover {
+  background: rgba(15, 23, 42, 0.96) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f1f5f9 !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55) !important;
+}
+
+body.theme-dark-ui #hud-mobile-utility-popover .bg-slate-100\/90,
+body.theme-dark-ui #hud-mobile-utility-popover .bg-slate-100 {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark-ui #hud-mobile-utility-popover .bg-white {
+  background-color: rgba(30, 41, 59, 0.94) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f1f5f9 !important;
+}
+
+body.theme-dark-ui #hud-mobile-utility-popover .text-slate-500,
+body.theme-dark-ui #hud-mobile-utility-popover .text-slate-600,
+body.theme-dark-ui #hud-mobile-utility-popover .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+body.theme-dark-ui #hud-mobile-utility-popover .text-indigo-600 {
+  color: #a5b4fc !important;
+}
+
+body.theme-dark-ui #hud-mobile-utility-popover button:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
 /* Hard guarantee that .hidden always sets display: none regardless of inline styles or specificity */
 .hidden {
   display: none !important;
@@ -6278,6 +6330,16 @@ body > canvas {
     background: rgba(15, 23, 42, 0.14) !important;
   }
 
+  body.theme-dark-ui #main-game-hud-bar .hud-top-left-pod {
+    background: var(--wt-pill-bg) !important;
+    border-color: var(--wt-pill-border) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38) !important;
+  }
+
+  body.theme-dark-ui #main-game-hud-bar .hud-top-left-sep {
+    background: rgba(255, 255, 255, 0.16) !important;
+  }
+
   #main-game-hud-bar .hud-pill {
     height: 30px !important;
     min-height: 30px !important;
@@ -6318,6 +6380,13 @@ body > canvas {
     flex-wrap: nowrap !important;
     height: 28px !important;
     background: rgba(255, 255, 255, 0.88) !important;
+  }
+
+  body.theme-dark-ui #hud-match-status-capsule {
+    background: var(--wt-pill-bg) !important;
+    border-color: var(--wt-pill-border) !important;
+    color: var(--wt-pill-text) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38) !important;
   }
 
   #hud-match-status-capsule > div,
@@ -6449,6 +6518,32 @@ body > canvas {
     line-height: 1 !important;
     color: #059669 !important;
     white-space: nowrap !important;
+  }
+
+  body.theme-dark-ui .player-hud-card .body-shell,
+  body.theme-dark-ui .hud-ticket-c .body-shell {
+    background: var(--wt-pill-bg) !important;
+    border-color: var(--wt-pill-border) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  body.theme-dark-ui .player-hud-card.active-turn-hud .body-shell,
+  body.theme-dark-ui .hud-ticket-c.is-turn .body-shell {
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.38), 0 4px 14px rgba(0, 0, 0, 0.48) !important;
+  }
+
+  body.theme-dark-ui .player-hud-card .deck-top .name-text,
+  body.theme-dark-ui .hud-ticket-c .deck-top .name-text,
+  body.theme-dark-ui .player-hud-card .hud-player-name,
+  body.theme-dark-ui .hud-ticket-c .hud-player-name {
+    color: #f8fafc !important;
+  }
+
+  body.theme-dark-ui .player-hud-card .deck-bottom .cash-amount,
+  body.theme-dark-ui .hud-ticket-c .deck-bottom .cash-amount,
+  body.theme-dark-ui .hud-cash-amount {
+    color: #34d399 !important;
   }
 
   .hud-cash-icon,

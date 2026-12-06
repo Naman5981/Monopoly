@@ -99,12 +99,12 @@
       </button>
 
       <!-- Circular Turn Timer Ring -->
-      <div class="absolute left-full ml-3 w-12 h-12 flex items-center justify-center drop-shadow-md">
+      <div class="hud-turn-timer-ring absolute left-full ml-3 w-12 h-12 flex items-center justify-center drop-shadow-md">
         <svg class="w-12 h-12 -rotate-90" viewBox="0 0 44 44">
-          <circle cx="22" cy="22" r="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="4.5"></circle>
+          <circle class="hud-turn-timer-bg" cx="22" cy="22" r="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="4.5"></circle>
           <circle cx="22" cy="22" r="18" fill="none" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset={timerOffset}></circle>
         </svg>
-        <span class="absolute font-rounded font-extrabold text-base text-slate-800 tabular-nums">
+        <span class="hud-turn-timer-text absolute font-rounded font-extrabold text-base text-slate-800 tabular-nums">
           {state.turnTimeLeft !== undefined ? state.turnTimeLeft : 15}
         </span>
       </div>
