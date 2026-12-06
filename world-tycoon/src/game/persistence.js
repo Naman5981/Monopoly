@@ -12,6 +12,7 @@ import { updateModalSlice } from '../svelte/stores/modalStore.js';
 import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
 import { playSFX, startAdaptiveMusic } from './audio.js';
 import { resumeActiveTurn } from './engine.js';
+import { recordNetWorthSnapshot } from './engine/turnCycle.js';
 import { closeAllGameModals } from '../ui/modals/common.js';
 import { networkState } from '../network/p2pState.js';
 
@@ -58,7 +59,14 @@ export function saveCurrentMatchToStorage() {
         doublesCount: gameState.doublesCount,
         achievedMonopolies: gameState.achievedMonopolies || {},
         players: gameState.players.map(p => ({ ...p })),
-        properties: JSON.parse(JSON.stringify(gameState.properties))
+        properties: JSON.parse(JSON.stringify(gameState.properties)),
+        netWorthHistory: Array.isArray(gameState.netWorthHistory)
+          ? gameState.netWorthHistory.map(pt => ({
+              turn: pt.turn,
+              time: pt.time,
+              values: Array.isArray(pt.values) ? [...pt.values] : []
+            }))
+          : []
       },
       displayedCash: [...displayedCash],
       isMultiplayer: Boolean(networkState.isMultiplayer),
@@ -125,6 +133,7 @@ export function resumeSavedMatch() {
         matchSettings.matchDurationMinutes = data.matchSettings.matchDurationMinutes;
       }
       matchSettings.teamMode = Boolean(data.matchSettings.teamMode);
+      matchSettings.gameMode = matchSettings.teamMode ? 'team' : 'solo';
       if (typeof data.matchSettings.teamCount === 'number') {
         matchSettings.teamCount = data.matchSettings.teamCount;
       }
@@ -162,6 +171,16 @@ export function resumeSavedMatch() {
     gameState.turnOrder = (Array.isArray(data.gameState.turnOrder) && data.gameState.turnOrder.length === gameState.players.length)
       ? [...data.gameState.turnOrder]
       : buildTurnOrder(gameState.players, Boolean(matchSettings.teamMode));
+    gameState.netWorthHistory = Array.isArray(data.gameState.netWorthHistory)
+      ? data.gameState.netWorthHistory.map(pt => ({
+          turn: pt.turn,
+          time: pt.time,
+          values: Array.isArray(pt.values) ? [...pt.values] : []
+        }))
+      : [];
+    if (gameState.netWorthHistory.length === 0) {
+      recordNetWorthSnapshot();
+    }
 
     // Synchronize teamMode, teamId, colorHex, charColor, and PLAYER_THEMES before 3D board & HUD render
     const isTeam = Boolean(matchSettings.teamMode);
