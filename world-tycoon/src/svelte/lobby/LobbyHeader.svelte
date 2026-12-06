@@ -5,11 +5,15 @@
    */
   import { lobbyStore } from '../stores/lobbyStore.js';
   import { BUILD_CONFIG, isLocalDevEnvironment } from '../../game/buildConfig.js';
+  import { isDocumentFullscreen, toggleFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
 
   let state = $state({});
   let confirmReset = $state(false);
   let resetTimer = null;
+  let isFullscreen = $state(isDocumentFullscreen());
   lobbyStore.subscribe(val => { state = val; });
+
+  $effect(() => subscribeFullscreenChange((val) => { isFullscreen = val; }));
 
   const isTitle = $derived(state.currentView === 'title');
   const showDebug = BUILD_CONFIG.DEBUG_ENABLED && isLocalDevEnvironment();
@@ -111,6 +115,17 @@
       <input type="range" id="setup-sound-slider" min="0" max="100" value={state.soundVolume ?? 75} oninput={onVolumeInput} class="sound-slider hidden sm:inline-block w-14 sm:w-18 flex-shrink-0" title="Slide to adjust volume" aria-label="Volume Slider" />
       <span id="setup-sound-volume-val" class="hidden sm:inline-block text-[11px] font-black tabular-nums text-slate-700 w-7 text-right flex-shrink-0">{state.soundVolume ?? 75}%</span>
     </div>
+    <button
+      id="btn-lobby-fullscreen"
+      type="button"
+      onclick={() => toggleFullscreen()}
+      class="h-[38px] w-[38px] rounded-full bg-white hover:bg-slate-50 text-slate-800 shadow-md border-2 border-white flex items-center justify-center flex-shrink-0 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+      title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+      aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+      aria-pressed={isFullscreen}
+    >
+      <i class="fa-solid {isFullscreen ? 'fa-compress' : 'fa-expand'} text-xs text-slate-700"></i>
+    </button>
     <button
       onclick={resetLobby}
       class="h-[38px] rounded-full border-2 border-white text-white shadow-md flex items-center justify-center flex-shrink-0 transition-[transform,background-color] duration-150 hover:scale-105 active:scale-95 cursor-pointer {confirmReset ? 'px-3 bg-rose-600 hover:bg-rose-700 gap-1.5 text-xs font-black' : 'w-[38px] bg-rose-500 hover:bg-rose-600'}"

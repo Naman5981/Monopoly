@@ -2,9 +2,11 @@
   import { onMount } from 'svelte';
   import { hudStore } from '../stores/hudStore.js';
   import { BUILD_CONFIG, isLocalDevEnvironment } from '../../game/buildConfig.js';
+  import { isDocumentFullscreen, toggleFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
 
   let state = $state({});
   let mobileMenuOpen = $state(false);
+  let isFullscreen = $state(isDocumentFullscreen());
   const showDebug = BUILD_CONFIG.DEBUG_ENABLED && isLocalDevEnvironment();
   hudStore.subscribe(val => { state = val; });
 
@@ -14,8 +16,12 @@
         mobileMenuOpen = false;
       }
     }
+    const unsubFs = subscribeFullscreenChange((val) => { isFullscreen = val; });
     window.addEventListener('click', onDocClick);
-    return () => window.removeEventListener('click', onDocClick);
+    return () => {
+      window.removeEventListener('click', onDocClick);
+      unsubFs();
+    };
   });
 
   function onLobby() { window.handleLobbyButtonClick?.(); }
@@ -172,6 +178,19 @@
     <!-- Quick Utilities -->
     <button id="btn-hud-rules" onclick={onRules} class="hud-circle-icon-btn transition-transform duration-150 ease-out active:scale-[0.96]" title="How to Play & Game Rules" aria-label="How to Play and Rules">
       <i class="fa-regular fa-circle-question text-slate-700 text-sm"></i>
+    </button>
+
+    <!-- Fullscreen Toggle (Hides mobile browser address bar) -->
+    <button
+      id="btn-hud-fullscreen"
+      type="button"
+      onclick={() => toggleFullscreen()}
+      class="hud-circle-icon-btn transition-transform duration-150 ease-out active:scale-[0.96]"
+      title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+      aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+      aria-pressed={isFullscreen}
+    >
+      <i class="fa-solid {isFullscreen ? 'fa-compress' : 'fa-expand'} text-slate-700 text-xs sm:text-sm"></i>
     </button>
 
     <!-- Consolidated Mobile Landscape Utility Pill & Popover -->
