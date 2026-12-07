@@ -1,6 +1,7 @@
 <script>
   import { modalStore } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   let hud = $state({});
@@ -126,53 +127,61 @@
         {@const d1 = !state.optionsAffordable?.[1] || state.isLeading || state.isSeller || state.hasPassed || isSubmitting}
         {@const d2 = !state.optionsAffordable?.[2] || state.isLeading || state.isSeller || state.hasPassed || isSubmitting}
         <!-- Option 1: Minimum / Tactical Increment -->
-        <button
+        <PushButton
           onclick={() => onBid(state.bidOptions[0])}
           disabled={d0}
-          class="py-2 px-1 text-center flex flex-col items-center justify-center rounded-2xl shadow-xs transition-all duration-150 {d0 ? (isDarkTheme ? 'bg-slate-800/80 border border-white/10 text-slate-400 cursor-not-allowed' : 'bg-slate-100 border border-slate-200 text-slate-500 cursor-not-allowed') : 'game-btn game-btn-green cursor-pointer hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-95'}"
+          variant="green"
+          showArrow={false}
+          frontClass="flex-col py-2 px-1 gap-0 leading-tight"
           title="Raise by {state.incrementsFormatted?.[0] || ''}"
         >
           <span class="text-[11px] sm:text-xs font-black">{state.incrementsFormatted?.[0] || '+10K'}</span>
           <span class="text-[10px] font-mono leading-tight {d0 ? 'opacity-80' : 'text-emerald-100'}">({state.bidOptionsFormatted?.[0] || '$0'})</span>
           <kbd class="hidden sm:inline-block mt-0.5 text-[9px] font-mono px-1 rounded bg-black/20 text-white/80">1</kbd>
-        </button>
+        </PushButton>
 
         <!-- Option 2: Standard Increment -->
-        <button
+        <PushButton
           onclick={() => onBid(state.bidOptions[1])}
           disabled={d1}
-          class="py-2 px-1 text-center flex flex-col items-center justify-center rounded-2xl shadow-xs transition-[transform,filter] duration-150 {d1 ? (isDarkTheme ? 'bg-slate-800/80 border border-white/10 text-slate-400 cursor-not-allowed' : 'bg-slate-100 border border-slate-200 text-slate-500 cursor-not-allowed') : 'game-btn game-btn-green cursor-pointer hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-95'}"
+          variant="green"
+          showArrow={false}
+          frontClass="flex-col py-2 px-1 gap-0 leading-tight"
           title="Raise by {state.incrementsFormatted?.[1] || ''} [Key: 2]"
         >
           <span class="text-[11px] sm:text-xs font-black">{state.incrementsFormatted?.[1] || '+25K'}</span>
           <span class="text-[10px] font-mono leading-tight {d1 ? 'opacity-80' : 'text-emerald-100'}">({state.bidOptionsFormatted?.[1] || '$0'})</span>
           <kbd class="hidden sm:inline-block mt-0.5 text-[9px] font-mono px-1 rounded bg-black/20 text-white/80">2</kbd>
-        </button>
+        </PushButton>
 
         <!-- Option 3: Aggressive Power Bid Increment -->
-        <button
+        <PushButton
           onclick={() => onBid(state.bidOptions[2])}
           disabled={d2}
-          class="py-2 px-1 text-center flex flex-col items-center justify-center rounded-2xl shadow-xs transition-[transform,filter] duration-150 {d2 ? (isDarkTheme ? 'bg-slate-800/80 border border-white/10 text-slate-400 cursor-not-allowed' : 'bg-slate-100 border border-slate-200 text-slate-500 cursor-not-allowed') : 'game-btn game-btn-amber cursor-pointer hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-95'}"
+          variant="orange"
+          showArrow={false}
+          frontClass="flex-col py-2 px-1 gap-0 leading-tight"
           title="Raise by {state.incrementsFormatted?.[2] || ''} [Key: 3]"
         >
           <span class="text-[11px] sm:text-xs font-black">{state.incrementsFormatted?.[2] || '+50K'}</span>
           <span class="text-[10px] font-mono leading-tight {d2 ? 'opacity-80' : 'text-amber-100'}">({state.bidOptionsFormatted?.[2] || '$0'})</span>
           <kbd class="hidden sm:inline-block mt-0.5 text-[9px] font-mono px-1 rounded bg-black/20 text-white/80">3</kbd>
-        </button>
+        </PushButton>
       {/if}
 
       <!-- Pass Button -->
-      <button
+      <PushButton
         onclick={onPass}
         disabled={state.isLeading || state.hasPassed || isSubmitting}
-        class="game-btn {state.hasPassed ? (isDarkTheme ? 'bg-slate-900 border-white/10 text-slate-500' : 'bg-slate-100 border-slate-200 text-slate-400') : 'game-btn-slate'} py-2 px-2 text-center flex flex-col items-center justify-center rounded-2xl shadow-xs cursor-pointer transition-[transform,filter] duration-150 hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 disabled:hover:brightness-100 disabled:hover:translate-y-0 disabled:opacity-35 disabled:cursor-not-allowed"
+        variant="slate"
+        showArrow={false}
+        frontClass="flex-col py-2 px-2 gap-0 leading-tight"
         title={state.hasPassed ? 'You have passed on this property auction' : 'Pass on this property auction [Esc]'}
       >
-        <span class="text-[11px] sm:text-xs font-black {state.hasPassed ? 'text-slate-400' : (isDarkTheme ? 'text-slate-200' : 'text-slate-800')}">{state.hasPassed ? 'PASSED' : 'PASS'}</span>
-        <span class="text-[10px] {isDarkTheme ? 'text-slate-400' : 'text-slate-500'} leading-tight">✕</span>
-        <kbd class="hidden sm:inline-block mt-0.5 text-[9px] font-mono px-1 rounded {isDarkTheme ? 'bg-white/10 text-slate-300' : 'bg-slate-200/80 text-slate-600'}">ESC</kbd>
-      </button>
+        <span class="text-[11px] sm:text-xs font-black">{state.hasPassed ? 'PASSED' : 'PASS'}</span>
+        <span class="text-[10px] opacity-75 leading-tight">✕</span>
+        <kbd class="hidden sm:inline-block mt-0.5 text-[9px] font-mono px-1 rounded {isDarkTheme ? 'bg-white/10 text-slate-300' : 'bg-slate-300/80 text-slate-700'}">ESC</kbd>
+      </PushButton>
     </div>
 
     {#if state.isSeller}

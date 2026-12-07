@@ -2,6 +2,7 @@
   import { modalStore } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
   import ActionChipShell from '../components/ActionChipShell.svelte';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   let hud = $state({});
@@ -85,22 +86,41 @@
 
   <!-- Action Buttons Row -->
   <div class="flex items-center gap-2 pt-0.5">
-    <button id="btn-confirm-upgrade" onclick={onConfirmUpgrade} disabled={!state.canUpgrade} class="game-btn game-btn-green flex-1 py-2.5 px-3 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-[transform,filter] duration-150 hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 disabled:hover:brightness-100 disabled:hover:translate-y-0 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none {!state.canUpgrade ? 'opacity-50 cursor-not-allowed' : ''}">
+    <PushButton
+      id="btn-confirm-upgrade"
+      onclick={onConfirmUpgrade}
+      disabled={!state.canUpgrade}
+      variant="green"
+      className="flex-1"
+      frontClass="text-xs sm:text-sm font-black px-3"
+    >
       <i class="fa-solid fa-arrow-up-right-dots"></i>
       <span>{state.isAlly ? 'UPGRADE ALLY +1' : 'UPGRADE +1'}</span>
       <span class="text-xs font-bold opacity-90 tabular-nums">({state.costOneFormatted || '$0'})</span>
-    </button>
+    </PushButton>
 
     {#if state.canUpgradeTwo}
-      <button id="btn-confirm-upgrade-2" onclick={onConfirmUpgradeTwo} class="game-btn game-btn-blue flex-1 py-2.5 px-3 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-[transform,filter] duration-150 hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none">
+      <PushButton
+        id="btn-confirm-upgrade-2"
+        onclick={onConfirmUpgradeTwo}
+        variant="blue"
+        className="flex-1"
+        frontClass="text-xs sm:text-sm font-black px-3"
+      >
         <i class="fa-solid fa-angles-up"></i>
         <span>{state.isAlly ? 'ALLY +2 LEVELS' : '+2 LEVELS'}</span>
         <span class="text-xs font-bold opacity-90 tabular-nums">({state.costTwoFormatted || '$0'})</span>
-      </button>
+      </PushButton>
     {/if}
 
-    <button id="btn-close-upgrade-modal" onclick={onClose} class="game-btn game-btn-slate py-2.5 px-4 text-xs font-black shrink-0 cursor-pointer transition-[transform,filter] duration-150 hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none">
-      PASS ✕
-    </button>
+    <PushButton
+      id="btn-close-upgrade-modal"
+      onclick={onClose}
+      variant="slate"
+      className="shrink-0"
+      frontClass="text-xs font-black px-4"
+    >
+      <span>PASS ✕</span>
+    </PushButton>
   </div>
 </ActionChipShell>

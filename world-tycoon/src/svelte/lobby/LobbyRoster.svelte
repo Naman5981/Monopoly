@@ -5,6 +5,7 @@
    */
   import { lobbyStore } from "../stores/lobbyStore.js";
   import PlayerSetupCards from "./PlayerSetupCards.svelte";
+  import PushButton from "../components/PushButton.svelte";
   import { animateTelemetryBadgePop } from "../../ui/anim/lobby.js";
 
   let state = $state({});
@@ -30,6 +31,13 @@
 
   function addBot() {
     window.addBotOrSlot?.();
+  }
+
+  function fillSeatsUpTo(seatsToAdd = 1) {
+    const count = Math.max(1, Number(seatsToAdd) || 1);
+    for (let i = 0; i < count; i++) {
+      window.addBotOrSlot?.();
+    }
   }
 
   function removeBot() {
@@ -104,8 +112,8 @@
           {:else}
             <button
               type="button"
-              onclick={addBot}
-              aria-label="Add player or bot to seat {playerCount + emptyIdx + 1}"
+              onclick={() => fillSeatsUpTo(emptyIdx + 1)}
+              aria-label="Fill seats up to seat {playerCount + emptyIdx + 1}"
               class="lobby-roster-slot open-solo-seat w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed border-slate-200/90 bg-slate-50/50 hover:border-sky-300 hover:bg-sky-50/70 hover:text-sky-700 flex items-center justify-between text-slate-400 transition cursor-pointer"
             >
               <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -128,31 +136,45 @@
   <!-- Add bot / Remove bot / Randomize actions (Host / Local only) -->
   <div class="pt-3 border-t-2 border-sky-100 space-y-2 flex-shrink-0 mt-3">
     {#if !isGuest}
-      <button
+      <PushButton
         onclick={addBot}
         disabled={playerCount >= 8}
-        aria-label="Add player or bot"
-        class="w-full py-2.5 rounded-2xl font-rounded font-black text-xs sm:text-sm text-white game-btn game-btn-blue shadow-md flex items-center justify-center gap-1.5 transition-transform duration-150 active:scale-[0.96] disabled:opacity-40 disabled:cursor-not-allowed"
+        variant="blue"
+        size="sm"
+        fullWidth={true}
+        ariaLabel="Add player or bot"
+        frontClass="font-rounded font-black text-xs sm:text-sm py-2"
       >
-        <i class="fa-solid fa-plus text-xs"></i> Add Player / Bot
-      </button>
+        <i class="fa-solid fa-plus text-xs"></i>
+        <span>Add Player / Bot</span>
+      </PushButton>
       <div class="grid grid-cols-2 gap-2">
-        <button
+        <PushButton
           onclick={removeBot}
           disabled={playerCount <= 2}
-          class="py-2 rounded-xl font-rounded font-extrabold text-xs text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer shadow-2xs flex items-center justify-center gap-1.5 transition-[transform,background-color] duration-150 active:scale-[0.96] disabled:opacity-40 disabled:cursor-not-allowed"
+          variant="slate"
+          size="sm"
+          fullWidth={true}
+          showArrow={false}
           title="Remove last player"
-          aria-label="Remove last player"
+          ariaLabel="Remove last player"
+          frontClass="font-rounded font-extrabold text-xs"
         >
-          <i class="fa-solid fa-minus text-[10px]"></i> Remove Seat
-        </button>
-        <button
+          <i class="fa-solid fa-minus text-[10px]"></i>
+          <span>Remove Seat</span>
+        </PushButton>
+        <PushButton
           onclick={randomizeNames}
-          class="py-2 rounded-xl font-rounded font-extrabold text-xs text-sky-700 bg-sky-50/80 hover:bg-sky-100 border border-sky-200 transition-[transform,background-color] duration-150 cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-[0.96]"
+          variant="purple"
+          size="sm"
+          fullWidth={true}
+          showArrow={false}
           title="Randomize names of all AI Bots at the table"
+          frontClass="font-rounded font-extrabold text-xs"
         >
-          <i class="fa-solid fa-dice text-sky-500"></i> Randomize
-        </button>
+          <i class="fa-solid fa-dice text-xs"></i>
+          <span>Randomize</span>
+        </PushButton>
       </div>
     {:else}
       <div class="w-full py-3 px-3.5 rounded-2xl bg-amber-50 border-2 border-amber-200 text-amber-900 text-xs font-black flex items-center justify-center gap-2">

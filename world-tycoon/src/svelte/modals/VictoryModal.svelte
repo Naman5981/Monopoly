@@ -1,6 +1,7 @@
 <script>
   import { modalStore } from '../stores/modalStore.js';
   import NetWorthChart from '../components/NetWorthChart.svelte';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   let hoveredPlayerIdx = $state(null);
@@ -86,32 +87,34 @@
 
         <!-- Actions -->
         <div class="grid grid-cols-2 gap-2.5">
-          <button
+          <PushButton
             id="btn-victory-lobby"
-            type="button"
             onclick={onReturnLobby}
-            class="wt-btn-secondary min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-[transform,opacity] duration-150 ease-out active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            variant="slate"
+            fullWidth={true}
+            frontClass="text-xs font-bold"
             title="Return to Table Lobby with all players"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
             <span>LOBBY</span>
-          </button>
+          </PushButton>
 
-          <button
+          <PushButton
             id="btn-victory-play-again"
-            type="button"
             onclick={onPlayAgain}
             disabled={state.playAgainDisabled}
-            class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-[transform,background-color] duration-150 ease-out enabled:active:scale-[0.96] {state.playAgainHighlight ? 'ring-4 ring-amber-300' : ''} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+            variant="green"
+            fullWidth={true}
+            frontClass="text-xs font-extrabold {state.playAgainHighlight ? 'ring-4 ring-amber-300' : ''}"
             title="Start immediate rematch"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
             </svg>
             <span id="btn-victory-play-again-text">{state.playAgainText || 'PLAY AGAIN'}</span>
-          </button>
+          </PushButton>
         </div>
       </div>
 

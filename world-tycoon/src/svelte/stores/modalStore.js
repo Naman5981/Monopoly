@@ -28,7 +28,9 @@ const initialModalState = {
     festivalBoost: false,
     upgradeCost: 0,
     isOwner: false,
-    canUpgrade: false
+    canUpgrade: false,
+    isPinned: false,
+    anchorPos: null
   },
   chanceWheel: {
     visible: false,
@@ -233,7 +235,7 @@ export function closeAllModalsInStore() {
   modalStore.update(state => {
     const nextState = {
       buyout: { ...state.buyout, visible: false },
-      inspector: { ...state.inspector, visible: false },
+      inspector: { ...state.inspector, visible: false, isPinned: false, anchorPos: null },
       chanceWheel: { ...state.chanceWheel, visible: false, resultVisible: false },
       festivalBoost: { ...state.festivalBoost, visible: false, noPropertiesVisible: false },
       buyCity: { ...state.buyCity, visible: false },
@@ -289,8 +291,14 @@ function syncModalDom(modalKey, slice) {
     case 'inspector': {
       const el = document.getElementById('modal-tile-inspector');
       if (el) {
-        if (slice.visible) el.classList.remove('hidden');
-        else el.classList.add('hidden');
+        if (slice.visible) {
+          el.style.removeProperty('display');
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
       }
       break;
     }

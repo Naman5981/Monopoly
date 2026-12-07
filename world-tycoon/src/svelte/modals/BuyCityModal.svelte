@@ -2,6 +2,7 @@
   import { modalStore } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
   import ActionChipShell from '../components/ActionChipShell.svelte';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   let hud = $state({});
@@ -87,12 +88,25 @@
 
   <!-- Action Buttons Row -->
   <div class="flex items-center gap-2 pt-0.5">
-    <button id="btn-confirm-buy" onclick={onConfirmBuy} disabled={!state.canAfford} class="flex-1 py-2.5 px-4 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 shadow-md transition-[transform,filter] duration-150 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none {!state.canAfford ? (isDarkTheme ? 'rounded-full bg-slate-800 border border-white/10 text-slate-400 cursor-not-allowed' : 'rounded-full bg-slate-100 border border-slate-200 text-slate-500 cursor-not-allowed') : 'game-btn game-btn-green cursor-pointer hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-95'}">
+    <PushButton
+      id="btn-confirm-buy"
+      onclick={onConfirmBuy}
+      disabled={!state.canAfford}
+      variant="green"
+      className="flex-1"
+      frontClass="text-xs sm:text-sm font-black"
+    >
       <span>Buy for {formatCurrency(state.priceFormatted)}</span>
-    </button>
+    </PushButton>
 
-    <button id="btn-pass-buy" onclick={onPassBuy} class="py-2.5 px-4 text-xs sm:text-sm font-black shrink-0 cursor-pointer transition-[transform,filter] duration-150 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:outline-none {isDarkTheme ? 'rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-slate-200' : 'game-btn game-btn-slate'}">
-      Pass
-    </button>
+    <PushButton
+      id="btn-pass-buy"
+      onclick={onPassBuy}
+      variant="slate"
+      className="shrink-0"
+      frontClass="text-xs sm:text-sm font-black px-4"
+    >
+      <span>Pass</span>
+    </PushButton>
   </div>
 </ActionChipShell>

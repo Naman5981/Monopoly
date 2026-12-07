@@ -1,5 +1,6 @@
 <script>
   import { modalStore } from '../stores/modalStore.js';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   modalStore.subscribe(val => { state = val.confirmExitLobby || {}; });
@@ -63,20 +64,22 @@
     </div>
 
     <div class="grid grid-cols-2 gap-2.5 w-full pt-1">
-      <button
-        type="button"
+      <PushButton
         onclick={onCancel}
-        class="wt-btn-secondary min-h-[44px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-[transform,opacity] duration-150 ease-out active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+        variant="slate"
+        fullWidth={true}
+        frontClass="text-xs sm:text-sm font-bold"
       >
-        Keep Playing
-      </button>
-      <button
-        type="button"
+        <span>Keep Playing</span>
+      </PushButton>
+      <PushButton
         onclick={onConfirm}
-        class="min-h-[44px] py-2.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs sm:text-sm font-extrabold cursor-pointer transition-[transform,background-color] duration-150 ease-out active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+        variant="red"
+        fullWidth={true}
+        frontClass="text-xs sm:text-sm font-extrabold"
       >
-        Exit Match
-      </button>
+        <span>Exit Match</span>
+      </PushButton>
     </div>
   </div>
 </div>

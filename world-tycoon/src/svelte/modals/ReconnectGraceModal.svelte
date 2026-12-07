@@ -1,6 +1,7 @@
 <script>
   import { modalStore } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   let hud = $state({});
@@ -50,12 +51,14 @@
       {/if}
     </p>
 
-    <button
+    <PushButton
       onclick={onSoloTakeover}
-      class="game-btn game-btn-green w-full py-2.5 text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer"
+      variant="green"
+      fullWidth={true}
+      frontClass="text-xs sm:text-sm font-black"
     >
       <i class="fa-solid fa-robot"></i>
       <span>Continue Solo (vs AI)</span>
-    </button>
+    </PushButton>
   </div>
 </div>

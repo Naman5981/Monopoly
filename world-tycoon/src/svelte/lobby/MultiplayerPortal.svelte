@@ -5,6 +5,7 @@
    */
   import { lobbyStore, updateLobbyStore } from '../stores/lobbyStore.js';
   import LobbyNetworkStatus from './LobbyNetworkStatus.svelte';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   lobbyStore.subscribe(val => { state = val || {}; });
@@ -71,10 +72,17 @@
         </div>
       </div>
 
-      <button onclick={hostRoom} class="mt-6 w-full py-4 rounded-2xl font-rounded font-black text-lg text-white game-btn game-btn-blue shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-[transform,box-shadow] duration-150 hover:scale-[1.02] active:scale-[0.98]">
+      <PushButton
+        onclick={hostRoom}
+        variant="blue"
+        size="lg"
+        fullWidth={true}
+        className="mt-6"
+        frontClass="font-rounded font-black text-lg"
+      >
         <i class="fa-solid fa-plus text-base"></i>
         <span>CREATE ROOM</span>
-      </button>
+      </PushButton>
     </div>
 
     <!-- Join Room Card -->
@@ -113,10 +121,17 @@
         </div>
       </div>
 
-      <button onclick={joinRoom} class="mt-4 w-full py-4 rounded-2xl font-rounded font-black text-lg text-white game-btn game-btn-green shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-[transform,box-shadow] duration-150 hover:scale-[1.02] active:scale-[0.98]">
+      <PushButton
+        onclick={joinRoom}
+        variant="green"
+        size="lg"
+        fullWidth={true}
+        className="mt-4"
+        frontClass="font-rounded font-black text-lg"
+      >
         <i class="fa-solid fa-gamepad text-base"></i>
         <span>JOIN GAME</span>
-      </button>
+      </PushButton>
     </div>
   </div>
 </div>

@@ -1,6 +1,7 @@
 <script>
   import { hudStore } from '../stores/hudStore.js';
   import { modalStore, isAnyModalOpen } from '../stores/modalStore.js';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   let modals = $state({});
@@ -85,18 +86,34 @@
     <div id="hud-roll-station" class="relative flex items-center justify-center pointer-events-auto">
       <!-- Island Pay Bail Button -->
       {#if state.bailButton?.visible}
-        <button id="btn-escape-island" onclick={onBail} class="bottom-bail-btn flex max-sm:static max-sm:mr-2 sm:absolute sm:right-full sm:mr-3 items-center gap-1.5 whitespace-nowrap cursor-pointer transition-[transform,filter] duration-150 ease-out hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96]" title="Pay 150K bail to exit Island immediately">
+        <PushButton
+          id="btn-escape-island"
+          onclick={onBail}
+          variant="orange"
+          size="sm"
+          className="max-sm:static max-sm:mr-2 sm:absolute sm:right-full sm:mr-3"
+          frontClass="whitespace-nowrap"
+          title="Pay 150K bail to exit Island immediately"
+        >
           <i class="fa-solid fa-lock-open text-sm" aria-hidden="true"></i>
           <span id="bottom-bail-label">{state.bailButton.label || 'Pay 150K Bail'}</span>
-        </button>
+        </PushButton>
       {/if}
 
       <!-- Primary Roll Button -->
-      <button id="btn-bottom-roll" onclick={onRoll} aria-disabled={!state.rollButton?.enabled} class="bottom-roll-btn cursor-pointer transition-[transform,filter,opacity] duration-150 ease-out hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] disabled:hover:brightness-100 disabled:hover:translate-y-0 {state.rollButton?.enabled ? '' : 'opacity-70'}" title="Roll Dice [Space]">
+      <PushButton
+        id="btn-bottom-roll"
+        onclick={onRoll}
+        variant="green"
+        size="lg"
+        ariaDisabled={!state.rollButton?.enabled}
+        frontClass="uppercase tracking-wider px-5 text-sm sm:text-base"
+        title="Roll Dice [Space]"
+      >
         <i class="fa-solid fa-dice text-xl" aria-hidden="true"></i>
         <span id="bottom-roll-label">{state.rollButton?.label || 'Roll'}</span>
         <kbd class="text-xs bg-black/25 px-2 py-0.5 rounded-full font-mono text-white/90 border border-white/20 hidden sm:inline-block">SPACE</kbd>
-      </button>
+      </PushButton>
 
       <!-- Circular Turn Timer Ring -->
       <div class="hud-turn-timer-ring absolute left-full ml-3 w-12 h-12 flex items-center justify-center drop-shadow-md">

@@ -1,5 +1,6 @@
 <script>
   import { modalStore } from '../stores/modalStore.js';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   modalStore.subscribe(val => { state = val.resumeMatch || {}; });
@@ -85,20 +86,22 @@
 
     <!-- Action Buttons -->
     <div class="grid grid-cols-2 gap-2.5 pt-1">
-      <button
-        type="button"
+      <PushButton
         onclick={onDiscard}
-        class="wt-btn-secondary min-h-[44px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold cursor-pointer transition-[transform,opacity] duration-150 ease-out active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+        variant="slate"
+        fullWidth={true}
+        frontClass="text-xs sm:text-sm font-bold"
       >
-        New Game
-      </button>
-      <button
-        type="button"
+        <span>New Game</span>
+      </PushButton>
+      <PushButton
         onclick={onResume}
-        class="min-h-[44px] py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition-[transform,background-color] duration-150 ease-out active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        variant="green"
+        fullWidth={true}
+        frontClass="text-xs sm:text-sm font-extrabold"
       >
-        Resume Match
-      </button>
+        <span>Resume Match</span>
+      </PushButton>
     </div>
   </div>
 </div>

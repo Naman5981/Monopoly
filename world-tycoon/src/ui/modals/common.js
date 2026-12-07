@@ -71,7 +71,7 @@ export function trapFocus(modalEl) {
   };
 
   const actionableElements = Array.from(modalEl.querySelectorAll(focusableSelectors)).filter(el => el.offsetParent !== null && !isCloseButton(el));
-  const primaryAction = modalEl.querySelector('.game-btn-green, .game-btn-blue, button[autofocus]') || actionableElements[0];
+  const primaryAction = modalEl.querySelector('.wt-push-btn--green, .wt-push-btn--blue, .game-btn-green, .game-btn-blue, button[autofocus]') || actionableElements[0];
   if (primaryAction && typeof primaryAction.focus === 'function' && !isCloseButton(primaryAction)) {
     setTimeout(() => {
       try { primaryAction.focus(); } catch (_) {}

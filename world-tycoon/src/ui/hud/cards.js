@@ -199,10 +199,16 @@ export function spawnFloatingCashOnHUD(playerIdx, text, isGain = true) {
     ? card.getBoundingClientRect()
     : { left: window.innerWidth / 2, top: 100, width: 120 };
 
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+  const rawLeft = rect.left + rect.width / 2;
+  const clampedLeft = Math.max(72, Math.min(vw - 72, rawLeft));
+  const clampedTop = Math.max(78, Math.min(vh - 48, rect.top + 12));
+
   const el = document.createElement('div');
-  el.className = `floating-cash-pop ${isGain ? 'text-emerald-600' : 'text-rose-600'}`;
-  el.style.left = `${rect.left + rect.width / 2}px`;
-  el.style.top = `${rect.top + 10}px`;
+  el.className = `floating-cash-pop ${isGain ? 'is-gain text-emerald-600' : 'is-loss text-rose-600'}`;
+  el.style.left = `${clampedLeft}px`;
+  el.style.top = `${clampedTop}px`;
   el.textContent = text;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 1500);
@@ -308,13 +314,20 @@ export function animateRentTransferOnHUD(fromIdx, toIdx, amount, tileObj = null)
         document.body.appendChild(bill);
 
         const startTime = performance.now();
+        const vh = window.innerHeight || 720;
+        const vw = window.innerWidth || 1280;
         const arcDistance = Math.abs(endX - startX);
-        const arcPeak = Math.max(140, arcDistance * 0.28) + (Math.random() - 0.5) * 60;
-        const midX = (startX + endX) / 2 + (Math.random() - 0.5) * 90;
-        const midY = Math.min(startY, endY) - arcPeak;
+        const arcPeak = Math.max(90, arcDistance * 0.22) + (Math.random() - 0.5) * 36;
+        const midX = (startX + endX) / 2 + (Math.random() - 0.5) * 70;
+        const minEndpointY = Math.min(startY, endY);
+        const maxEndpointY = Math.max(startY, endY);
+        // If both cards sit near the top edge, arc gently downward across the board so bills never clip above the viewport
+        const midY = minEndpointY <= 185
+          ? Math.min(vh - 90, maxEndpointY + Math.min(135, arcPeak * 0.65))
+          : Math.max(64, minEndpointY - arcPeak);
         // Fanning initial launch impulse spread
-        const fanSpreadX = (Math.random() - 0.5) * 70;
-        const fanSpreadY = (Math.random() - 0.5) * 45;
+        const fanSpreadX = (Math.random() - 0.5) * 55;
+        const fanSpreadY = (Math.random() - 0.5) * 32;
 
         function stepBill(now) {
           const rawT = Math.min(1, (now - startTime) / duration);
@@ -325,8 +338,10 @@ export function animateRentTransferOnHUD(fromIdx, toIdx, amount, tileObj = null)
 
           // Ballistic curve with initial launch impulse fanning out and converging to destination
           const fanInfluence = Math.sin(rawT * Math.PI) * 0.85;
-          const bx = ((1 - t) * (1 - t) * startX + 2 * (1 - t) * t * midX + t * t * endX) + fanSpreadX * fanInfluence;
-          const by = ((1 - t) * (1 - t) * startY + 2 * (1 - t) * t * midY + t * t * endY) + fanSpreadY * fanInfluence;
+          const rawBx = ((1 - t) * (1 - t) * startX + 2 * (1 - t) * t * midX + t * t * endX) + fanSpreadX * fanInfluence;
+          const rawBy = ((1 - t) * (1 - t) * startY + 2 * (1 - t) * t * midY + t * t * endY) + fanSpreadY * fanInfluence;
+          const bx = Math.max(36, Math.min(vw - 36, rawBx));
+          const by = Math.max(36, Math.min(vh - 36, rawBy));
           const scale = 0.85 + Math.sin(rawT * Math.PI) * 0.45;
 
           // 3D paper aerodynamic flutter

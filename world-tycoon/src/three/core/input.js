@@ -120,6 +120,10 @@ export function handleCanvasHover(event) {
   const tooltip = document.getElementById('tile-hover-tooltip');
   if (!context.raycaster || !context.camera || !tooltip) return;
 
+  if (typeof window !== 'undefined') {
+    window.__wtLastCursorPos = { x: event.clientX, y: event.clientY };
+  }
+
   context.mouseVec.x = (event.clientX / window.innerWidth) * 2 - 1;
   context.mouseVec.y = -(event.clientY / window.innerHeight) * 2 + 1;
   context.raycaster.setFromCamera(context.mouseVec, context.camera);
@@ -190,6 +194,19 @@ export function handleCanvasHover(event) {
         }
       }
 
+      if (tile.type === 'city' || tile.type === 'resort') {
+        tooltip.classList.add('hidden');
+        if (typeof window !== 'undefined' && typeof window.openTileHoverPreview === 'function') {
+          window.openTileHoverPreview(tileId, { x: event.clientX, y: event.clientY });
+        }
+        if (context.renderer?.domElement) context.renderer.domElement.style.cursor = 'pointer';
+        return;
+      }
+
+      if (typeof window !== 'undefined' && typeof window.closeTileHoverPreview === 'function') {
+        window.closeTileHoverPreview();
+      }
+
       const st = gameState.properties[tileId];
       const isDarkUi = typeof document !== 'undefined' && document.body?.classList?.contains('theme-dark-ui');
       const groupColor = tile.group ? GROUP_META[tile.group].hex : '#38bdf8';
@@ -236,6 +253,9 @@ export function handleCanvasHover(event) {
   });
 
   tooltip.classList.add('hidden');
+  if (typeof window !== 'undefined' && typeof window.closeTileHoverPreview === 'function') {
+    window.closeTileHoverPreview();
+  }
   const isZoomed = isCameraZoomed();
   if (context.renderer?.domElement) context.renderer.domElement.style.cursor = isZoomed ? 'grab' : 'default';
 }
@@ -246,6 +266,10 @@ export function handleCanvasHover(event) {
  */
 export function handleCanvasClick(event) {
   if (!context.raycaster || !context.camera) return;
+
+  if (typeof window !== 'undefined') {
+    window.__wtLastCursorPos = { x: event.clientX, y: event.clientY };
+  }
 
   context.mouseVec.x = (event.clientX / window.innerWidth) * 2 - 1;
   context.mouseVec.y = -(event.clientY / window.innerHeight) * 2 + 1;
@@ -397,6 +421,9 @@ export function initInputHandlers(domElement, onTileClickCb) {
       if (target && target.closest && (target.closest('#main-game-hud-bar') || target.closest('[id^="modal-"]') || target.closest('#event-log-drawer') || target.closest('#hud-bottom-left-container') || target.closest('#debug-suite-panel'))) {
         const tooltip = document.getElementById('tile-hover-tooltip');
         if (tooltip) tooltip.classList.add('hidden');
+        if (typeof window !== 'undefined' && typeof window.closeTileHoverPreview === 'function') {
+          window.closeTileHoverPreview();
+        }
         return;
       }
       const now = performance.now();

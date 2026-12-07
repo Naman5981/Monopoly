@@ -3,6 +3,7 @@
   import { CHANCE_WHEEL_PRIZES, BOARD_EDITIONS } from '../../game/data.js';
   import { matchSettings } from '../../game/state.js';
   import { drawChanceWheelCanvas } from '../../ui/modals/chanceCanvas.js';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   let canvasEl = $state(null);
@@ -380,25 +381,27 @@
     <!-- Action Area: Disappears on reveal so the card itself is the sole hero (Zero duplication) -->
     {#if !state.wonPrize}
       <div class="chance-modal-cta-wrap mt-4 flex flex-col items-center w-full max-w-sm px-2">
-        <button
+        <PushButton
           id="btn-spin-wheel"
           onclick={onDraw}
           disabled={state.isSpinning || state.isSpectator}
-          class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 font-black text-sm uppercase tracking-widest text-slate-950 shadow-[0_12px_28px_rgba(245,158,11,0.4)] flex items-center justify-center gap-2 cursor-pointer hover:scale-105 active:scale-95 transition-all group disabled:opacity-85 disabled:cursor-not-allowed border-2 border-white/80"
+          variant="purple"
+          fullWidth={true}
+          frontClass="text-sm font-black uppercase tracking-widest py-3 px-6"
           title="Click or pick a card above!"
         >
           <span id="btn-spin-wheel-text" class="flex items-center gap-2 font-black leading-none">
             {#if state.isSpinning}
-              <i class="fa-solid fa-arrows-rotate animate-spin text-slate-950 text-base"></i>
+              <i class="fa-solid fa-arrows-rotate animate-spin text-white text-base"></i>
               <span>REVEALING CARD...</span>
             {:else if state.isSpectator}
-              <i class="fa-solid fa-eye text-slate-950 text-base"></i>
+              <i class="fa-solid fa-eye text-white text-base"></i>
               <span>WATCHING {state.playerName ? state.playerName.toUpperCase() : 'DRAW'}...</span>
             {:else}
               <span>{matchSettings?.boardEdition === 'rajasthan' ? '👑 DRAW ROYAL DECREE' : '✨ DRAW CHANCE CARD'}</span>
             {/if}
           </span>
-        </button>
+        </PushButton>
       </div>
     {/if}
 

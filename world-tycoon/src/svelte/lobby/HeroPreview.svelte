@@ -5,6 +5,7 @@
    */
   import { lobbyStore } from '../stores/lobbyStore.js';
   import LobbyNetworkStatus from './LobbyNetworkStatus.svelte';
+  import PushButton from '../components/PushButton.svelte';
   import { onMount } from 'svelte';
   import { initLobbyHeroStage, updateLobbyHeroAvatar } from '../../three/scene.js';
 
@@ -238,32 +239,46 @@
         <!-- Game Mode Cards -->
         <div id="title-game-modes-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 lg:gap-3.5">
           <!-- Local Play Button -->
-          <button onclick={startLocal} class="w-full py-2.5 sm:py-3 lg:py-3.5 2xl:py-4 px-4 sm:px-5 lg:px-6 2xl:px-7 rounded-2xl font-rounded font-black text-white game-btn game-btn-green shadow-lg flex items-center justify-between group cursor-pointer transition-[transform,box-shadow] duration-150 ease-out hover:scale-[1.02] enabled:active:scale-[0.96]" title="Play solo against bots or pass-and-play" aria-label="Play Local Mode with Bots">
-            <div class="flex items-center gap-2.5 sm:gap-3 lg:gap-3.5 min-w-0">
-              <div class="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-base sm:text-lg lg:text-xl shadow-inner border border-white/30 flex-shrink-0">
+          <PushButton
+            onclick={startLocal}
+            variant="green"
+            fullWidth={true}
+            frontClass="w-full py-2.5 sm:py-3 lg:py-3.5 px-4 sm:px-5 justify-between font-rounded group"
+            title="Play solo against bots or pass-and-play"
+            ariaLabel="Play Local Mode with Bots"
+          >
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-base sm:text-lg shadow-inner border border-white/30 flex-shrink-0">
                 <i class="fa-solid fa-gamepad text-white"></i>
               </div>
               <div class="text-left min-w-0">
                 <div class="text-sm sm:text-base lg:text-lg font-black leading-tight tracking-wider truncate">LOCAL PLAY</div>
-                <div class="text-[10px] sm:text-[10px] font-extrabold text-emerald-100 uppercase tracking-widest truncate">Pass &amp; Play + Bots</div>
+                <div class="text-[10px] font-extrabold text-emerald-100 uppercase tracking-widest truncate">Pass &amp; Play + Bots</div>
               </div>
             </div>
-            <i class="fa-solid fa-chevron-right text-emerald-200 text-xs group-hover:translate-x-1 transition-transform flex-shrink-0 ml-1"></i>
-          </button>
+            <i class="fa-solid fa-chevron-right text-emerald-100 text-xs group-hover:translate-x-1 transition-transform flex-shrink-0 ml-1"></i>
+          </PushButton>
 
           <!-- Multiplayer Button -->
-          <button onclick={startMultiplayer} class="w-full py-2.5 sm:py-3 lg:py-3.5 2xl:py-4 px-4 sm:px-5 lg:px-6 2xl:px-7 rounded-2xl font-rounded font-black text-white game-btn game-btn-blue shadow-lg flex items-center justify-between group cursor-pointer transition-[transform,box-shadow] duration-150 ease-out hover:scale-[1.02] enabled:active:scale-[0.96]" title="Host private room or join via room code" aria-label="Play Multiplayer Online via Room Code">
-            <div class="flex items-center gap-2.5 sm:gap-3 lg:gap-3.5 min-w-0">
-              <div class="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-base sm:text-lg lg:text-xl shadow-inner border border-white/30 flex-shrink-0">
+          <PushButton
+            onclick={startMultiplayer}
+            variant="blue"
+            fullWidth={true}
+            frontClass="w-full py-2.5 sm:py-3 lg:py-3.5 px-4 sm:px-5 justify-between font-rounded group"
+            title="Host private room or join via room code"
+            ariaLabel="Play Multiplayer Online via Room Code"
+          >
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-base sm:text-lg shadow-inner border border-white/30 flex-shrink-0">
                 <i class="fa-solid fa-globe text-white"></i>
               </div>
               <div class="text-left min-w-0">
                 <div class="text-sm sm:text-base lg:text-lg font-black leading-tight tracking-wider truncate">MULTIPLAYER</div>
-                <div class="text-[10px] sm:text-[10px] font-extrabold text-sky-100 uppercase tracking-widest truncate">Online via Room Code</div>
+                <div class="text-[10px] font-extrabold text-sky-100 uppercase tracking-widest truncate">Online via Room Code</div>
               </div>
             </div>
-            <i class="fa-solid fa-chevron-right text-sky-200 text-xs group-hover:translate-x-1 transition-transform flex-shrink-0 ml-1"></i>
-          </button>
+            <i class="fa-solid fa-chevron-right text-sky-100 text-xs group-hover:translate-x-1 transition-transform flex-shrink-0 ml-1"></i>
+          </PushButton>
         </div>
       </div>
     {:else}

@@ -23,7 +23,7 @@ import { renderCornerHUDs, showTurnLockToast, logEvent, refreshActivePlayerTurnS
 import { saveCurrentMatchToStorage } from '../../game/persistence.js';
 import { engineCallbacks, isLobbyScreenActive, getTierBadgeHTML, closeOtherInformationalModals } from './common.js';
 import { animateTileInspectorSpringOpen, animateTileInspectorSpringClose, animateModalSpringOpen, animateModalSpringClose } from '../anim.js';
-import { updateModalSlice } from '../../svelte/stores/modalStore.js';
+import { updateModalSlice, getModalSlice } from '../../svelte/stores/modalStore.js';
 
 export function buildInspectorSliceData(tileId) {
   const tile = BOARD_TILES[tileId];
@@ -50,7 +50,7 @@ export function buildInspectorSliceData(tileId) {
   if (tile.type === 'city' && Array.isArray(tile.rent)) {
     const tierLabels = ['Base Land', '1 House', '2 Houses', '3 Houses', 'Skyscraper'];
     const tierIcons = ['fa-location-dot', 'fa-house', 'fa-house', 'fa-house', 'fa-city'];
-    const badgeTexts = ['Base', '1', '2', '3', 'MAX'];
+    const badgeTexts = ['Base', 'Lv.1', 'Lv.2', 'Lv.3', 'MAX'];
     for (let idx = 0; idx < tile.rent.length; idx++) {
       rentTiers.push({
         index: idx,
@@ -138,7 +138,52 @@ export function buildInspectorSliceData(tileId) {
   };
 }
 
-export function openInspectorModal(tileId) {
+export function openTileHoverPreview(tileId, anchorPos = null) {
+  if (isLobbyScreenActive()) return;
+  const current = getModalSlice('inspector');
+  if (current?.visible && current?.isPinned) return;
+
+  const tile = BOARD_TILES[tileId];
+  if (!tile) return;
+
+  const isSameHoverTile = current?.visible && !current?.isPinned && current?.tile?.id === tileId;
+  const resolvedAnchor = anchorPos || (typeof window !== 'undefined' ? window.__wtLastCursorPos : null) || null;
+
+  if (!isSameHoverTile) {
+    const sliceData = buildInspectorSliceData(tileId);
+    updateModalSlice('inspector', {
+      ...sliceData,
+      isPinned: false,
+      anchorPos: resolvedAnchor
+    });
+  } else if (resolvedAnchor) {
+    updateModalSlice('inspector', { anchorPos: resolvedAnchor });
+  }
+
+  const m = document.getElementById('modal-tile-inspector');
+  if (m) {
+    m.style.removeProperty('display');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+}
+
+export function closeTileHoverPreview() {
+  const current = getModalSlice('inspector');
+  if (!current?.visible || current?.isPinned) return;
+
+  updateModalSlice('inspector', { visible: false, isPinned: false, anchorPos: null });
+  setTileHighlightRing(0, false);
+  clearCityPreview();
+
+  const m = document.getElementById('modal-tile-inspector');
+  if (m) {
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  }
+}
+
+export function openInspectorModal(tileId, anchorPos = null) {
   if (isLobbyScreenActive()) return;
   const tile = BOARD_TILES[tileId];
   if (!tile) return;
@@ -146,10 +191,13 @@ export function openInspectorModal(tileId) {
 
   setTileHighlightRing(tile.id, true);
 
+  const resolvedAnchor = anchorPos || (typeof window !== 'undefined' ? window.__wtLastCursorPos : null) || null;
   const sliceData = buildInspectorSliceData(tileId);
-  updateModalSlice('inspector', sliceData);
-
-  populateCityPreview3DScene(tile, 'insp-city-3d-canvas');
+  updateModalSlice('inspector', {
+    ...sliceData,
+    isPinned: true,
+    anchorPos: resolvedAnchor
+  });
 
   const m = document.getElementById('modal-tile-inspector');
   const card = document.getElementById('modal-tile-inspector-card');
@@ -165,7 +213,7 @@ export function openInspectorModal(tileId) {
 }
 
 export function closeInspectorModal() {
-  updateModalSlice('inspector', { visible: false });
+  updateModalSlice('inspector', { visible: false, isPinned: false, anchorPos: null });
   const m = document.getElementById('modal-tile-inspector');
   const card = document.getElementById('modal-tile-inspector-card');
   setTileHighlightRing(0, false);
@@ -174,6 +222,11 @@ export function closeInspectorModal() {
     clearCityPreview();
   });
   gameState.activeInspectorTile = null;
+}
+
+if (typeof window !== 'undefined') {
+  window.openTileHoverPreview = openTileHoverPreview;
+  window.closeTileHoverPreview = closeTileHoverPreview;
 }
 
 // Light dismiss: clicking anywhere outside the inspector card closes it

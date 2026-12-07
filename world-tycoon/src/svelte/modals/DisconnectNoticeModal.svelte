@@ -1,6 +1,7 @@
 <script>
   import { modalStore } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
+  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   let hud = $state({});
@@ -34,12 +35,14 @@
         {state.message || 'Player disconnected. Returning to lobby.'}
       </p>
     </div>
-    <button
+    <PushButton
       onclick={onReturnToLobby}
-      class="game-btn game-btn-blue w-full py-2.5 text-xs sm:text-sm font-black flex items-center justify-center gap-2 cursor-pointer"
+      variant="blue"
+      fullWidth={true}
+      frontClass="text-xs sm:text-sm font-black"
     >
       <i class="fa-solid fa-door-open"></i>
       <span>Return to Lobby</span>
-    </button>
+    </PushButton>
   </div>
 </div>
