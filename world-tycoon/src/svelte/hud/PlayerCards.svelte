@@ -549,6 +549,7 @@
   }
 
   .team-avatar-circle {
+    position: relative;
     width: 38px;
     height: 38px;
     border-radius: 999px;
@@ -557,6 +558,23 @@
     background: rgba(148, 163, 184, 0.16);
     border: 1.5px solid transparent;
     transition: border-color 200ms ease;
+  }
+
+  .team-player-row.is-jail .team-avatar-circle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 7px,
+      rgba(51, 65, 85, 0.95) 7px,
+      rgba(226, 232, 240, 0.98) 9px,
+      rgba(30, 41, 59, 0.95) 10.5px
+    );
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
   }
 
   .team-player-row.is-active .team-avatar-circle {
@@ -733,6 +751,17 @@
     .team-avatar-circle {
       width: 26px;
       height: 26px;
+    }
+
+    .team-player-row.is-jail .team-avatar-circle::after {
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 5px,
+        rgba(51, 65, 85, 0.95) 5px,
+        rgba(226, 232, 240, 0.98) 6.5px,
+        rgba(30, 41, 59, 0.95) 7.5px
+      );
     }
 
     .team-player-name {
