@@ -456,10 +456,10 @@ export function playMonopolyThreatCinematic(tileId, durationMs = 2000) {
       window.removeEventListener('pointerdown', onUserSkip);
     };
 
-    // Hold dramatic framing on the missing property
+    // Hold dramatic framing on the missing property until swoop + table settle finishes
     setTimeout(() => {
       finish();
-    }, effectiveDuration);
+    }, effectiveDuration + 140);
   });
 }
 

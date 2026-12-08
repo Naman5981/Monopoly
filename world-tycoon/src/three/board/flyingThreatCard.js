@@ -1,51 +1,88 @@
 /**
  * three/board/flyingThreatCard.js
- * 3D Monopoly Threat Tile Flight Animation.
- * 
- * Clean Architecture & Game Feel:
- * - Uses the authentic 1:1 board tile texture created 100% upright (isUpright = true).
- * - Strictly ROTATION LOCKED TO SCREEN at all times: faces camera/screen directly (never orients to board side).
- * - Hides the board tile in-place so the authentic tile physically lifts off the board into the sky.
- * - Zero duplication: Only ONE tile exists during flight.
- * - Springs out of the 3D board tile slot up into clear sky (+3.8 units above board).
- * - Warm golden amber frame border and dynamic point light glow.
- * - Hovers peacefully with gentle floating breathing for comfortable reading (~3.8s - 4.2s).
- * - Swoops cleanly back down into the board tile slot and restores board tile.
+ * 3D Monopoly Threat Tile Detach, Hover & Table-Settle Animation.
+ *
+ * Animates the exact 3D board tile mesh (`context.tilesMeshMap[tileId]`) directly:
+ * - Zero mesh swap and zero table clipping.
+ * - Phase 1 (Detach & Resize): Lifts smoothly from BASE_TILE_Y, scales 1.0 -> 1.55,
+ *   and slerps its +Y top face toward the camera.
+ * - Phase 2 (Hover): Smooth zero-velocity-boundary hover with warm amber socket glow.
+ * - Phase 3 (Fly Back & Settle): Descends with easeInOutCubic back into its exact
+ *   board slot and triggers a subtle physical spring settle via tilePress.js.
  */
 
 import * as THREE from 'three';
 import { context } from '../core/context.js';
 import { BOARD_TILES } from '../../game/data.js';
-import { getTileWorldPosition } from './coords.js';
-import { createTileTexture } from './tiles.js';
-import { gameState } from '../../game/state.js';
-import { disposeHierarchy } from '../core/dispose.js';
+import { getTileWorldPosition, BASE_TILE_Y } from './coords.js';
+import { triggerTileButtonPress } from './tilePress.js';
 
-let activeThreatCardGroup = null;
-let activeThreatCardAnimId = null;
-let hiddenBoardTileMesh = null;
-let hiddenBuildingGroup = null;
-let activeTileTexture = null;
+let activeAnimId = null;
+let activeState = null;
 
-/**
- * Standard elastic / backOut easing for snappy spring emergence.
- */
-function easeOutBack(x) {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+const REST_QUAT = new THREE.Quaternion();
+const FLIP_X_QUAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
+
+function easeOutCubic(x) {
+  return 1 - Math.pow(1 - x, 3);
+}
+
+function easeInOutCubic(x) {
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function getSideRollQuat(side) {
+  const angle = side === 1 ? Math.PI / 2 : (side === 2 ? Math.PI : (side === 3 ? -Math.PI / 2 : 0));
+  return new THREE.Quaternion().setFromAxisAngle(UP_AXIS, angle);
+}
+
+function computeTargetQuat(outQuat, sideRollQuat) {
+  if (context.camera) {
+    return outQuat.copy(context.camera.quaternion).multiply(FLIP_X_QUAT).multiply(sideRollQuat);
+  }
+  return outQuat.copy(REST_QUAT);
+}
+
+function cleanupFlight(snapToRestY = true) {
+  if (activeAnimId && typeof cancelAnimationFrame !== 'undefined') {
+    cancelAnimationFrame(activeAnimId);
+    activeAnimId = null;
+  }
+
+  if (!activeState) return;
+  const st = activeState;
+  activeState = null;
+
+  if (st.tileMesh) {
+    st.tileMesh.quaternion.copy(REST_QUAT);
+    st.tileMesh.scale.setScalar(1);
+    st.tileMesh.renderOrder = 0;
+    st.tileMesh.position.x = st.pos.x;
+    st.tileMesh.position.z = st.pos.z;
+    if (snapToRestY) {
+      st.tileMesh.position.y = BASE_TILE_Y;
+    }
+  }
+
+  if (st.bGroup) {
+    st.bGroup.visible = true;
+  }
+
+  if (st.socketLight) {
+    if (context.scene) context.scene.remove(st.socketLight);
+    if (typeof st.socketLight.dispose === 'function') st.socketLight.dispose();
+  }
 }
 
 /**
- * Cubic ease-in for clean swoop down.
- */
-function easeInCubic(x) {
-  return x * x * x;
-}
-
-/**
- * Spawns the authentic 3D board tile into the sky for the Monopoly Threat cinematic.
- * The tile is strictly rotation-locked to the screen at all times.
+ * Animates the exact 3D board tile detaching from its socket, resizing & tilting
+ * toward the camera, hovering, and flying back to settle onto the table.
  * @param {number} tileId
  * @param {number} [durationMs=4000]
  */
@@ -54,177 +91,97 @@ export function spawnFlyingThreatCard(tileId, durationMs = 4000) {
 
   const tile = BOARD_TILES[tileId];
   const pos = getTileWorldPosition(tileId);
-  if (!tile || !pos || !context.scene) return;
+  const tileMesh = context.tilesMeshMap?.[tileId];
+  if (!tile || !pos || !tileMesh || !context.scene) return;
 
-  // Retrieve existing board tile mesh and hide it so only the flying tile is on screen
-  const boardTileMesh = context.tilesMeshMap?.[tileId];
-  const bGroup = context.tileBuildingGroups?.[tileId];
+  const bGroup = context.tileBuildingGroups?.[tileId] || null;
+  if (bGroup) bGroup.visible = false;
 
-  if (boardTileMesh) {
-    boardTileMesh.visible = false;
-    hiddenBoardTileMesh = boardTileMesh;
-  }
-  if (bGroup) {
-    bGroup.visible = false;
-    hiddenBuildingGroup = bGroup;
-  }
+  const socketLight = new THREE.PointLight(0xf59e0b, 0, 8.5);
+  socketLight.position.set(pos.x, BASE_TILE_Y + 0.85, pos.z);
+  context.scene.add(socketLight);
 
-  // Create authentic 1:1 board tile texture that is ALWAYS 100% upright to the screen
-  let tileTexture = null;
-  if (typeof document !== 'undefined') {
-    const propState = gameState?.properties?.[tile.id] || null;
-    tileTexture = createTileTexture(tile, propState, true); // isUpright = true (locked to screen, never board side)
-    activeTileTexture = tileTexture;
-  }
+  tileMesh.renderOrder = 25;
 
-  const cardGroup = new THREE.Group();
-  cardGroup.name = 'flyingThreatTileGroup';
+  const sideRollQuat = getSideRollQuat(pos.side);
 
-  // 1. Tile Front Face (1:1 authentic board tile, scaled comfortably to 3.2x3.2 for high visibility)
-  const tileGeo = new THREE.PlaneGeometry(3.2, 3.2);
-  const tileMat = new THREE.MeshBasicMaterial({
-    map: tileTexture || undefined,
-    color: 0xffffff,
-    transparent: true,
-    opacity: 1.0,
-    side: THREE.DoubleSide
-  });
-  const tileMesh = new THREE.Mesh(tileGeo, tileMat);
-  cardGroup.add(tileMesh);
+  const st = {
+    tileId,
+    tileMesh,
+    bGroup,
+    pos,
+    socketLight,
+    settledTriggered: false,
+    sideRollQuat,
+    targetQuat: new THREE.Quaternion()
+  };
+  activeState = st;
 
-  // 2. Glowing Amber Outer Frame Rim
-  const frameGeo = new THREE.PlaneGeometry(3.38, 3.38);
-  const frameMat = new THREE.MeshBasicMaterial({
-    color: 0xf59e0b,
-    transparent: true,
-    opacity: 0,
-    side: THREE.DoubleSide
-  });
-  const frameMesh = new THREE.Mesh(frameGeo, frameMat);
-  frameMesh.position.z = -0.01;
-  cardGroup.add(frameMesh);
-
-  // 3. Dynamic Amber Point Light (Casts warm light onto board beneath hovering tile)
-  const amberLight = new THREE.PointLight(0xf59e0b, 0, 8.5);
-  amberLight.position.set(0, 0, 0.8);
-  cardGroup.add(amberLight);
-
-  // Initial Placement: Rest directly on 3D tile socket
-  const startY = (pos.y || 0) + 0.46;
-  const targetSkyY = (pos.y || 0) + 3.80; // Elevated into clear sky directly above tile
-  cardGroup.position.set(pos.x, startY, pos.z);
-
-  // Strictly rotation-locked to camera/screen coordinates
-  if (context.camera) {
-    cardGroup.quaternion.copy(context.camera.quaternion);
-  }
-
-  context.scene.add(cardGroup);
-  activeThreatCardGroup = cardGroup;
-
-  // Extended, relaxed animation timeline (~3.8s - 4.2s)
   const totalAnimTime = Math.max(3800, durationMs);
-  const springDuration = 650; // Launch out of tile into sky
-  const swoopDuration = 650;  // Swoop cleanly back down into tile slot & lock in
-  const hoverDuration = totalAnimTime - springDuration - swoopDuration; // ~2.5s of stable hover
-
+  const liftDuration = 620;
+  const swoopDuration = 780;
+  const hoverDuration = totalAnimTime - liftDuration - swoopDuration;
+  const targetSkyY = BASE_TILE_Y + 3.25;
   const startTime = performance.now();
 
-  const animateCard = () => {
-    if (!activeThreatCardGroup || activeThreatCardGroup !== cardGroup) return;
+  const animateTile = () => {
+    if (activeState !== st) return;
 
-    const now = performance.now();
-    const elapsed = now - startTime;
+    const elapsed = performance.now() - startTime;
+    computeTargetQuat(st.targetQuat, st.sideRollQuat);
 
-    // Strict rotation lock to screen: billboarded directly to camera view on every frame
-    if (context.camera) {
-      cardGroup.quaternion.copy(context.camera.quaternion);
-    }
+    if (elapsed < liftDuration) {
+      // Phase 1: Exact 3D tile detaches smoothly from table, scales up & tilts toward camera
+      const p = Math.min(1, elapsed / liftDuration);
+      const e = easeOutCubic(p);
 
-    if (elapsed < springDuration) {
-      // ─── PHASE 1: Tile springs out of 3D board slot into clear sky ──────────
-      const p = Math.min(1, elapsed / springDuration);
-      const ease = easeOutBack(p);
+      tileMesh.position.set(pos.x, BASE_TILE_Y + (targetSkyY - BASE_TILE_Y) * e, pos.z);
+      tileMesh.quaternion.copy(REST_QUAT).slerp(st.targetQuat, e);
+      tileMesh.scale.setScalar(1.0 + 0.55 * e);
+      socketLight.intensity = smoothstep(0.05, 0.7, p) * 2.4;
+    } else if (elapsed < liftDuration + hoverDuration) {
+      // Phase 2: Smooth zero-velocity-boundary hover
+      const hoverElapsed = (elapsed - liftDuration) * 0.001;
+      const hp = (elapsed - liftDuration) / Math.max(1, hoverDuration);
+      const env = smoothstep(0, 0.18, hp) * smoothstep(1, 0.82, hp);
 
-      cardGroup.position.y = startY + (targetSkyY - startY) * ease;
-      const curScale = 1.0 + 0.15 * Math.min(1.0, ease);
-      cardGroup.scale.set(curScale, curScale, curScale);
-
-      // Amber glow illuminates as tile reaches altitude
-      const glowP = Math.min(1, elapsed / 300);
-      frameMat.opacity = glowP * 0.95;
-      amberLight.intensity = glowP * 2.8;
-
-    } else if (elapsed < springDuration + hoverDuration) {
-      // ─── PHASE 2: Extended hover in clear sky with warm amber glow ──────────
-      const hoverElapsed = (elapsed - springDuration) * 0.001; // seconds
-      const bob = Math.sin(hoverElapsed * 3.5) * 0.08;
-      cardGroup.position.y = targetSkyY + bob;
-      cardGroup.scale.set(1.15, 1.15, 1.15);
-
-      frameMat.opacity = 0.80 + Math.sin(hoverElapsed * 4.5) * 0.20;
-      amberLight.intensity = 2.4 + Math.sin(hoverElapsed * 4.0) * 0.50;
-
+      tileMesh.position.set(pos.x, targetSkyY + Math.sin(hoverElapsed * 2.4) * 0.065 * env, pos.z);
+      tileMesh.quaternion.copy(st.targetQuat);
+      tileMesh.scale.setScalar(1.55);
+      socketLight.intensity = 2.1 + Math.sin(hoverElapsed * 3.0) * 0.35;
     } else if (elapsed < totalAnimTime) {
-      // ─── PHASE 3: Swoops cleanly back down into board tile slot & locks in ──
-      const swoopElapsed = elapsed - (springDuration + hoverDuration);
-      const p = Math.min(1, swoopElapsed / swoopDuration);
-      const swoopEase = easeInCubic(p);
+      // Phase 3: Smooth easeInOutCubic return & subtle table-settling spring bounce
+      const p = Math.min(1, (elapsed - liftDuration - hoverDuration) / swoopDuration);
+      const e = easeInOutCubic(p);
 
-      cardGroup.position.y = targetSkyY - (targetSkyY - startY) * swoopEase;
-      const curScale = 1.15 - 0.15 * p;
-      cardGroup.scale.set(curScale, curScale, curScale);
+      tileMesh.position.set(pos.x, targetSkyY - (targetSkyY - BASE_TILE_Y) * e, pos.z);
+      tileMesh.quaternion.copy(st.targetQuat).slerp(REST_QUAT, e);
+      tileMesh.scale.setScalar(1.55 - 0.55 * e);
+      socketLight.intensity = Math.max(0, 1 - smoothstep(0.3, 0.88, p)) * 2.1;
 
-      // Fade out amber glow as tile nears slot
-      const fadeGlow = Math.max(0, 1.0 - p * 1.5);
-      frameMat.opacity = fadeGlow * 0.9;
-      amberLight.intensity = fadeGlow * 2.4;
-
+      if (p >= 0.92 && !st.settledTriggered) {
+        st.settledTriggered = true;
+        triggerTileButtonPress(tileId, -0.055, 160);
+      }
     } else {
-      // ─── COMPLETE: Restore board tile into slot cleanly ─────────────────────
-      cancelFlyingThreatCard();
+      // Complete: preserve subtle table spring bounce if already triggered
+      cleanupFlight(!st.settledTriggered);
       return;
     }
 
     if (typeof requestAnimationFrame !== 'undefined') {
-      activeThreatCardAnimId = requestAnimationFrame(animateCard);
+      activeAnimId = requestAnimationFrame(animateTile);
     }
   };
 
   if (typeof requestAnimationFrame !== 'undefined') {
-    activeThreatCardAnimId = requestAnimationFrame(animateCard);
+    activeAnimId = requestAnimationFrame(animateTile);
   }
 }
 
 /**
- * Cleanly cancels, disposes, and restores board tile visibility.
+ * Cleanly cancels the threat tile flight and restores resting board tile transform.
  */
 export function cancelFlyingThreatCard() {
-  if (activeThreatCardAnimId && typeof cancelAnimationFrame !== 'undefined') {
-    cancelAnimationFrame(activeThreatCardAnimId);
-    activeThreatCardAnimId = null;
-  }
-
-  // Restore board tile visibility
-  if (hiddenBoardTileMesh) {
-    hiddenBoardTileMesh.visible = true;
-    hiddenBoardTileMesh = null;
-  }
-  if (hiddenBuildingGroup) {
-    hiddenBuildingGroup.visible = true;
-    hiddenBuildingGroup = null;
-  }
-
-  if (activeTileTexture) {
-    try { activeTileTexture.dispose(); } catch (_) {}
-    activeTileTexture = null;
-  }
-
-  if (activeThreatCardGroup) {
-    if (context.scene) {
-      context.scene.remove(activeThreatCardGroup);
-    }
-    disposeHierarchy(activeThreatCardGroup);
-    activeThreatCardGroup = null;
-  }
+  cleanupFlight(true);
 }
