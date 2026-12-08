@@ -7,6 +7,7 @@
 import { context } from './context.js';
 import { updateCameraDamping, cameraState } from './camera.js';
 import { updateCloudsAndBalloons } from '../environment/clouds.js';
+import { updateSkyDome3D } from '../environment/skyDome.js';
 import { updateCenterpieceAnimation } from '../board/centerpiece.js';
 import { updateAvatarIdleAnimations, renderLive3DHUDPortraits, updatePlayerTokenPositions3D } from '../pawns/tokens.js';
 import { renderCityPreviewStage } from '../stages/cityPreview.js';
@@ -84,6 +85,7 @@ export function animateThreeLoop() {
 
   // 1. Camera damping & isometric orientation updates
   updateCameraDamping(dt);
+  updateSkyDome3D(t, context.camera, cameraState);
 
   // Sync 3D spatial audio listener with current camera coordinates and azimuth
   if (context.camera && cameraState) {

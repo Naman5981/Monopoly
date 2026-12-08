@@ -12,6 +12,7 @@ import { playSFX } from '../game/audio.js';
 import { matchSettings } from '../game/state.js';
 import { updateHudState } from '../svelte/stores/hudStore.js';
 import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
+import { setSkyDomeTheme } from './environment/skyDome.js';
 
 /* ─────────────────────────────────────────────────────────────────────────────
    1. FULLSCREEN CONFETTI & FIREWORKS CANNON
@@ -594,6 +595,9 @@ export function applyLightingMode(key, threeSceneObjects) {
 
   const comboKey = `${boardStyle}:${key}`;
   const cfg = THEME_COMBINATIONS[comboKey] || THEME_COMBINATIONS[`wood:${key}`] || THEME_COMBINATIONS['wood:day'];
+
+  // Sync 3D Sky Dome & Parallax Starfield
+  setSkyDomeTheme(key, boardStyle);
 
   // Update HTML body background with composite gradient
   if (typeof document !== 'undefined' && document.body) {

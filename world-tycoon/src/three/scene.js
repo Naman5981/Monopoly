@@ -19,6 +19,7 @@ import { cameraState, getDefaultBoardZoom, updateIsometricCamera } from './core/
 import { buildMainDirectionalAndAmbientLights } from './core/lighting.js';
 import { buildDioramaBaseAndPark, buildLowPolyParkDecor3D } from './board/diorama.js';
 import { buildLowPolyFloatingClouds3D } from './environment/clouds.js';
+import { buildSkyDome3D, setSkyDomeTheme } from './environment/skyDome.js';
 import { buildAllBoardTiles3D } from './board/tiles.js';
 import { buildFourCornerLandmarks3D } from './assets/landmarks.js';
 import { buildStreetLampsAndBulbs3D } from './core/lighting.js';
@@ -186,7 +187,9 @@ export function initThreeScene(onTileClickCb) {
   context.raycaster = new THREE.Raycaster();
   context.mouseVec = new THREE.Vector2();
 
-  // 6. Environmental lighting
+  // 6. Environmental lighting & 3D sky dome
+  buildSkyDome3D(context.scene);
+  setSkyDomeTheme(matchSettings?.lightingTheme || 'day', matchSettings?.boardStyle || 'wood');
   buildMainDirectionalAndAmbientLights(context.scene);
 
   // 7. Board root group
