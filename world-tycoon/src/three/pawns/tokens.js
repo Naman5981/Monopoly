@@ -20,16 +20,20 @@ let lastPortraitRenderTime = 0;
 
 export function ensure3DPortraitSystemInitialized() {
   if (portraitRenderer) return;
-  portraitRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  portraitRenderer.setSize(136, 136);
-  portraitRenderer.setPixelRatio(1);
+  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+  portraitRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  portraitRenderer.setPixelRatio(dpr);
+  portraitRenderer.setSize(136, 136, false);
+  portraitRenderer.outputColorSpace = THREE.SRGBColorSpace;
+  portraitRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+  portraitRenderer.toneMappingExposure = 1.05;
 
   const canvas = portraitRenderer.domElement;
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
   }, false);
   canvas.addEventListener('webglcontextrestored', () => {
-    if (portraitRenderer) portraitRenderer.setSize(136, 136);
+    if (portraitRenderer) portraitRenderer.setSize(136, 136, false);
   }, false);
 
   portraitCamera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
@@ -39,7 +43,11 @@ export function ensure3DPortraitSystemInitialized() {
   portraitScenes = [];
   for (let i = 0; i < 8; i++) {
     const pScene = new THREE.Scene();
-    pScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    if (context.scene?.environment) {
+      pScene.environment = context.scene.environment;
+      pScene.environmentIntensity = 0.65;
+    }
+    pScene.add(new THREE.AmbientLight(0xffffff, 0.65));
 
     const kl = new THREE.DirectionalLight(0xfffbeb, 0.9);
     kl.position.set(2.5, 4, 3.5);
@@ -72,7 +80,11 @@ function rebuild3DPortraits() {
   portraitScenes = [];
   for (let i = 0; i < 8; i++) {
     const pScene = new THREE.Scene();
-    pScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    if (context.scene?.environment) {
+      pScene.environment = context.scene.environment;
+      pScene.environmentIntensity = 0.65;
+    }
+    pScene.add(new THREE.AmbientLight(0xffffff, 0.65));
 
     const kl = new THREE.DirectionalLight(0xfffbeb, 0.9);
     kl.position.set(2.5, 4, 3.5);

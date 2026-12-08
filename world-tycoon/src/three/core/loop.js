@@ -27,6 +27,7 @@ let isLoopRunning = false;
 let lastFrameTime = performance.now();
 let lastRenderTime = 0;
 let shadowTick = 0;
+let cachedLandingScreenEl = null;
 
 /**
  * Main animation loop driven by requestAnimationFrame.
@@ -50,8 +51,10 @@ export function animateThreeLoop() {
   const t = now * 0.001;
 
   // 3. Lobby Setup Screen Bypass: When user is in lobby/setup menu, skip rendering the background 3D board!
-  const landingScreen = document.getElementById('landing-setup-screen');
-  const isLandingVisible = landingScreen && !landingScreen.classList.contains('hidden') && landingScreen.style.display !== 'none';
+  if (!cachedLandingScreenEl || !cachedLandingScreenEl.isConnected) {
+    cachedLandingScreenEl = document.getElementById('landing-setup-screen');
+  }
+  const isLandingVisible = cachedLandingScreenEl && !cachedLandingScreenEl.classList.contains('hidden') && cachedLandingScreenEl.style.display !== 'none';
   if (isLandingVisible) {
     renderLobbyHeroStage(t);
     return;

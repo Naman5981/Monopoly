@@ -1,6 +1,6 @@
 <!--
-  From Uiverse.io by nathAd17 - https://uiverse.io/nathAd17/heavy-warthog-57
-  MIT License, Copyright (c) nathAd17 (nathan ady)
+  From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/silent-kangaroo-86
+  MIT License, Copyright (c) adamgiebl (Adam Giebl)
 -->
 <script>
   let {

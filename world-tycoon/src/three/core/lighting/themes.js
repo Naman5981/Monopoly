@@ -295,8 +295,9 @@ export function setBulbLightingTheme(mode, boardStyle = matchSettings?.boardStyl
         mat.opacity = 0.0;
         mat.visible = false;
       });
+      // Keep PointLights active with intensity 0 so NUM_POINT_LIGHTS never changes (zero shader recompilation lag)
       streetPointLights.forEach(pl => {
-        pl.visible = false;
+        pl.visible = true;
         pl.intensity = 0.0;
       });
     }
@@ -395,8 +396,9 @@ export function setBulbLightingTheme(mode, boardStyle = matchSettings?.boardStyl
         mat.opacity = 0.0;
         mat.visible = false;
       });
+      // Keep PointLights active with intensity 0 so NUM_POINT_LIGHTS never changes (zero shader recompilation lag)
       streetPointLights.forEach(pl => {
-        pl.visible = false;
+        pl.visible = true;
         pl.intensity = 0.0;
       });
     }
@@ -407,7 +409,7 @@ export function setBulbLightingTheme(mode, boardStyle = matchSettings?.boardStyl
 
   if (context.tilePressPointLight) {
     context.tilePressPointLight.intensity = 0;
-    context.tilePressPointLight.visible = false;
+    context.tilePressPointLight.visible = true;
   }
   if (!isNight && !isSunset && !isCyber) {
     Object.values(context.tileGroundLightPools).forEach(pool => {

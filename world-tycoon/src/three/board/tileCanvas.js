@@ -61,13 +61,8 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
 
   if (isFestivalBoost && typeof ctx.createRadialGradient === 'function') {
     const festGrad = ctx.createRadialGradient(256, 260, 40, 256, 260, 320);
-    if (isNight || isCyber) {
-      festGrad.addColorStop(0, '#451a03');
-      festGrad.addColorStop(1, '#0f172a');
-    } else {
-      festGrad.addColorStop(0, '#fef3c7');
-      festGrad.addColorStop(1, '#fffbeb');
-    }
+    festGrad.addColorStop(0, '#451a03');
+    festGrad.addColorStop(1, '#0f172a');
     ctx.fillStyle = festGrad;
   } else {
     ctx.fillStyle = bgFill;

@@ -398,7 +398,8 @@
               <i class="fa-solid fa-eye text-white text-base"></i>
               <span>WATCHING {state.playerName ? state.playerName.toUpperCase() : 'DRAW'}...</span>
             {:else}
-              <span>{matchSettings?.boardEdition === 'rajasthan' ? '👑 DRAW ROYAL DECREE' : '✨ DRAW CHANCE CARD'}</span>
+              <i class="fa-solid {matchSettings?.boardEdition === 'rajasthan' ? 'fa-crown' : 'fa-wand-magic-sparkles'} text-white text-sm" aria-hidden="true"></i>
+              <span>{matchSettings?.boardEdition === 'rajasthan' ? 'DRAW ROYAL DECREE' : 'DRAW CHANCE CARD'}</span>
             {/if}
           </span>
         </PushButton>

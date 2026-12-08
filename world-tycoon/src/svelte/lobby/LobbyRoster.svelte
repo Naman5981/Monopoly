@@ -56,7 +56,7 @@
   <div class="min-h-0 flex flex-col">
     <!-- Header -->
     <div
-      class="flex items-center justify-between border-b-2 border-sky-100 pb-2.5 mb-2.5 flex-shrink-0"
+      class="flex items-center justify-between border-b-2 border-sky-100 pb-2.5 mb-1.5 flex-shrink-0"
     >
       <div
         class="flex items-center gap-2.5 font-black text-sm sm:text-base 2xl:text-lg text-[#0284c7] uppercase tracking-wide"
@@ -92,7 +92,7 @@
     </div>
 
     <!-- Roster list with Svelte 5 PlayerSetupCards -->
-    <div id="setup-players-roster" class="space-y-2 sm:space-y-2.5 flex-1 min-h-0 overflow-y-auto pr-0.5">
+    <div id="setup-players-roster" class="flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto pt-1.5 pb-1 px-1">
       <PlayerSetupCards />
       {#if !state.isTeamMode && playerCount < 8}
         {#each Array(8 - playerCount) as _, emptyIdx}

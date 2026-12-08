@@ -470,7 +470,7 @@ export function spawnAnimatedReaction(type = 'money', startX, startY) {
 const THEME_COMBINATIONS = {
   // ── 🪵 WOOD BOARD STYLE ───────────────────────────────────────────────────
   'wood:day': {
-    bg: 'radial-gradient(circle at 50% 28%, #ffffff 0%, #f0f9ff 25%, #e0f2fe 55%, #dbeafe 85%, #cbd5e1 100%)',
+    bg: 'radial-gradient(ellipse 95% 80% at 50% 38%, #f8fbff 0%, #e0f2fe 36%, #bae6fd 72%, #7dd3fc 100%)',
     ambientColor: 0xfffbf5,
     ambientIntensity: 0.50,
     sunColor: 0xfffaee,
@@ -478,7 +478,7 @@ const THEME_COMBINATIONS = {
     sunPos: { x: 22, y: 34, z: 18 }
   },
   'wood:sunset': {
-    bg: 'radial-gradient(ellipse 125% 95% at 50% 20%, #fffbeb 0%, #fde68a 12%, #fbbf24 24%, #f97316 44%, #ea580c 60%, #c2410c 76%, #7c2d12 90%, #291008 100%)',
+    bg: 'radial-gradient(ellipse 110% 85% at 50% 30%, #fff7ed 0%, #fed7aa 26%, #fb923c 52%, #9a3412 80%, #2d1b2e 100%)',
     ambientColor: 0xffedd5,
     ambientIntensity: 0.52,
     sunColor: 0xffaa5e,
@@ -486,7 +486,7 @@ const THEME_COMBINATIONS = {
     sunPos: { x: 28, y: 14, z: 18 }
   },
   'wood:night': {
-    bg: 'radial-gradient(circle at 50% 40%, #0f172a 0%, #080d1a 55%, #020617 100%)',
+    bg: 'radial-gradient(ellipse 90% 75% at 50% 42%, #192b56 0%, #0c1733 48%, #040813 100%)',
     ambientColor: 0x475569,
     ambientIntensity: 0.26,
     sunColor: 0xa5b4fc,
@@ -508,7 +508,7 @@ const THEME_COMBINATIONS = {
   // ── ✨ ELEGANT BOARD STYLE ────────────────────────────────────────────────
   'elegant:day': {
     // Pristine French palace morning: luminous warm pearl champagne
-    bg: 'radial-gradient(circle at 50% 30%, #ffffff 0%, #fbfaf8 35%, #f4ede4 70%, #e8decb 100%)',
+    bg: 'radial-gradient(ellipse 95% 80% at 50% 34%, #ffffff 0%, #fbfaf8 36%, #efe6d5 72%, #ddd0ba 100%)',
     ambientColor: 0xfffdfa,
     ambientIntensity: 0.52,
     sunColor: 0xffffff,
@@ -516,8 +516,8 @@ const THEME_COMBINATIONS = {
     sunPos: { x: 22, y: 34, z: 18 }
   },
   'elegant:sunset': {
-    // Golden hour in Paris: warm 24K gold, honey and champagne dusk
-    bg: 'radial-gradient(ellipse 120% 90% at 50% 22%, #fffbeb 0%, #fef3c7 15%, #fde68a 32%, #f59e0b 55%, #b45309 76%, #451a03 100%)',
+    // Golden hour in Paris: warm amber & twilight plum dusk
+    bg: 'radial-gradient(ellipse 110% 85% at 50% 28%, #fffbeb 0%, #fef3c7 22%, #fbbf24 46%, #b45309 76%, #2e1829 100%)',
     ambientColor: 0xfef3c7,
     ambientIntensity: 0.55,
     sunColor: 0xfde047,
@@ -525,8 +525,8 @@ const THEME_COMBINATIONS = {
     sunPos: { x: 28, y: 14, z: 18 }
   },
   'elegant:night': {
-    // Royal gala starlight: velvet midnight sapphire and sparkling 24K gold
-    bg: 'radial-gradient(circle at 50% 35%, #1e1b4b 0%, #0f172a 50%, #030712 100%)',
+    // Royal gala starlight: velvet midnight sapphire
+    bg: 'radial-gradient(ellipse 90% 75% at 50% 40%, #232059 0%, #111936 48%, #040712 100%)',
     ambientColor: 0x1e1b4b,
     ambientIntensity: 0.28,
     sunColor: 0xe0e7ff,
@@ -538,41 +538,41 @@ const THEME_COMBINATIONS = {
 const LOBBY_THEMES = {
   // 🪵 WOOD / DEFAULT
   'wood:day': {
-    bg: 'linear-gradient(180deg, #0b1324 0%, #112240 42%, #1a3358 78%, #1e3a5f 100%)',
+    bg: 'radial-gradient(circle at 50% 18%, #1e4b85 0%, #122d57 42%, #0a1833 82%, #060e1f 100%)',
     skyIcons: ['☁️', '☁️', '☁️'],
     skyStyle: 'opacity: 0.25; filter: drop-shadow(0 4px 12px rgba(2,132,199,0.18));'
   },
   'wood:sunset': {
-    bg: 'linear-gradient(180deg, #fb923c 0%, #ea580c 25%, #be185d 55%, #581c87 80%, #1e1b4b 100%)',
+    bg: 'linear-gradient(180deg, #0f1024 0%, #1d1838 46%, #3b2342 78%, #5b2c3b 100%)',
     skyIcons: ['⛅', '🌤️', '⛅'],
-    skyStyle: 'opacity: 0.55; filter: drop-shadow(0 4px 14px rgba(234,88,12,0.45)) hue-rotate(325deg);'
+    skyStyle: 'opacity: 0.45; filter: drop-shadow(0 4px 14px rgba(234,88,12,0.35));'
   },
   'wood:night': {
-    bg: 'linear-gradient(180deg, #1e1b4b 0%, #0f172a 32%, #080d1a 65%, #020617 100%)',
+    bg: 'radial-gradient(ellipse 85% 55% at 50% 22%, #172a54 0%, #0b142b 52%, #040814 100%)',
     skyIcons: ['✨', '🌙', '⭐'],
     skyStyle: 'opacity: 0.75; filter: drop-shadow(0 0 16px rgba(255,255,255,0.4));'
   },
 
   // ⚡ CYBERPUNK (Day Only)
   'cyberpunk:day': {
-    bg: 'linear-gradient(180deg, #0f172a 0%, #1e293b 35%, #0f172a 70%, #020617 100%)',
+    bg: 'radial-gradient(ellipse 95% 65% at 50% 24%, #172542 0%, #0d1629 52%, #030712 100%)',
     skyIcons: ['☁️', '⚡', '☁️'],
     skyStyle: 'opacity: 0.35; filter: drop-shadow(0 0 10px rgba(56,189,248,0.3));'
   },
 
   // ✨ ELEGANT
   'elegant:day': {
-    bg: 'linear-gradient(180deg, #38bdf8 0%, #818cf8 35%, #c084fc 70%, #fbcfe8 100%)',
+    bg: 'radial-gradient(circle at 50% 18%, #1e4b85 0%, #152b54 45%, #0c1733 84%, #060d1e 100%)',
     skyIcons: ['☁️', '✨', '☁️'],
-    skyStyle: 'opacity: 0.45; filter: drop-shadow(0 4px 12px rgba(129,140,248,0.4));'
+    skyStyle: 'opacity: 0.40; filter: drop-shadow(0 4px 12px rgba(129,140,248,0.3));'
   },
   'elegant:sunset': {
-    bg: 'linear-gradient(180deg, #fbbf24 0%, #f97316 28%, #9a3412 60%, #451a03 85%, #1c0a02 100%)',
+    bg: 'linear-gradient(180deg, #121024 0%, #241938 45%, #4a2638 78%, #6b342e 100%)',
     skyIcons: ['⛅', '👑', '⛅'],
-    skyStyle: 'opacity: 0.55; filter: drop-shadow(0 4px 16px rgba(251,191,36,0.5));'
+    skyStyle: 'opacity: 0.45; filter: drop-shadow(0 4px 16px rgba(251,191,36,0.4));'
   },
   'elegant:night': {
-    bg: 'linear-gradient(180deg, #1e1b4b 0%, #111827 40%, #030712 75%, #000000 100%)',
+    bg: 'radial-gradient(ellipse 85% 55% at 50% 22%, #1c2254 0%, #0c132d 52%, #030712 100%)',
     skyIcons: ['✨', '💎', '⭐'],
     skyStyle: 'opacity: 0.75; filter: drop-shadow(0 0 16px rgba(245,158,11,0.5));'
   }

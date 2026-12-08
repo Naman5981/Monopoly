@@ -23,8 +23,14 @@
 
 <div
   id="landing-setup-screen"
-  class="lobby-view-{state.currentView || 'title'} fixed inset-0 h-[100dvh] z-50 {state.visible === false ? 'hidden' : 'flex'} flex-col justify-between p-2 sm:p-3 md:p-4 lg:p-5 overflow-y-auto lg:overflow-hidden overflow-x-hidden"
+  class="lobby-view-{state.currentView || 'title'} lobby-atmo-{state.lightingTheme || 'day'} fixed inset-0 h-[100dvh] z-50 {state.visible === false ? 'hidden' : 'flex'} flex-col justify-between p-2 sm:p-3 md:p-4 lg:p-5 overflow-y-auto lg:overflow-hidden overflow-x-hidden"
 >
+  <!-- Atmospheric Sky Layers (Morning Corona / Sunset Horizon / Night Stars) -->
+  <div class="lobby-atmo-layer lobby-atmo-corona" aria-hidden="true"></div>
+  <div class="lobby-atmo-layer lobby-atmo-sunset-horizon" aria-hidden="true"></div>
+  <div class="lobby-atmo-layer lobby-atmo-starfield" aria-hidden="true"></div>
+  <div class="lobby-shooting-star" aria-hidden="true"></div>
+
   <!-- Floating Atmosphere Clouds -->
   <div id="setup-atmosphere-sky-elements" class="absolute bottom-0 left-0 right-0 pointer-events-none opacity-45 flex justify-between select-none transition-opacity duration-700 px-4 sm:px-6 2xl:px-12">
     <svg class="w-32 h-20 sm:w-36 sm:h-24 2xl:w-48 2xl:h-32 text-sky-200/15 cloud-float-1 transform -translate-y-6 pointer-events-none fill-current"><use href="#icon-cloud"></use></svg>
@@ -64,7 +70,7 @@
   {/if}
 
   <!-- Main Content Arena -->
-  <div id="lobby-main-arena" class="mobile-lobby-tab-{activeMobileTab} relative z-10 flex-1 min-h-0 max-h-full max-w-7xl 2xl:max-w-[1540px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 2xl:gap-6 items-center my-auto py-1 sm:py-2">
+  <div id="lobby-main-arena" class="mobile-lobby-tab-{activeMobileTab} relative z-10 {isLobbyRoom ? 'flex-initial' : 'flex-1'} min-h-0 max-h-full max-w-7xl 2xl:max-w-[1540px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 2xl:gap-6 items-center lg:items-stretch my-auto py-1 sm:py-2">
     {#if state.currentView === 'multiplayer-portal'}
       <div id="lobby-portal-mount" class="col-span-12 max-w-3xl mx-auto w-full my-auto py-2 sm:py-4">
         <MultiplayerPortal />

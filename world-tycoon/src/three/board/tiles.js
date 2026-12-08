@@ -22,7 +22,22 @@ import {
 import { disposeHierarchy } from '../core/dispose.js';
 import { updateDioramaCenterForEdition } from './diorama.js';
 import { drawTileToCanvas, createTileEmissiveTexture, resolveOwnerTheme } from './tileCanvas.js';
-import { createLinenCardstockBumpTexture } from './skinTextures.js';
+import { createLinenCardstockBumpTexture, configureCrispTexture } from './skinTextures.js';
+
+let cachedFestivalSpriteTex = null;
+let pendingTileRefreshRaf = 0;
+
+function getTileVisualKey(tile, propState) {
+  const ownerId = propState?.ownerId ?? '';
+  const ownerPlayer = ownerId !== '' ? gameState.players?.[ownerId] : null;
+  const ownerColor = ownerPlayer?.colorHex || '';
+  const isMonopoly = Boolean(
+    ownerId !== '' && tile.group &&
+    BOARD_TILES.filter(t => t.group === tile.group).every(t => gameState.properties?.[t.id]?.ownerId === ownerId)
+  );
+  // Tile face typography/cardstock is shared across Day, Sunset, and Night; Festival 2x uses its own Obsidian-Gold face
+  return `${matchSettings.boardStyle || 'wood'}|${matchSettings.boardEdition || 'world'}|${ownerId}|${ownerColor}|${propState?.houses ?? 0}|${propState?.mortgaged ? 1 : 0}|${propState?.festivalBoost ? 1 : 0}|${propState?.taxBonus ?? 0}|${isMonopoly ? 1 : 0}`;
+}
 
 /**
  * Renders a crisp 2D canvas texture for a tile synchronously.
@@ -40,10 +55,7 @@ export function createTileTexture(tile, propState, isUpright = false) {
   drawTileToCanvas(c, tile, propState, isUpright);
 
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = context.maxAnisotropy;
-  tex.needsUpdate = true;
-  return tex;
+  return configureCrispTexture(tex, { isColor: true });
 }
 
 export function createTileBorderFrame(colorHex, rimW = 2.96, rimD = 3.60) {
@@ -192,13 +204,14 @@ export function refreshTileTextureAndBuildings(tileId) {
   if (!tile || !mesh) return;
 
   const propState = gameState.properties[tile.id] || null;
-  const newTex = createTileTexture(tile, propState);
-  const newEmissiveTex = createTileEmissiveTexture(tile, propState);
-  const isNight = (currentBulbMode === 'night');
-  const isSunset = (currentBulbMode === 'sunset');
+  const visualKey = getTileVisualKey(tile, propState);
+  const topMat = Array.isArray(mesh.material) ? mesh.material[2] : null;
+  if (topMat && mesh.userData?.lastTileVisualKey !== visualKey) {
+    const newTex = createTileTexture(tile, propState);
+    const newEmissiveTex = createTileEmissiveTexture(tile, propState);
+    const isNight = (currentBulbMode === 'night');
+    const isSunset = (currentBulbMode === 'sunset');
 
-  if (Array.isArray(mesh.material) && mesh.material[2]) {
-    const topMat = mesh.material[2];
     if (topMat.map) topMat.map.dispose();
     topMat.map = newTex;
 
@@ -214,7 +227,10 @@ export function refreshTileTextureAndBuildings(tileId) {
       }
     }
     topMat.needsUpdate = true;
+    mesh.userData.lastTileVisualKey = visualKey;
   }
+  const isNight = (currentBulbMode === 'night');
+  const isSunset = (currentBulbMode === 'sunset');
 
   const resolvedOwner = resolveOwnerTheme(propState);
   const isOwned = resolvedOwner.isOwned;
@@ -382,9 +398,11 @@ function createFestivalBadgeSprite() {
     ctx.textBaseline = 'middle';
     ctx.fillText('🎪 2×', 96, 37);
 
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.needsUpdate = true;
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    if (!cachedFestivalSpriteTex) {
+      const tex = new THREE.CanvasTexture(canvas);
+      cachedFestivalSpriteTex = configureCrispTexture(tex, { isColor: true });
+    }
+    const mat = new THREE.SpriteMaterial({ map: cachedFestivalSpriteTex, transparent: true, depthTest: false });
     const sprite = new THREE.Sprite(mat);
     sprite.scale.set(1.65, 0.62, 1);
     return sprite;
@@ -423,13 +441,46 @@ export function refreshTilesAndGroups(tileIds) {
 }
 
 /**
- * Refreshes textures, side colors, and materials on all 32 tiles simultaneously.
+ * Refreshes textures, side colors, and materials across board tiles progressively across frames
+ * so Morning/Sunset/Night transitions never hitch the main thread.
+ * @param {{ immediate?: boolean }} [opts]
  */
-export function refreshAllTileTexturesAndMaterials() {
-  BOARD_TILES.forEach(tile => {
-    refreshTileTextureAndBuildings(tile.id);
-  });
-  updateDioramaCenterForEdition(matchSettings?.boardEdition || 'world');
+export function refreshAllTileTexturesAndMaterials(opts = {}) {
+  const edition = matchSettings?.boardEdition || 'world';
+  if (context.lastDioramaEdition !== edition) {
+    context.lastDioramaEdition = edition;
+    updateDioramaCenterForEdition(edition);
+  }
+
+  if (pendingTileRefreshRaf && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(pendingTileRefreshRaf);
+    pendingTileRefreshRaf = 0;
+  }
+
+  if (opts?.immediate || typeof requestAnimationFrame !== 'function') {
+    BOARD_TILES.forEach(tile => {
+      refreshTileTextureAndBuildings(tile.id);
+    });
+    return;
+  }
+
+  const queue = BOARD_TILES.map(t => t.id);
+  let cursor = 0;
+  const BATCH_SIZE = 6;
+
+  function stepBatch() {
+    const end = Math.min(cursor + BATCH_SIZE, queue.length);
+    for (; cursor < end; cursor++) {
+      refreshTileTextureAndBuildings(queue[cursor]);
+    }
+    if (cursor < queue.length) {
+      pendingTileRefreshRaf = requestAnimationFrame(stepBatch);
+    } else {
+      pendingTileRefreshRaf = 0;
+    }
+  }
+
+  stepBatch();
 }
 
 // Automatically re-render board tile textures when Day / Sunset / Night mode changes

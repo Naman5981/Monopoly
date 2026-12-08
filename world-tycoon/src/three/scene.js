@@ -85,6 +85,11 @@ export async function detectGPUCapabilities() {
 
   context.gpuTier = caps.tier;
   context.hasWebGPU = caps.webgpu;
+  if (context.renderer) {
+    const targetDpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, caps.tier === 'low' ? 1.5 : 2);
+    context.renderer.setPixelRatio(targetDpr);
+    context.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
   console.info(`[Engine] GPU Tier: ${caps.tier} (WebGPU: ${caps.webgpu}, Renderer: ${caps.unmaskedRenderer})`);
   return caps;
 }
@@ -124,9 +129,9 @@ export function initThreeScene(onTileClickCb) {
     powerPreference: 'high-performance'
   });
   context.renderer.setSize(window.innerWidth, window.innerHeight);
-  context.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+  context.renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2));
   context.renderer.shadowMap.enabled = true;
-  context.renderer.shadowMap.type = THREE.PCFShadowMap;
+  context.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   context.renderer.shadowMap.autoUpdate = false;
   context.renderer.shadowMap.needsUpdate = true;
   context.renderer.toneMapping = THREE.ACESFilmicToneMapping;

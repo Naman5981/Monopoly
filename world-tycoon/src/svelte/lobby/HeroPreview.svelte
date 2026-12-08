@@ -38,6 +38,13 @@
     state.players?.[state.selectedPlayerIdx || 0] || state.players?.[0] || {}
   );
   const isTitle = $derived(state.currentView === 'title');
+  const summaryCash = $derived.by(() => {
+    const amt = Number(state.startingCash || 1500000);
+    return amt >= 1000000 ? `$${(amt / 1000000).toFixed(amt % 1000000 === 0 ? 0 : 1)}M` : `$${Math.round(amt / 1000)}K`;
+  });
+  const summaryBoard = $derived(state.boardEdition === 'rajasthan' ? 'Rajasthan' : 'World Tour');
+  const summaryMode = $derived(state.isTeamMode ? 'Team Mode' : 'Solo FFA');
+  const summaryDuration = $derived(`${state.matchDuration || 15}m`);
 
   onMount(() => {
     const canvas = canvasEl || document.getElementById('lobby-avatar-3d-canvas');
@@ -137,7 +144,7 @@
   </div>
 {/snippet}
 
-<div id="lobby-hero-column" class="col-span-12 lg:col-span-4 flex flex-col items-center justify-between min-h-[460px] lg:min-h-[500px] 2xl:min-h-[560px] py-1 relative">
+<div id="lobby-hero-column" class="col-span-12 lg:col-span-4 flex flex-col items-center justify-between min-h-[420px] lg:min-h-0 py-2 relative {!isTitle ? 'lobby-hero-stage-card' : ''}">
   <!-- Sunburst Radial Halo with Depth Glow -->
   <div class="lobby-podium-halo"></div>
 
@@ -163,20 +170,21 @@
           {/each}
         </div>
       {/if}
-      <button type="button" id="setup-character-archetype-name" disabled={!isTitle} class="px-4 py-0.5 rounded-full {isTitle ? 'bg-slate-900/75 text-white border border-white/25 cursor-pointer hover:bg-slate-900/90 active:scale-[0.96]' : 'bg-white/15 text-slate-200 border border-white/20 cursor-default'} font-black text-[11px] sm:text-xs shadow-sm flex items-center justify-center gap-1.5 tracking-widest uppercase select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" onclick={nextArchetype} title={isTitle ? 'Click to cycle next archetype' : 'Locked in lobby — change on Home Screen'} aria-label="Pawn archetype name">
+      <button type="button" id="setup-character-archetype-name" disabled={!isTitle} class="px-4 py-1 rounded-full {isTitle ? 'bg-slate-900/75 text-white border border-white/25 cursor-pointer hover:bg-slate-900/90 active:scale-[0.96]' : 'bg-slate-900/65 text-slate-100 border border-white/20 cursor-default'} font-black text-[11px] sm:text-xs shadow-sm flex items-center justify-center gap-2 tracking-widest uppercase select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400" onclick={nextArchetype} title={isTitle ? 'Click to cycle next archetype' : 'Locked in lobby — change on Home Screen'} aria-label="Pawn archetype name">
         {#if !isTitle}
-          <span>{state.archetypeIcon || '🪷'}</span>
-        {/if}
-        <span>{state.archetypeName || 'MAHARAJA'}</span>
-        {#if !isTitle}
+          <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: {activePlayer?.colorHex || '#3b82f6'}; box-shadow: 0 0 8px {activePlayer?.colorHex || '#3b82f6'};"></span>
+          <span>{activePlayer?.name || 'PLAYER'} • {state.archetypeName || 'MAHARAJA'}</span>
           <i class="fa-solid fa-lock text-[9px] text-slate-400 ml-0.5" aria-hidden="true"></i>
+        {:else}
+          <span>{state.archetypeName || 'MAHARAJA'}</span>
         {/if}
       </button>
     </div>
 
-    <!-- 3D Canvas Stage -->
-    <div id="lobby-avatar-3d-canvas-wrapper" class="relative flex items-center justify-center">
-      <canvas id="lobby-avatar-3d-canvas" bind:this={canvasEl} width="512" height="512" class="w-[180px] h-[180px] sm:w-[220px] sm:h-[220px] lg:w-[270px] lg:h-[270px] 2xl:w-[330px] 2xl:h-[330px] pointer-events-auto relative z-10 touch-none cursor-grab active:cursor-grabbing" title="Drag to spin 360°"></canvas>
+    <!-- 3D Canvas Stage with Spotlight Ring -->
+    <div id="lobby-avatar-3d-canvas-wrapper" class="lobby-stage-ring relative flex flex-col items-center justify-center">
+      <canvas id="lobby-avatar-3d-canvas" bind:this={canvasEl} width="512" height="512" class="w-[205px] h-[205px] sm:w-[245px] sm:h-[245px] lg:w-[300px] lg:h-[300px] 2xl:w-[350px] 2xl:h-[350px] pointer-events-auto relative z-10 touch-none cursor-grab active:cursor-grabbing" title="Drag to spin 360°"></canvas>
+      <span class="lobby-spin-hint">Drag to spin 360°</span>
     </div>
 
     {#if isTitle}
@@ -282,8 +290,22 @@
         </div>
       </div>
     {:else}
-      <!-- B. Lobby Setup Actions (START MATCH & Multiplayer Room Hero Capsule) -->
+      <!-- B. Lobby Setup Actions (Match Summary + START MATCH & Multiplayer Room Hero Capsule) -->
       <div id="lobby-setup-actions" class="w-full max-w-sm flex flex-col items-center gap-2.5 mt-1">
+        <div id="lobby-match-summary-strip" class="w-full grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-950/50 border border-white/15 backdrop-blur-xs">
+          <div class="text-center py-1 px-1.5 rounded-xl bg-white/5">
+            <span class="block text-[9px] font-extrabold tracking-widest uppercase text-slate-400">MODE</span>
+            <span class="block text-[11px] font-black text-white truncate">{summaryMode}</span>
+          </div>
+          <div class="text-center py-1 px-1.5 rounded-xl bg-white/5">
+            <span class="block text-[9px] font-extrabold tracking-widest uppercase text-slate-400">BOARD</span>
+            <span class="block text-[11px] font-black text-white truncate">{summaryBoard}</span>
+          </div>
+          <div class="text-center py-1 px-1.5 rounded-xl bg-white/5">
+            <span class="block text-[9px] font-extrabold tracking-widest uppercase text-slate-400">CAPITAL</span>
+            <span class="block text-[11px] font-black text-white truncate">{summaryCash} • {summaryDuration}</span>
+          </div>
+        </div>
         <LobbyNetworkStatus variant="room" />
         <LobbyNetworkStatus variant="play" />
       </div>

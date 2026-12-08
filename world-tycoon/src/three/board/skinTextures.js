@@ -7,6 +7,25 @@ import * as THREE from 'three';
 import { context } from '../core/context.js';
 
 /**
+ * Applies trilinear mipmap filtering, max anisotropy, and sRGB color space uniformly.
+ * @param {THREE.Texture} tex
+ * @param {{ isColor?: boolean }} opts
+ * @returns {THREE.Texture}
+ */
+export function configureCrispTexture(tex, { isColor = true } = {}) {
+  if (!tex) return tex;
+  tex.anisotropy = Math.max(4, context.maxAnisotropy || 8);
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  if (isColor) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+  }
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
  * Procedural Cyberpunk Obsidian / Carbon & Laser Circuits Base Texture
  */
 export function createProceduralCyberpunkBaseTexture() {
@@ -87,10 +106,7 @@ export function createProceduralCyberpunkBaseTexture() {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(4, 1);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = context.maxAnisotropy || 4;
-  tex.needsUpdate = true;
-  return tex;
+  return configureCrispTexture(tex, { isColor: true });
 }
 
 /**
@@ -171,10 +187,7 @@ export function createProceduralMarbleBaseTexture() {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(4, 1);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = context.maxAnisotropy || 4;
-  tex.needsUpdate = true;
-  return tex;
+  return configureCrispTexture(tex, { isColor: true });
 }
 
 /**
@@ -241,9 +254,7 @@ export function createWoodParkTexture() {
   ctx.strokeRect(pm, pm, ps, ps);
 
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return configureCrispTexture(tex, { isColor: true });
 }
 
 /**
@@ -339,9 +350,7 @@ export function createCyberpunkParkTexture() {
   ctx.strokeRect(pm, pm, ps, ps);
 
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return configureCrispTexture(tex, { isColor: true });
 }
 
 /**
@@ -419,9 +428,7 @@ export function createElegantParkTexture() {
   ctx.strokeRect(pm, pm, ps, ps);
 
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  return configureCrispTexture(tex, { isColor: true });
 }
 
 /**
@@ -458,8 +465,7 @@ export function createWoodReliefTexture() {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(4, 1);
-  tex.needsUpdate = true;
-  return tex;
+  return configureCrispTexture(tex, { isColor: false });
 }
 
 /**
@@ -490,8 +496,7 @@ export function createMarbleReliefTexture() {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(2, 1);
-  tex.needsUpdate = true;
-  return tex;
+  return configureCrispTexture(tex, { isColor: false });
 }
 
 /**
@@ -516,8 +521,7 @@ export function createCyberpunkReliefTexture() {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(10, 4);
-  tex.needsUpdate = true;
-  return tex;
+  return configureCrispTexture(tex, { isColor: false });
 }
 
 /**
@@ -549,7 +553,7 @@ export function createLinenCardstockBumpTexture() {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(3, 3);
-  tex.needsUpdate = true;
+  configureCrispTexture(tex, { isColor: false });
   cachedLinenBump = tex;
   return tex;
 }
@@ -588,8 +592,5 @@ export function createInlaidRimTexture(style = 'wood') {
   }
 
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = context.maxAnisotropy || 4;
-  tex.needsUpdate = true;
-  return tex;
+  return configureCrispTexture(tex, { isColor: true });
 }

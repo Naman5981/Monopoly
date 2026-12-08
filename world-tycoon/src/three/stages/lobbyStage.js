@@ -10,6 +10,7 @@
  */
 
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createDetailed3DAvatarMesh } from '../assets/avatars.js';
 import { createDetailedHouseMesh, createDetailedSkyscraperMesh } from '../assets/buildings.js';
 import { DICE_SKIN_PALETTES } from '../assets/dice.js';
@@ -17,6 +18,8 @@ import { DICE_SKIN_PALETTES } from '../assets/dice.js';
 let lobbyHeroScene = null;
 let lobbyHeroCamera = null;
 let lobbyHeroRenderer = null;
+let lobbyPmremGenerator = null;
+let lobbyEnvRenderTarget = null;
 let lobbyHeroAvatarGroup = null;
 let lobbyHeroPodiumGroup = null;
 let lobbyHeroTileGroup = null;
@@ -85,9 +88,12 @@ export function resizeLobbyHeroStage() {
   const targetW = Math.round(displayW * dpr);
   const targetH = Math.round(displayH * dpr);
 
+  if (lobbyHeroRenderer.getPixelRatio() !== dpr) {
+    lobbyHeroRenderer.setPixelRatio(dpr);
+  }
   if (canvas.width !== targetW || canvas.height !== targetH) {
-    lobbyHeroRenderer.setSize(targetW, targetH, false);
-    const aspect = targetW / Math.max(targetH, 1);
+    lobbyHeroRenderer.setSize(displayW, displayH, false);
+    const aspect = displayW / Math.max(displayH, 1);
     lobbyHeroCamera.aspect = aspect;
     lobbyHeroCamera.fov = aspect < 1.0 ? Math.min(48, 38 / Math.max(aspect, 0.65)) : 38;
     lobbyHeroCamera.updateProjectionMatrix();
@@ -495,6 +501,14 @@ export function initLobbyHeroStage(targetCanvas = null) {
     return;
   }
 
+  if (lobbyEnvRenderTarget) {
+    try { lobbyEnvRenderTarget.dispose(); } catch (_) {}
+    lobbyEnvRenderTarget = null;
+  }
+  if (lobbyPmremGenerator) {
+    try { lobbyPmremGenerator.dispose(); } catch (_) {}
+    lobbyPmremGenerator = null;
+  }
   if (lobbyHeroRenderer) {
     try {
       lobbyHeroRenderer.dispose();
@@ -516,9 +530,12 @@ export function initLobbyHeroStage(targetCanvas = null) {
   const h = 512;
 
   try {
-    lobbyHeroRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-    lobbyHeroRenderer.setSize(w, h, false);
+    lobbyHeroRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
     lobbyHeroRenderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2));
+    lobbyHeroRenderer.setSize(w, h, false);
+    lobbyHeroRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    lobbyHeroRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    lobbyHeroRenderer.toneMappingExposure = 1.12;
     lobbyHeroRenderer.shadowMap.enabled = true;
     lobbyHeroRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
   } catch (err) {
@@ -541,63 +558,70 @@ export function initLobbyHeroStage(targetCanvas = null) {
   setupLobbyPointerInteractions(canvas);
 
   lobbyHeroScene = new THREE.Scene();
+  try {
+    lobbyPmremGenerator = new THREE.PMREMGenerator(lobbyHeroRenderer);
+    lobbyEnvRenderTarget = lobbyPmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    lobbyHeroScene.environment = lobbyEnvRenderTarget.texture;
+    lobbyHeroScene.environmentIntensity = 0.72;
+  } catch (_) {}
+
   lobbyHeroCamera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
-  lobbyHeroCamera.position.set(0, 1.20, 5.4);
+  lobbyHeroCamera.position.set(0, 1.22, 5.35);
   lobbyHeroCamera.lookAt(0, 0.44, 0);
 
   requestAnimationFrame(resizeLobbyHeroStage);
 
   // Studio Three-Point Lighting
-  const amb = new THREE.AmbientLight(0xe2e8f0, 0.85);
+  const amb = new THREE.AmbientLight(0xe2e8f0, 0.55);
   lobbyHeroScene.add(amb);
 
-  const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.5);
-  keyLight.position.set(3.8, 6.8, 4.8);
+  const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
+  keyLight.position.set(3.5, 6.2, 4.4);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.width = 1024;
   keyLight.shadow.mapSize.height = 1024;
   keyLight.shadow.bias = -0.001;
   lobbyHeroScene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xcfd8dc, 0.65);
-  fillLight.position.set(-4.0, 3.5, 2.0);
+  const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.75);
+  fillLight.position.set(-4.2, 3.2, 2.5);
   lobbyHeroScene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xffffff, 1.25);
-  rimLight.position.set(-0.5, 4.5, -4.5);
+  const rimLight = new THREE.DirectionalLight(0xffffff, 1.35);
+  rimLight.position.set(-0.6, 4.2, -4.5);
   lobbyHeroScene.add(rimLight);
 
   // 1. Luxury Architectural Exhibition Plinth (Avatar Mode)
   lobbyHeroPodiumGroup = new THREE.Group();
   lobbyHeroPodiumGroup.position.set(0, -0.58, 0);
 
-  const basePlinthGeo = new THREE.CylinderGeometry(1.42, 1.50, 0.16, 48);
-  const basePlinthMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.32, metalness: 0.35 });
+  const basePlinthGeo = new THREE.CylinderGeometry(1.36, 1.46, 0.16, 64);
+  const basePlinthMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.24, metalness: 0.45, clearcoat: 0.6 });
   const basePlinth = new THREE.Mesh(basePlinthGeo, basePlinthMat);
   basePlinth.position.y = 0.08;
   basePlinth.receiveShadow = true;
   lobbyHeroPodiumGroup.add(basePlinth);
 
-  const goldTrimGeo = new THREE.CylinderGeometry(1.38, 1.38, 0.03, 48);
-  const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.18, metalness: 0.90 });
+  const goldTrimGeo = new THREE.CylinderGeometry(1.32, 1.32, 0.035, 64);
+  const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.16, metalness: 0.94 });
   const goldTrim = new THREE.Mesh(goldTrimGeo, goldTrimMat);
-  goldTrim.position.y = 0.17;
+  goldTrim.position.y = 0.175;
   lobbyHeroPodiumGroup.add(goldTrim);
 
-  const marbleTopGeo = new THREE.CylinderGeometry(1.34, 1.34, 0.16, 48);
-  const marbleTopMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.16, metalness: 0.08 });
+  const marbleTopGeo = new THREE.CylinderGeometry(1.28, 1.28, 0.15, 64);
+  const marbleTopMat = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, roughness: 0.24, metalness: 0.06, clearcoat: 0.35 });
   const marbleTop = new THREE.Mesh(marbleTopGeo, marbleTopMat);
   marbleTop.position.y = 0.22;
   marbleTop.receiveShadow = true;
   lobbyHeroPodiumGroup.add(marbleTop);
 
-  const glowGeo = new THREE.TorusGeometry(1.32, 0.02, 12, 48);
+  const glowGeo = new THREE.TorusGeometry(1.26, 0.02, 16, 64);
   const glowMat = new THREE.MeshStandardMaterial({
     color: 0xf59e0b,
     emissive: 0xf59e0b,
-    emissiveIntensity: 0.75,
-    roughness: 0.2,
-    metalness: 0.8
+    emissiveIntensity: 0.45,
+    roughness: 0.18,
+    metalness: 0.85
   });
   const glowRing = new THREE.Mesh(glowGeo, glowMat);
   glowRing.rotation.x = Math.PI / 2;
@@ -725,7 +749,7 @@ export function updateLobbyHeroAvatar(hatStyle = 0, colorHex = '#6c5ce7', charCo
     ? charColor
     : (colorHex ? parseInt(colorHex.replace('#', '0x'), 16) : 0x6c5ce7);
   const avatarMesh = createDetailed3DAvatarMesh(0, false, hatStyle, pedestalStyle, parsedCharColor);
-  avatarMesh.scale.setScalar(1.02);
+  avatarMesh.scale.setScalar(0.94);
   lobbyHeroAvatarGroup.add(avatarMesh);
 
   {

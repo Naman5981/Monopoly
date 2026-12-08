@@ -209,5 +209,9 @@ export function handleCameraWindowResize() {
   context.camera.top = f / 2;
   context.camera.bottom = -f / 2;
   context.camera.updateProjectionMatrix();
+  const targetDpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, context.gpuTier === 'low' ? 1.5 : 2);
+  if (typeof context.renderer.setPixelRatio === 'function' && context.renderer.getPixelRatio?.() !== targetDpr) {
+    context.renderer.setPixelRatio(targetDpr);
+  }
   context.renderer.setSize(w, h);
 }

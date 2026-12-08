@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { context } from '../core/context.js';
+import { configureCrispTexture } from './skinTextures.js';
 import { buildFestivalBalloon3D } from '../environment/clouds.js';
 import { buildRajasthanCenterpiece3D, createRajasthanDesertTexture } from './rajasthanCenter.js';
 import { buildCenterpiece3D, setCenterpieceConcept } from './centerpiece.js';
@@ -76,10 +77,7 @@ export function createProceduralWoodTexture() {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(4, 1);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = context.maxAnisotropy || 4;
-  tex.needsUpdate = true;
-  return tex;
+  return configureCrispTexture(tex, { isColor: true });
 }
 
 export function createPineTreeCluster3D() {
@@ -236,9 +234,7 @@ export function createWorldParkTexture() {
   rctx.fillRect(0, 0, 28, 1024);
 
   const parkTex = new THREE.CanvasTexture(roadCanvas);
-  parkTex.colorSpace = THREE.SRGBColorSpace;
-  parkTex.anisotropy = 4;
-  return parkTex;
+  return configureCrispTexture(parkTex, { isColor: true });
 }
 
 export const dioramaMeshes = {

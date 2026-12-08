@@ -246,7 +246,7 @@ function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isS
   const nameY = isOwned ? 242 : 210;
   const valY = isFestivalBoost ? 402 : (isOwned ? 378 : 368);
   const rentColor = isFestivalBoost
-    ? ((isNight || isSunset || isCyber) ? '#fde047' : '#78350f')
+    ? '#fde047'
     : (isOwned ? getOwnerThemeColor(propState) : '#064e3b');
 
   if (isFestivalBoost) {
@@ -254,7 +254,7 @@ function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isS
     drawFestivalBadge(ctx, 294);
   }
 
-  if (isNight || isSunset) {
+  if (isFestivalBoost) {
     drawWhiteNeonText(ctx, tile.name, 256, nameY, nameFont, maxTextW);
     const neonPriceColor = isOwned ? rentColor : (isCyber ? '#38bdf8' : '#34d399');
     drawCrispNeonPrice(ctx, valStr, 256, valY, valFont, neonPriceColor);
@@ -321,7 +321,7 @@ export function drawCityTile(ctx, tile, propState, isOwned, isNight, isSunset, i
   const stripY = isOwned ? 28 : 16;
   const stripW = isOwned ? 456 : 480;
   const stripH = isOwned ? 80 : 76;
-  const dividerColor = (isCyber || isNight) ? '#ffffff' : '#0f172a';
+  const dividerColor = (isCyber || isNight || Boolean(propState?.festivalBoost)) ? '#fde047' : '#0f172a';
 
   ctx.fillStyle = groupColor;
   ctx.fillRect(stripX, stripY, stripW, stripH);
