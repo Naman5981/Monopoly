@@ -10,6 +10,13 @@
   const showDebug = BUILD_CONFIG.DEBUG_ENABLED && isLocalDevEnvironment();
   hudStore.subscribe(val => { state = val; });
 
+  const skyModeClass = $derived(
+    state.boardStyle === 'cyberpunk'
+      ? 'is-cyberpunk'
+      : (state.lightingMode === 'Night' ? 'is-night' : (state.lightingMode === 'Sunset' ? 'is-sunset' : 'is-morning'))
+  );
+  const skyDotIdx = $derived(state.lightingMode === 'Sunset' ? 1 : (state.lightingMode === 'Night' ? 2 : 0));
+
   onMount(() => {
     function onDocClick(e) {
       if (mobileMenuOpen && !e.target.closest?.('#hud-mobile-menu-wrap')) {
@@ -107,27 +114,54 @@
       </button>
     {/if}
 
-    <button id="btn-hud-lighting" onclick={onLight} class="hud-pill text-slate-700" title="Toggle Lighting Theme" aria-label="Toggle Lighting Atmosphere">
-      {#if state.lightingMode === 'Night'}
-        <i class="fa-solid fa-moon text-indigo-400"></i>
-      {:else if state.lightingMode === 'Sunset'}
-        <i class="fa-solid fa-cloud-sun text-orange-400"></i>
-      {:else if state.lightingMode === 'Cyberpunk'}
-        <i class="fa-solid fa-bolt text-fuchsia-400"></i>
-      {:else}
-        <i class="fa-solid fa-sun text-amber-500"></i>
+    <button id="btn-hud-lighting" onclick={onLight} class="hud-sky-pill {skyModeClass}" title="Cycle Sky & Lighting Atmosphere" aria-label="Cycle Sky and Lighting Atmosphere">
+      <span class="sky-emblem" aria-hidden="true">
+        {#if state.boardStyle === 'cyberpunk'}
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <path d="M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z" fill="#38bdf8" stroke="#e879f9" stroke-width="1.2" stroke-linejoin="round"/>
+          </svg>
+        {:else if state.lightingMode === 'Night'}
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <path d="M14.5 3.5a8.5 8.5 0 1 0 6 14.5 7 7 0 0 1-6-14.5Z" fill="#fde68a"/>
+            <circle cx="18.5" cy="6.5" r="1.3" fill="#bae6fd"/>
+            <circle cx="20.5" cy="11" r="0.9" fill="#ffffff"/>
+          </svg>
+        {:else if state.lightingMode === 'Sunset'}
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <path d="M5 16a7 7 0 0 1 14 0" fill="#fb923c"/>
+            <path d="M12 4v2.5M6.3 7.3l1.7 1.7M17.7 7.3L16 9" stroke="#ea580c" stroke-width="2" stroke-linecap="round"/>
+            <path d="M3 16.5h18" stroke="#c2410c" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M6.5 20h11" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+          </svg>
+        {:else}
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <circle cx="12" cy="12" r="5" fill="#f59e0b"/>
+            <path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        {/if}
+      </span>
+      <span class="hidden sm:inline text-xs font-extrabold">{state.boardStyle === 'cyberpunk' ? 'Cyberpunk' : (state.lightingMode || 'Morning')}</span>
+      {#if state.boardStyle !== 'cyberpunk'}
+        <span class="sky-dots hidden md:inline-flex" aria-hidden="true">
+          <span class="sky-dot {skyDotIdx === 0 ? 'active' : ''}"></span>
+          <span class="sky-dot {skyDotIdx === 1 ? 'active' : ''}"></span>
+          <span class="sky-dot {skyDotIdx === 2 ? 'active' : ''}"></span>
+        </span>
       {/if}
-      <span class="hidden sm:inline text-xs">{state.lightingMode || 'Day'}</span>
     </button>
 
-    <!-- Sound Control Pill -->
-    <div id="hud-sound-container" class="hud-pill hud-pill-sound flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1" title="Adjust Sound Volume">
-      <button id="btn-sound" onclick={onToggleSound} class="text-slate-700 hover:text-slate-950 transition-colors cursor-pointer flex items-center justify-center p-1 rounded-full hover:bg-slate-100/80 active:scale-95 flex-shrink-0" title="Mute / Unmute Sound" aria-label="Mute or Unmute Sound">
-        <i id="btn-sound-icon" class="fa-solid {state.soundEnabled && state.soundVolume > 0 ? (state.soundVolume >= 50 ? 'fa-volume-high' : 'fa-volume-low') : 'fa-volume-xmark'} text-xs text-sky-600"></i>
+    <!-- Compact Sound Button + Hover-Down Volume Slider -->
+    <div id="hud-sound-container" class="hud-sound-wrap flex-shrink-0" title="Click: Mute / Unmute • Hover: Volume">
+      <button id="btn-sound" onclick={onToggleSound} class="hud-pill hud-sound-trigger flex items-center justify-center cursor-pointer {(!state.soundEnabled || state.soundVolume === 0) ? 'is-muted' : ''}" title="Mute / Unmute Sound" aria-label="Mute or Unmute Sound">
+        <i id="btn-sound-icon" class="fa-solid {state.soundEnabled && state.soundVolume > 0 ? (state.soundVolume >= 50 ? 'fa-volume-high' : 'fa-volume-low') : 'fa-volume-xmark'} text-xs {state.soundEnabled && state.soundVolume > 0 ? 'text-sky-600' : 'text-rose-500'}"></i>
       </button>
-      <div class="hidden xl:flex items-center gap-1.5 flex-shrink-0">
-        <input id="sound-volume-slider" type="range" min="0" max="100" value={state.soundVolume} oninput={onVolumeInput} class="sound-slider min-w-[64px] w-16 sm:w-20 flex-shrink-0" title="Slide to adjust volume" aria-label="Sound volume slider">
-        <span id="sound-volume-val" class="text-[11px] font-black tabular-nums text-slate-700 w-7 text-right flex-shrink-0">{state.soundVolume}%</span>
+      <div class="hud-sound-popover">
+        <div class="hud-sound-popover-card">
+          <div class="hud-v-slider-wrap">
+            <input id="sound-volume-slider" type="range" min="0" max="100" value={state.soundEnabled ? state.soundVolume : 0} oninput={onVolumeInput} class="hud-v-slider" title="Slide to adjust volume" aria-label="Sound volume slider">
+          </div>
+          <span id="sound-volume-val" class="text-[10px] font-black tabular-nums opacity-85">{state.soundEnabled ? state.soundVolume : 0}%</span>
+        </div>
       </div>
     </div>
 
@@ -240,8 +274,8 @@
           </button>
 
           <button type="button" onclick={() => { onLight(); mobileMenuOpen = false; }} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-sun text-amber-500 w-4 text-center"></i> Atmosphere</span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-extrabold">{state.lightingMode || 'Day'}</span>
+            <span class="flex items-center gap-2"><i class="fa-solid {state.boardStyle === 'cyberpunk' ? 'fa-bolt text-fuchsia-400' : (state.lightingMode === 'Night' ? 'fa-moon text-indigo-400' : (state.lightingMode === 'Sunset' ? 'fa-cloud-sun text-orange-400' : 'fa-sun text-amber-500'))} w-4 text-center"></i> Atmosphere</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-extrabold">{state.boardStyle === 'cyberpunk' ? 'Cyberpunk' : (state.lightingMode || 'Morning')}</span>
           </button>
 
           <button type="button" onclick={onToggleSound} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">

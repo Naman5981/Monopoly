@@ -730,6 +730,189 @@ body.theme-dark-ui .wt-push-btn--slate:active:not(:disabled):not([aria-disabled=
   box-shadow: none;
 }
 
+/* ═══ SKY-TINTED TIME-OF-DAY ATMOSPHERE PILL ═══ */
+.hud-sky-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px 0 9px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), background 280ms ease, border-color 280ms ease, box-shadow 220ms ease, color 220ms ease;
+}
+
+.hud-sky-pill:active {
+  transform: scale(0.96);
+}
+
+.hud-sky-pill .sky-emblem {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .hud-sky-pill:hover .sky-emblem {
+    transform: rotate(14deg) scale(1.08);
+  }
+}
+
+.hud-sky-pill.is-morning {
+  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #0c4a6e;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.hud-sky-pill.is-sunset {
+  background: linear-gradient(135deg, #fff7ed 0%, #fed7aa 65%, #fdba74 100%);
+  border: 1px solid rgba(249, 115, 22, 0.5);
+  color: #7c2d12;
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.hud-sky-pill.is-night {
+  background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+  border: 1px solid rgba(129, 140, 248, 0.5);
+  color: #e0e7ff;
+  box-shadow: 0 4px 16px rgba(30, 27, 75, 0.45), inset 0 1px 0 rgba(199, 210, 254, 0.22);
+}
+
+.hud-sky-pill.is-cyberpunk {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #7dd3fc;
+  box-shadow: 0 4px 16px rgba(14, 165, 233, 0.28), inset 0 1px 0 rgba(125, 211, 252, 0.2);
+}
+
+.hud-sky-pill .sky-dots {
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+  padding-left: 6px;
+  border-left: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.hud-sky-pill .sky-dot {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.28;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.hud-sky-pill .sky-dot.active {
+  opacity: 1;
+  transform: scale(1.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-sky-pill,
+  .hud-sky-pill .sky-emblem,
+  .hud-sky-pill .sky-dot,
+  .hud-sound-popover {
+    transition: none !important;
+  }
+}
+
+/* ═══ COMPACT SOUND BUTTON + HOVER-DOWN VOLUME SLIDER ═══ */
+.hud-sound-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.hud-sound-trigger {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 !important;
+  border-radius: 9999px;
+  justify-content: center;
+}
+
+.hud-sound-popover {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px) scale(0.96);
+  padding-top: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 60;
+}
+
+.hud-sound-wrap:hover .hud-sound-popover,
+.hud-sound-wrap:focus-within .hud-sound-popover {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.hud-sound-popover-card {
+  width: 46px;
+  padding: 12px 8px 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+body.theme-dark-ui .hud-sound-popover-card {
+  background: rgba(15, 23, 42, 0.94);
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.26);
+}
+
+.hud-v-slider-wrap {
+  height: 88px;
+  width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-v-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 84px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.35);
+  outline: none;
+  transform: rotate(-90deg);
+  cursor: pointer;
+}
+
+.hud-v-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #0284c7;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+  cursor: pointer;
+}
+
 /* ═══ POLISHED AUDIO VOLUME SLIDER & PILL CONTROLS ═══ */
 .hud-pill.hud-pill-sound {
   cursor: default;
