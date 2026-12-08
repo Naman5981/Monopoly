@@ -9,6 +9,7 @@ import { gameState, debugState, incrementMatchSeconds, matchSeconds, soundEnable
 import { updateMasterVolume, playSFX, initAudioUnlock, startAdaptiveMusic, stopAdaptiveMusic } from './game/audio.js';
 import { updateGameSpeedUI, showTurnLockToast, initFastHUDButtonInteractions, updateSoundUI, handleSetGameVolume, handleToggleSound } from './ui/hud.js';
 import { updateHudState } from './svelte/stores/hudStore.js';
+import { updateLobbyStore } from './svelte/stores/lobbyStore.js';
 import { isAnyModalOpen, openEditNameModal } from './svelte/stores/modalStore.js';
 import { mount } from 'svelte';
 import ModalsRoot from './svelte/modals/ModalsRoot.svelte';
@@ -252,6 +253,7 @@ export function dismissNameHeadsUp(persist = true) {
       localStorage.setItem('WORLD_TYCOON_NAME_HEADS_UP_SEEN', 'true');
     } catch (_) {}
   }
+  updateLobbyStore({ isNameHeadsUpDismissed: true });
   const el = document.getElementById('home-name-heads-up');
   if (el) el.classList.add('hidden');
 }

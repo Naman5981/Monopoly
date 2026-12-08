@@ -125,14 +125,16 @@ export function setPlayerSetupName(idx, name, isSystemOrBot = false) {
     gameState.players[idx].name = savedName;
   }
 
-  // Synchronize reactive lobbyStore state
+  // Synchronize reactive lobbyStore & active in-game corner HUDs
   renderPlayerCards();
+  if (gameState && gameState.gameStarted) {
+    renderCornerHUDs();
+  }
 
   if (networkState.isMultiplayer) {
     if (networkState.isHost) {
       broadcastLobbySettings();
       if (gameState && gameState.gameStarted) {
-        renderCornerHUDs();
         broadcastFullGameState();
       }
     } else {
