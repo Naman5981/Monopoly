@@ -5,6 +5,7 @@
    * World Tour flight banner, and World Festival boost banner.
    */
   import { hudStore } from '../stores/hudStore.js';
+  import TileHoverTooltip from './TileHoverTooltip.svelte';
 
   let hud = $state({});
   hudStore.subscribe(val => { hud = val || {}; });
@@ -51,12 +52,12 @@
 </div>
 
 <!-- High-Contrast 3D Tile Hover Tooltip -->
-<div id="tile-hover-tooltip" class="tile-hover-tooltip hidden"></div>
+<TileHoverTooltip />
 
 <!-- World Tour Destination Selection Banner -->
-<div id="world-tour-banner" class="world-tour-banner fixed top-16 left-1/2 -translate-x-1/2 z-40 hidden bg-gradient-to-r from-sky-600 to-indigo-700 text-white px-5 py-2 rounded-full font-extrabold text-xs shadow-xl border-2 border-white items-center gap-2 select-none">
+<div id="world-tour-banner" class="world-tour-banner fixed top-16 left-1/2 -translate-x-1/2 z-40 hidden bg-gradient-to-r from-sky-600 to-indigo-700 text-white px-5 py-2 rounded-full font-extrabold text-[13px] leading-[1.35] shadow-xl border-2 border-white items-center gap-2 select-none">
   <i class="fa-solid fa-plane-departure motion-safe:animate-bounce" aria-hidden="true"></i>
-  <span>WORLD TOUR! Click any tile to fly.</span>
+  <span>WORLD TOUR — Click any highlighted tile to fly.</span>
 </div>
 
 <!-- World Festival Selection Banner -->

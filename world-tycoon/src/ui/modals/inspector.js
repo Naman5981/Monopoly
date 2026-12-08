@@ -7,7 +7,7 @@ import { BOARD_TILES, GROUP_META } from '../../game/data.js';
 import { gameState, isHumanTurnActionable, localPlayerIdx, matchSettings } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
 import { playSFX } from '../../game/audio.js';
-import { calculateTileRent, getPropertyLevelMetadata, isTeammate } from '../../game/rules.js';
+import { calculateTileRent, getPropertyLevelMetadata, isTeammate, ownsFullColorGroup } from '../../game/rules.js';
 import { networkState, broadcastAction, broadcastFullGameState } from '../../network/p2p.js';
 import {
   populateCityPreview3DScene,
@@ -129,6 +129,7 @@ export function buildInspectorSliceData(tileId) {
     houseCostFormatted: tile.houseCost ? fmtMoney(tile.houseCost) : null,
     downgradeRefundFormatted: tile.houseCost ? fmtMoney(tile.houseCost / 2) : null,
     currentRentFormatted: isOwned ? fmtMoney(calculateTileRent(tileId)) : null,
+    isMonopolySet: Boolean(isOwned && tile.type === 'city' && curLevel === 0 && tile.group && ownsFullColorGroup(st.owner, tile.group)),
     isStandingOnTile,
     isTurnActionable,
     canUpgrade,

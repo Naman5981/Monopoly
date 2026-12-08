@@ -206,6 +206,7 @@ export function setFlightModeHighlights(active, boardGroup = context.boardGroup)
 
     const ringGeo = new THREE.RingGeometry(1.08, 1.46, 32);
     BOARD_TILES.forEach(t => {
+      if (t.type === 'festival') return;
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
         side: THREE.DoubleSide,

@@ -377,11 +377,6 @@ export async function revealChanceWinnerCard(prizeIdx, prize, activePIdx, isDoub
 
   setStatusPill(`🌈 <strong>${playerName}</strong> drew Chance: <strong>${prize.label}</strong>!`, { isThinking: false, playerIdx: activePIdx });
 
-  const resultText = document.getElementById('chance-result-text');
-  if (resultText) {
-    resultText.innerHTML = `<strong>${prize.label}</strong>: ${prize.desc}`;
-  }
-
   // Broadcast outcome in multiplayer if this is the active local player's action
   if (networkState.isMultiplayer && !isRemote) {
     broadcastAction('ACTION_CHANCE_PRIZE', {

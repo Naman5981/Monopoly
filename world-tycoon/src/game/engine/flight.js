@@ -25,6 +25,10 @@ export async function executeWorldTourFlight(destTileId, isRemote = false, expli
     console.warn('[WorldTour] Invalid destination tile:', destTileId);
     return;
   }
+  if (BOARD_TILES[destTileId]?.type === 'festival') {
+    console.warn('[WorldTour] Festival tile is blocked as a World Tour destination:', destTileId);
+    return;
+  }
 
   setFlightModeHighlights(false);
   document.getElementById('world-tour-banner')?.classList.add('hidden');

@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { context } from '../core/context.js';
 import { BOARD_TILES, PLAYER_THEMES } from '../../game/data.js';
 import { gameState, matchSettings } from '../../game/state.js';
+import { ownsFullColorGroup } from '../../game/rules.js';
 import { getTileWorldPosition, BASE_TILE_Y, BASE_BUILDING_Y } from './coords.js';
 import { currentBulbMode, getLightPlayerAccent, getGroundPoolTexture, setLightingThemeCallback } from '../core/lighting.js';
 import {
@@ -27,18 +28,17 @@ import { createLinenCardstockBumpTexture, configureCrispTexture } from './skinTe
 let cachedFestivalSpriteTex = null;
 let pendingTileRefreshRaf = 0;
 
-function getTileVisualKey(tile, propState) {
+export function getTileVisualKey(tile, propState) {
   const owner = propState?.owner ?? null;
   const isOwned = owner !== null && owner !== undefined;
   const resolvedOwner = isOwned ? resolveOwnerTheme(propState) : null;
   const ownerColor = resolvedOwner?.colorHex || '';
   const level = propState?.level ?? 0;
   const isMonopoly = Boolean(
-    isOwned && tile.group &&
-    BOARD_TILES.filter(t => t.group === tile.group).every(t => gameState.properties?.[t.id]?.owner === owner)
+    isOwned && tile.group && ownsFullColorGroup(owner, tile.group)
   );
   // Tile face typography/cardstock is shared across Day, Sunset, and Night; Festival 2x uses its own Obsidian-Gold face
-  return `${matchSettings.boardStyle || 'wood'}|${matchSettings.boardEdition || 'world'}|${isOwned ? owner : ''}|${ownerColor}|${level}|${propState?.mortgaged ? 1 : 0}|${propState?.festivalBoost ? 1 : 0}|${propState?.taxBonus ?? 0}|${isMonopoly ? 1 : 0}`;
+  return `${matchSettings.boardStyle || 'wood'}|${matchSettings.boardEdition || 'world'}|${matchSettings.teamMode ? 1 : 0}|${isOwned ? owner : ''}|${ownerColor}|${level}|${propState?.mortgaged ? 1 : 0}|${propState?.festivalBoost ? 1 : 0}|${propState?.taxBonus ?? 0}|${isMonopoly ? 1 : 0}`;
 }
 
 /**

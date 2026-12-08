@@ -6,13 +6,14 @@
 import * as THREE from 'three';
 import { context } from './context.js';
 import { cameraState, getDefaultBoardZoom, applyZoomAtPoint, handleMouseWheelZoom, handleCameraWindowResize, updateIsometricCamera } from './camera.js';
-import { BOARD_TILES, GROUP_META, PLAYER_THEMES } from '../../game/data.js';
+import { BOARD_TILES, GROUP_META } from '../../game/data.js';
 import { gameState } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
 import { calculateTileRent } from '../../game/rules.js';
 import { triggerTileButtonPress } from '../board/tilePress.js';
 import { BASE_TILE_Y } from '../board/coords.js';
 import { networkState } from '../../network/p2pState.js';
+import { showTileTooltip, hideTileTooltip } from '../../svelte/stores/hudStore.js';
 
 function isCameraZoomed() {
   const threshold = getDefaultBoardZoom() + 0.05;
@@ -117,8 +118,7 @@ export function findIntersectedTileId() {
  * @param {PointerEvent|MouseEvent} event
  */
 export function handleCanvasHover(event) {
-  const tooltip = document.getElementById('tile-hover-tooltip');
-  if (!context.raycaster || !context.camera || !tooltip) return;
+  if (!context.raycaster || !context.camera) return;
 
   if (typeof window !== 'undefined') {
     window.__wtLastCursorPos = { x: event.clientX, y: event.clientY };
@@ -130,23 +130,25 @@ export function handleCanvasHover(event) {
 
   const tileId = findIntersectedTileId();
   if (tileId !== undefined) {
-    const isNewHover = (context.hoveredTileId !== tileId);
     context.hoveredTileId = tileId;
     const tile = BOARD_TILES[tileId];
     if (tile) {
+      const isLocalActorTurn = networkState?.isMultiplayer
+        ? gameState.currentPlayerIdx === networkState.localPlayerIdx
+        : !gameState.players?.[gameState.currentPlayerIdx]?.isAI;
       const flightBanner = document.getElementById('world-tour-banner');
       const isFlightBannerActive = Boolean(flightBanner && !flightBanner.classList.contains('hidden'));
-      const isWorldTourActive = (gameState.phase === 'WORLD_TOUR') || isFlightBannerActive;
+      const isWorldTourActive = isLocalActorTurn && ((gameState.phase === 'WORLD_TOUR') || isFlightBannerActive);
       const festivalBanner = document.getElementById('festival-select-banner');
       const isFestivalBannerActive = Boolean(festivalBanner && !festivalBanner.classList.contains('hidden'));
-      const isFestivalSelectActive = (gameState.phase === 'FESTIVAL_SELECT') || isFestivalBannerActive;
+      const isFestivalSelectActive = isLocalActorTurn && ((gameState.phase === 'FESTIVAL_SELECT') || isFestivalBannerActive);
 
       // Tactile button hover response: elevate hovered tile (0.24 in World Tour, 0.08 in standard play)
       BOARD_TILES.forEach(t => {
         if (context.activeTileDepressions[t.id]) {
           const isTarget = (t.id === tileId);
           if (isTarget) {
-            const isElevated = isWorldTourActive ||
+            const isElevated = (isWorldTourActive && t.type !== 'festival') ||
               (isFestivalSelectActive && gameState.properties[t.id]?.owner === (typeof networkState !== 'undefined' && networkState.isMultiplayer ? networkState.localPlayerIdx : gameState.currentPlayerIdx));
             context.activeTileDepressions[t.id].targetOffset = isElevated ? 0.24 : 0.08;
           } else if (context.activeTileDepressions[t.id].targetOffset > 0) {
@@ -156,18 +158,17 @@ export function handleCanvasHover(event) {
       });
 
       if (isWorldTourActive) {
-        if (isNewHover) tooltip.innerHTML = `
-          <div class="flex items-center gap-2 border-b border-indigo-400 pb-1.5">
-            <span class="text-base">✈️</span>
-            <span class="font-extrabold text-xs tracking-wide text-white">WORLD TOUR DESTINATION</span>
-          </div>
-          <div class="text-sm font-extrabold text-amber-300 mt-1.5">${tile.name}</div>
-          <div class="text-xs text-slate-200 font-semibold mt-0.5">Click to fly here immediately!</div>
-        `;
-        tooltip.style.left = `${event.clientX}px`;
-        tooltip.style.top = `${event.clientY}px`;
-        tooltip.classList.remove('hidden');
-        if (context.renderer?.domElement) context.renderer.domElement.style.cursor = 'pointer';
+        const isBlockedFestival = tile.type === 'festival';
+        showTileTooltip({
+          x: event.clientX,
+          y: event.clientY,
+          mode: isBlockedFestival ? 'world-tour-blocked' : 'world-tour',
+          title: tile.name,
+          subtitle: isBlockedFestival
+            ? 'Festival cannot be targeted from World Tour.'
+            : 'Click to fly here immediately!'
+        });
+        if (context.renderer?.domElement) context.renderer.domElement.style.cursor = isBlockedFestival ? 'not-allowed' : 'pointer';
         return;
       }
 
@@ -177,25 +178,21 @@ export function handleCanvasHover(event) {
         if (isOwnedByMe) {
           const curRent = fmtMoney(calculateTileRent(tileId));
           const boostRent = fmtMoney(calculateTileRent(tileId) * (gameState.properties[tileId]?.festivalBoost ? 1 : 2));
-          if (isNewHover) tooltip.innerHTML = `
-            <div class="flex items-center gap-2 border-b border-emerald-400 pb-1.5">
-              <span class="text-base">🎪</span>
-              <span class="font-extrabold text-xs tracking-wide text-white">WORLD FESTIVAL HOST</span>
-            </div>
-            <div class="text-sm font-extrabold text-emerald-300 mt-1.5">${tile.name}</div>
-            <div class="text-xs text-emerald-100 font-bold mt-0.5">Rent: ${curRent} ➔ <strong class="text-white">${boostRent} (2×)</strong></div>
-            <div class="text-[11px] text-amber-300 font-black mt-1">Click to Host Festival Here!</div>
-          `;
-          tooltip.style.left = `${event.clientX}px`;
-          tooltip.style.top = `${event.clientY}px`;
-          tooltip.classList.remove('hidden');
+          showTileTooltip({
+            x: event.clientX,
+            y: event.clientY,
+            mode: 'festival',
+            title: tile.name,
+            rentFormatted: curRent,
+            boostRentFormatted: boostRent
+          });
           if (context.renderer?.domElement) context.renderer.domElement.style.cursor = 'pointer';
           return;
         }
       }
 
       if (tile.type === 'city' || tile.type === 'resort') {
-        tooltip.classList.add('hidden');
+        hideTileTooltip();
         if (typeof window !== 'undefined' && typeof window.openTileHoverPreview === 'function') {
           window.openTileHoverPreview(tileId, { x: event.clientX, y: event.clientY });
         }
@@ -207,38 +204,15 @@ export function handleCanvasHover(event) {
         window.closeTileHoverPreview();
       }
 
-      const st = gameState.properties[tileId];
-      const isDarkUi = typeof document !== 'undefined' && document.body?.classList?.contains('theme-dark-ui');
       const groupColor = tile.group ? GROUP_META[tile.group].hex : '#38bdf8';
-      const ownerColor = (st?.owner !== null && st?.owner !== undefined)
-        ? (gameState.players[st.owner]?.colorHex || PLAYER_THEMES[st.owner]?.colorHex || '#38bdf8')
-        : null;
-      const ownerText = (st?.owner !== null && st?.owner !== undefined)
-        ? `<span class="inline-flex items-center gap-1.5 font-extrabold ${isDarkUi ? 'text-white' : 'text-slate-900'}"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${ownerColor}"></span>${gameState.players[st.owner]?.name}</span>`
-        : `<span class="${isDarkUi ? 'text-slate-300' : 'text-slate-600'}">Unowned</span>`;
-
-      let detailsHtml = '';
-      if (tile.type === 'city' || tile.type === 'resort') {
-        const curRent = (st?.owner !== null && st?.owner !== undefined)
-          ? fmtMoney(calculateTileRent(tileId))
-          : fmtMoney(tile.rent[0]);
-        const rentCls = isDarkUi ? 'text-emerald-300' : 'text-emerald-700';
-        const labelCls = isDarkUi ? 'text-slate-300' : 'text-slate-600';
-        const valCls = isDarkUi ? 'text-white' : 'text-slate-900';
-        detailsHtml = `<div class="flex justify-between items-baseline gap-4 text-xs ${labelCls} mt-2"><span>Price: <strong class="${valCls} font-extrabold">$${fmtMoney(tile.price)}</strong></span><span>Rent: <strong class="${rentCls} text-sm font-black">$${curRent}</strong></span></div><div class="text-xs ${labelCls} mt-1">Owner: ${ownerText}</div>`;
-      } else {
-        detailsHtml = `<div class="text-xs ${isDarkUi ? 'text-slate-300' : 'text-slate-600'} mt-1.5 font-medium">${tile.subtitle || 'Special Board Tile'}</div>`;
-      }
-
-      if (isNewHover) {
-        const headerBorder = isDarkUi ? 'border-slate-700' : 'border-slate-200';
-        const titleColor = isDarkUi ? 'text-white' : 'text-slate-900';
-        tooltip.innerHTML = `<div class="flex items-center gap-2 border-b ${headerBorder} pb-1.5"><span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background:${groupColor}"></span><span class="font-extrabold text-sm tracking-wide ${titleColor}">${tile.name}</span></div>${detailsHtml}`;
-      }
-      tooltip.classList.toggle('tooltip-below', event.clientY < 120);
-      tooltip.style.left = `${event.clientX}px`;
-      tooltip.style.top = `${event.clientY}px`;
-      tooltip.classList.remove('hidden');
+      showTileTooltip({
+        x: event.clientX,
+        y: event.clientY,
+        mode: 'tile',
+        title: tile.name,
+        subtitle: tile.subtitle || 'Special Board Tile',
+        accentHex: groupColor
+      });
       if (context.renderer?.domElement) context.renderer.domElement.style.cursor = 'pointer';
       return;
     }
@@ -252,7 +226,7 @@ export function handleCanvasHover(event) {
     }
   });
 
-  tooltip.classList.add('hidden');
+  hideTileTooltip();
   if (typeof window !== 'undefined' && typeof window.closeTileHoverPreview === 'function') {
     window.closeTileHoverPreview();
   }
@@ -343,8 +317,7 @@ export function initInputHandlers(domElement, onTileClickCb) {
       pointerMoved = true;
       const metrics = getPinchMetrics();
       lastPinchDist = metrics ? metrics.dist : 0;
-      const tooltip = document.getElementById('tile-hover-tooltip');
-      if (tooltip) tooltip.classList.add('hidden');
+      hideTileTooltip();
       return;
     }
 
@@ -413,14 +386,12 @@ export function initInputHandlers(domElement, onTileClickCb) {
         lastDragY = e.clientY;
       }
 
-      const tooltip = document.getElementById('tile-hover-tooltip');
-      if (tooltip) tooltip.classList.add('hidden');
+      hideTileTooltip();
     } else {
       if (e.pointerType === 'touch') return;
       const target = e.target;
       if (target && target.closest && (target.closest('#main-game-hud-bar') || target.closest('[id^="modal-"]') || target.closest('#event-log-drawer') || target.closest('#hud-bottom-left-container') || target.closest('#debug-suite-panel'))) {
-        const tooltip = document.getElementById('tile-hover-tooltip');
-        if (tooltip) tooltip.classList.add('hidden');
+        hideTileTooltip();
         if (typeof window !== 'undefined' && typeof window.closeTileHoverPreview === 'function') {
           window.closeTileHoverPreview();
         }

@@ -181,6 +181,9 @@
           <span class="rent-callout-lbl">{state?.isOwned ? 'CURRENT RENT' : 'BASE RENT'}</span>
           <span class="rent-callout-val">
             {state?.isOwned ? (state?.currentRentFormatted || '—') : (state?.rentTiers?.[0]?.rent || '—')}
+            {#if state?.isMonopolySet}
+              <span class="text-xs font-extrabold text-amber-500 ml-1">(2×)</span>
+            {/if}
           </span>
         </div>
       </div>

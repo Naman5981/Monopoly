@@ -4,6 +4,7 @@
  * Routes tile interaction based on active phase (World Tour flight, Festival boost, or Deed Inspector).
  */
 
+import { BOARD_TILES } from '../data.js';
 import { gameState } from '../state.js';
 import { networkState } from '../../network/p2pState.js';
 import { executeWorldTourFlight } from './flight.js';
@@ -24,6 +25,11 @@ export function handleTileClick(tileId) {
   // World Tour destination selection phase or visible flight banner failsafe
   if (gameState.phase === 'WORLD_TOUR' || isFlightBannerActive) {
     if (isHumanTurn) {
+      if (BOARD_TILES[tileId]?.type === 'festival') {
+        playSFX('error');
+        showSpeechBubble('Cannot fly directly to Festival!', 2200);
+        return;
+      }
       gameState.phase = 'WORLD_TOUR';
       if (typeof window !== 'undefined' && typeof window.executeWorldTourFlight === 'function') {
         window.executeWorldTourFlight(tileId);

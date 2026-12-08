@@ -99,3 +99,31 @@ export function updateHudState(patch) {
 export function resetHudState() {
   hudStore.set({ ...initialHudState });
 }
+
+const initialTooltipState = {
+  visible: false,
+  x: 0,
+  y: 0,
+  below: false,
+  mode: 'tile', // 'world-tour' | 'world-tour-blocked' | 'festival' | 'tile'
+  title: '',
+  subtitle: '',
+  accentHex: '#38bdf8',
+  rentFormatted: '',
+  boostRentFormatted: ''
+};
+
+export const tileTooltipStore = writable(initialTooltipState);
+
+export function showTileTooltip(payload) {
+  tileTooltipStore.set({
+    ...initialTooltipState,
+    ...payload,
+    visible: true,
+    below: Number(payload?.y || 0) < 120
+  });
+}
+
+export function hideTileTooltip() {
+  tileTooltipStore.update(s => (s.visible ? { ...s, visible: false } : s));
+}

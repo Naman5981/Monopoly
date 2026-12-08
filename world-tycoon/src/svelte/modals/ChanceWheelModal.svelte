@@ -408,7 +408,9 @@
 
     <!-- Hidden compatibility ticker pin, canvas, and text for existing tests -->
     <div id="chance-wheel-ticker-pin" class="hidden pointer-events-none" aria-hidden="true"></div>
-    <div id="chance-result-text" class="hidden pointer-events-none" aria-hidden="true"></div>
+    <div id="chance-result-text" class="hidden pointer-events-none" aria-hidden="true">
+      {#if state.wonPrize}<strong>{state.wonPrize.label}</strong>: {state.wonPrize.desc}{/if}
+    </div>
     <canvas bind:this={canvasEl} id="chance-wheel-canvas" width="640" height="640" class="hidden pointer-events-none" aria-hidden="true"></canvas>
   </div>
 </div>
