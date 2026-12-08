@@ -28,15 +28,17 @@ let cachedFestivalSpriteTex = null;
 let pendingTileRefreshRaf = 0;
 
 function getTileVisualKey(tile, propState) {
-  const ownerId = propState?.ownerId ?? '';
-  const ownerPlayer = ownerId !== '' ? gameState.players?.[ownerId] : null;
-  const ownerColor = ownerPlayer?.colorHex || '';
+  const owner = propState?.owner ?? null;
+  const isOwned = owner !== null && owner !== undefined;
+  const resolvedOwner = isOwned ? resolveOwnerTheme(propState) : null;
+  const ownerColor = resolvedOwner?.colorHex || '';
+  const level = propState?.level ?? 0;
   const isMonopoly = Boolean(
-    ownerId !== '' && tile.group &&
-    BOARD_TILES.filter(t => t.group === tile.group).every(t => gameState.properties?.[t.id]?.ownerId === ownerId)
+    isOwned && tile.group &&
+    BOARD_TILES.filter(t => t.group === tile.group).every(t => gameState.properties?.[t.id]?.owner === owner)
   );
   // Tile face typography/cardstock is shared across Day, Sunset, and Night; Festival 2x uses its own Obsidian-Gold face
-  return `${matchSettings.boardStyle || 'wood'}|${matchSettings.boardEdition || 'world'}|${ownerId}|${ownerColor}|${propState?.houses ?? 0}|${propState?.mortgaged ? 1 : 0}|${propState?.festivalBoost ? 1 : 0}|${propState?.taxBonus ?? 0}|${isMonopoly ? 1 : 0}`;
+  return `${matchSettings.boardStyle || 'wood'}|${matchSettings.boardEdition || 'world'}|${isOwned ? owner : ''}|${ownerColor}|${level}|${propState?.mortgaged ? 1 : 0}|${propState?.festivalBoost ? 1 : 0}|${propState?.taxBonus ?? 0}|${isMonopoly ? 1 : 0}`;
 }
 
 /**
@@ -143,7 +145,12 @@ export function buildAllBoardTiles3D(boardGroup) {
     tileMesh.position.set(pos.x, BASE_TILE_Y, pos.z);
     tileMesh.receiveShadow = true;
     tileMesh.castShadow = true;
-    tileMesh.userData = { tileId: tile.id, topMat, sideMat };
+    tileMesh.userData = {
+      tileId: tile.id,
+      topMat,
+      sideMat,
+      lastTileVisualKey: getTileVisualKey(tile, propState)
+    };
 
     const borderFrame = createTileBorderFrame(ownerTheme ? ownerTheme.colorHex : '#e2e8f0', geoW, geoD);
     borderFrame.visible = !!isOwned;
