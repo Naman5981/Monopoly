@@ -6011,6 +6011,10 @@ body.theme-night-sky::before {
   opacity: 0.92;
 }
 
+body.theme-night-sky.has-3d-skydome::before {
+  opacity: 0;
+}
+
 @keyframes lobbyStarTwinkle {
   0% { opacity: 0.76; }
   100% { opacity: 1; }
