@@ -2888,20 +2888,42 @@ body.production-build #debug-modal {
   opacity: 1;
 }
 
-.lobby-atmo-starfield {
+.lobby-atmo-starfield,
+body.theme-night-sky::before {
   background-image:
-    radial-gradient(1.5px 1.5px at 14% 22%, rgba(255, 255, 255, 0.85), transparent),
-    radial-gradient(1px 1px at 28% 12%, rgba(186, 230, 253, 0.75), transparent),
-    radial-gradient(1.5px 1.5px at 42% 30%, rgba(255, 255, 255, 0.70), transparent),
-    radial-gradient(1px 1px at 66% 18%, rgba(253, 230, 138, 0.80), transparent),
-    radial-gradient(1.5px 1.5px at 82% 26%, rgba(255, 255, 255, 0.85), transparent),
-    radial-gradient(1px 1px at 90% 14%, rgba(165, 180, 252, 0.70), transparent),
-    radial-gradient(1px 1px at 20% 58%, rgba(255, 255, 255, 0.45), transparent),
-    radial-gradient(1.2px 1.2px at 76% 62%, rgba(186, 230, 253, 0.50), transparent);
+    radial-gradient(2.2px 2.2px at 48px 54px, #ffffff 0%, rgba(186, 230, 253, 0.75) 45%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 142px 28px, #bae6fd 0%, rgba(125, 211, 252, 0.55) 45%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 236px 88px, #fef08a 0%, rgba(253, 224, 71, 0.6) 45%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 332px 42px, #ffffff 0%, rgba(255, 255, 255, 0.45) 45%, transparent 100%),
+    radial-gradient(2px 2px at 392px 118px, #e0e7ff 0%, rgba(165, 180, 252, 0.6) 45%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 88px 164px, #ffffff 0%, rgba(255, 255, 255, 0.4) 45%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 194px 212px, #ffffff 0%, rgba(186, 230, 253, 0.65) 45%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 288px 186px, #bae6fd 0%, rgba(186, 230, 253, 0.45) 45%, transparent 100%),
+    radial-gradient(2px 2px at 364px 256px, #fde68a 0%, rgba(253, 230, 138, 0.5) 45%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 24px 278px, #ffffff 0%, rgba(255, 255, 255, 0.45) 45%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 132px 294px, #e0e7ff 0%, rgba(165, 180, 252, 0.5) 45%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 262px 282px, #ffffff 0%, rgba(255, 255, 255, 0.45) 45%, transparent 100%);
+  background-size: 420px 320px;
+  background-repeat: repeat;
+}
+
+body.theme-night-sky::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.92;
+}
+
+@keyframes lobbyStarTwinkle {
+  0% { opacity: 0.76; }
+  100% { opacity: 1; }
 }
 
 .lobby-atmo-night .lobby-atmo-starfield {
-  opacity: 1;
+  opacity: 0.95;
+  animation: lobbyStarTwinkle 4.5s ease-in-out infinite alternate;
 }
 
 .lobby-shooting-star {
@@ -2937,6 +2959,9 @@ body.production-build #debug-modal {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lobby-atmo-night .lobby-atmo-starfield {
+    animation: none !important;
+  }
   .lobby-atmo-night .lobby-shooting-star {
     animation: none !important;
     opacity: 0 !important;

@@ -607,6 +607,7 @@ export function applyLightingMode(key, threeSceneObjects) {
 
   if (typeof document !== 'undefined' && document.body) {
     document.body.classList.toggle('theme-dark-ui', key === 'night' || boardStyle === 'cyberpunk');
+    document.body.classList.toggle('theme-night-sky', key === 'night');
   }
 
   // Update Main Menu (Lobby) full-screen background & sky elements
