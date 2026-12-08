@@ -30,9 +30,8 @@
     { hex: '#06b6d4', charColor: 0x06b6d4, name: 'Turquoise' }
   ];
 
-  let state = $state({});
   let canvasEl = $state(null);
-  lobbyStore.subscribe(val => { state = val; });
+  const state = $derived($lobbyStore);
 
   const activePlayer = $derived(
     state.players?.[state.selectedPlayerIdx || 0] || state.players?.[0] || {}

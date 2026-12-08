@@ -12,6 +12,7 @@ export const initialLobbyState = {
   currentView: 'title', // 'title' | 'local' | 'multiplayer-portal' | 'multiplayer-room'
   mobileLobbyTab: 'players', // 'players' | 'settings' (mobile landscape segmented tab)
   activeDisplayName: 'TYCOON',
+  isNameHeadsUpDismissed: typeof localStorage !== 'undefined' && localStorage.getItem('WORLD_TYCOON_NAME_HEADS_UP_SEEN') === 'true',
   canEditCurrent: true,
   canChangeCurrentColor: true,
   isRoomActive: false,

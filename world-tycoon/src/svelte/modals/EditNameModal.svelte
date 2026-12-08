@@ -6,6 +6,7 @@
    */
   import { modalStore, closeEditNameModal } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
+  import { setPlayerSetupName } from '../../ui/setup/playerCards.js';
 
   let state = $state({});
   let hud = $state({});
@@ -35,7 +36,11 @@
   function onSave() {
     const trimmed = (inputVal || '').trim().slice(0, 14);
     if (trimmed) {
-      window.setPlayerSetupName?.(state.playerIdx ?? 0, trimmed);
+      if (typeof window !== 'undefined' && typeof window.setPlayerSetupName === 'function') {
+        window.setPlayerSetupName(state.playerIdx ?? 0, trimmed);
+      } else {
+        setPlayerSetupName(state.playerIdx ?? 0, trimmed);
+      }
       window.dismissNameHeadsUp?.(true);
     }
     closeEditNameModal();

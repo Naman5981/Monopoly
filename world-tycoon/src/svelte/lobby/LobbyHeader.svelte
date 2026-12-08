@@ -7,11 +7,10 @@
   import { BUILD_CONFIG, isLocalDevEnvironment } from '../../game/buildConfig.js';
   import { isDocumentFullscreen, toggleFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
 
-  let state = $state({});
   let confirmReset = $state(false);
   let resetTimer = null;
   let isFullscreen = $state(isDocumentFullscreen());
-  lobbyStore.subscribe(val => { state = val; });
+  const state = $derived($lobbyStore);
 
   $effect(() => subscribeFullscreenChange((val) => { isFullscreen = val; }));
 
