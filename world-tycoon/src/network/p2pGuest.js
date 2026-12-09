@@ -7,6 +7,7 @@ import { gameState, setupPlayers, matchSettings, lobbyPlayerCount, setLobbyPlaye
 import { PLAYER_THEMES, applyBoardEdition } from '../game/data.js';
 import { getSceneLighting, applyBoardStyle, refreshAllTileTexturesAndMaterials, updateLobbyHeroAvatar } from '../three/scene.js';
 import { applyLightingMode, stopVictoryCelebration } from '../three/effects.js';
+import { cancelActiveCutscene } from '../three/theatre.js';
 import { logEvent, renderCornerHUDs } from '../ui/hud.js';
 import { networkState, networkCallbacks, formatPeerRoomId, ICE_SERVERS } from './p2pState.js';
 import { updateMultiplayerUI, leaveMultiplayerRoom, handleMatchDisconnectReturnToLobby } from './p2pUI.js';
@@ -418,6 +419,7 @@ export function handleGuestReceivedMessage(msg) {
       if (window.terminateMatchAndReturnToLobby) {
         window.terminateMatchAndReturnToLobby(true);
       } else {
+        cancelActiveCutscene();
         stopVictoryCelebration();
         updateModalSlice('victory', { visible: false });
         gameState.gameStarted = false;
@@ -466,6 +468,7 @@ export function handleGuestReceivedMessage(msg) {
     }
 
     case 'START_MATCH': {
+      cancelActiveCutscene();
       stopVictoryCelebration();
       updateModalSlice('victory', {
         visible: false,

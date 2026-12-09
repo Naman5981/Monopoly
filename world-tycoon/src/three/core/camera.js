@@ -113,12 +113,24 @@ export function getDefaultBoardZoom() {
 /**
  * Resets camera orientation to default isometric angle and center.
  */
-export function resetCameraView() {
+export function resetCameraView(immediate = false) {
   const base = Math.PI / 4;
+  const defaultZoom = getDefaultBoardZoom();
+  cameraState.cameraAzimuthVelocity = 0;
+  if (immediate) {
+    cameraState.cameraAzimuth = base;
+    cameraState.targetCameraAzimuth = base;
+    cameraState.cameraZoom = defaultZoom;
+    cameraState.targetCameraZoom = defaultZoom;
+    cameraState.cameraTarget.set(0, 0, 0);
+    cameraState.targetCameraTarget.set(0, 0, 0);
+    updateIsometricCamera();
+    return;
+  }
   const cur = cameraState.cameraAzimuth;
   const delta = Math.atan2(Math.sin(base - cur), Math.cos(base - cur));
   cameraState.targetCameraAzimuth = cur + delta;
-  cameraState.targetCameraZoom = getDefaultBoardZoom();
+  cameraState.targetCameraZoom = defaultZoom;
   cameraState.targetCameraTarget.set(0, 0, 0);
 }
 

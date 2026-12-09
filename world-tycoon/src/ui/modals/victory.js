@@ -184,7 +184,6 @@ export function handlePlayAgainAction() {
   } else if (window.startNewMatch) {
     window.startNewMatch();
   }
-  playIntroCinematicFlyIn();
 }
 
 export function handleReturnToLobbyFromVictory() {

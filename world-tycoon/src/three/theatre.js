@@ -17,10 +17,12 @@ import { cameraState, getDefaultBoardZoom, updateIsometricCamera } from './core/
 import { getTileWorldPosition } from './board/coords.js';
 import { setMonopolyThreatBeacon } from './board/highlights.js';
 import { spawnFlyingThreatCard, cancelFlyingThreatCard } from './board/flyingThreatCard.js';
-import { matchSettings } from '../game/state.js';
+import { gameState, matchSettings } from '../game/state.js';
 
 let activeCutscene = null;
 let cutsceneCancel = null;
+let victoryOrbitRafId = null;
+let victoryOrbitCancel = null;
 
 export const theatreState = {
   isStudioActive: false,
@@ -135,6 +137,10 @@ export function playIntroCinematicFlyIn() {
  * 2. Landmark Milestone: Cinematic focus on the upgraded Skyscraper with zoom and Dutch angle.
  */
 export function playLandmarkCinematicReveal(tileId) {
+  if (cutsceneCancel) {
+    cutsceneCancel();
+    cutsceneCancel = null;
+  }
   return new Promise((resolve) => {
     let cancelled = false;
     cutsceneCancel = () => { cancelled = true; resolve(); };
@@ -169,13 +175,28 @@ export function playLandmarkCinematicReveal(tileId) {
  * 3. Victory Podium: Continuous 360-degree orbit around the champion.
  */
 export function playVictoryCinematicOrbit(durationMs = 12000) {
+  if (victoryOrbitCancel) {
+    victoryOrbitCancel();
+    victoryOrbitCancel = null;
+  }
   if (cutsceneCancel) {
     cutsceneCancel();
     cutsceneCancel = null;
   }
   return new Promise((resolve) => {
     let cancelled = false;
-    cutsceneCancel = () => { cancelled = true; resolve(); };
+    const stopOrbit = () => {
+      if (cancelled) return;
+      cancelled = true;
+      if (victoryOrbitRafId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(victoryOrbitRafId);
+        victoryOrbitRafId = null;
+      }
+      if (victoryOrbitCancel === stopOrbit) victoryOrbitCancel = null;
+      resolve();
+    };
+    victoryOrbitCancel = stopOrbit;
+    cutsceneCancel = stopOrbit;
 
     cameraState.targetCameraTarget.set(0, 0.8, 0);
     cameraState.targetCameraZoom = 1.35;
@@ -183,10 +204,15 @@ export function playVictoryCinematicOrbit(durationMs = 12000) {
     const startTime = performance.now();
 
     function step(now) {
-      if (cancelled) return;
+      if (cancelled || gameState.phase !== 'VICTORY') {
+        stopOrbit();
+        return;
+      }
       const elapsed = now - startTime;
       if (elapsed >= durationMs) {
         cutsceneCancel = null;
+        victoryOrbitCancel = null;
+        victoryOrbitRafId = null;
         theatreState.activeCutsceneName = null;
         resolve();
         return;
@@ -194,10 +220,10 @@ export function playVictoryCinematicOrbit(durationMs = 12000) {
 
       // Smooth constant angular velocity (1 revolution every ~10s)
       cameraState.targetCameraAzimuth += 0.008;
-      requestAnimationFrame(step);
+      victoryOrbitRafId = requestAnimationFrame(step);
     }
 
-    requestAnimationFrame(step);
+    victoryOrbitRafId = requestAnimationFrame(step);
   });
 }
 
@@ -208,6 +234,10 @@ export function playVictoryCinematicOrbit(durationMs = 12000) {
  * @returns {Promise<void>}
  */
 export function playBuyoutCinematicFocus(tileId, durationMs = 1500) {
+  if (cutsceneCancel) {
+    cutsceneCancel();
+    cutsceneCancel = null;
+  }
   return new Promise((resolve) => {
     if (typeof window === 'undefined' || !context.camera || !cameraState) {
       resolve();
@@ -379,6 +409,10 @@ export function playMonopolyGroupFocus(tileIds, durationMs = 3600) {
   * @param {boolean} [restoreCamera=true]
   */
 export function cancelActiveCutscene(restoreCamera = true) {
+  if (victoryOrbitCancel) {
+    victoryOrbitCancel();
+    victoryOrbitCancel = null;
+  }
   if (cutsceneCancel) {
     cutsceneCancel();
     cutsceneCancel = null;
@@ -386,6 +420,7 @@ export function cancelActiveCutscene(restoreCamera = true) {
   theatreState.activeCutsceneName = null;
   setMonopolyThreatBeacon(null, false);
   if (restoreCamera && cameraState) {
+    cameraState.cameraAzimuthVelocity = 0;
     cameraState.targetCameraTarget.set(0, 0, 0);
     cameraState.targetCameraZoom = getDefaultBoardZoom();
     const snap = Math.PI / 4;

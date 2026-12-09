@@ -644,7 +644,7 @@ export function startNewMatch() {
     setTileHighlightRing(0, false);
     setMonopolyThreatBeacon(null, false);
     setEmpireSpotlight(null);
-    resetCameraView();
+    resetCameraView(true);
   } catch (_) {}
   updateHudState({
     speechBubble: { visible: false, text: '', colorHex: '#f97316', playerIdx: null, isBotCallout: false, key: 0 },
@@ -716,12 +716,14 @@ export function terminateMatchAndReturnToLobby(isRemote = false) {
   gameState.auction = null;
 
   clearSavedMatch();
+  cancelActiveCutscene();
   stopVictoryCelebration();
   stopAdaptiveMusic();
   closeAllGameModals();
 
   try {
     setTileHighlightRing(0, false);
+    resetCameraView(true);
   } catch (_) {}
 
   // Hide all in-game overlays and badges
