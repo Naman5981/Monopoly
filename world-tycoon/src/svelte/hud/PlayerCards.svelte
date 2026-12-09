@@ -113,8 +113,10 @@
             aria-label="Highlight {player.name}'s properties on the board"
             title="Click or hover to highlight {player.name}'s empire on the board"
           >
-            <div class="team-avatar-circle relative">
-              <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+            <div class="hud-avatar-anchor relative shrink-0">
+              <div class="team-avatar-circle relative">
+                <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+              </div>
               {#if state.playerReactions?.[player.id]}
                 {#key state.playerReactions[player.id].key}
                   <span class="hud-emoji-pop is-compact" aria-hidden="true">{state.playerReactions[player.id].emoji}</span>
@@ -179,9 +181,11 @@
           title="Click or hover to highlight {player.name}'s empire on the board"
         >
           <!-- Protruding 3D Avatar Coin Medallion -->
-          <div class="avatar-frame relative z-40">
-            <div class="avatar-inner clay-avatar">
-              <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+          <div class="hud-avatar-anchor relative shrink-0">
+            <div class="avatar-frame relative z-40">
+              <div class="avatar-inner clay-avatar">
+                <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+              </div>
             </div>
             {#if state.playerReactions?.[player.id]}
               {#key state.playerReactions[player.id].key}
@@ -270,8 +274,10 @@
             aria-label="Highlight {player.name}'s properties on the board"
             title="Click or hover to highlight {player.name}'s empire on the board"
           >
-            <div class="team-avatar-circle relative">
-              <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+            <div class="hud-avatar-anchor relative shrink-0">
+              <div class="team-avatar-circle relative">
+                <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+              </div>
               {#if state.playerReactions?.[player.id]}
                 {#key state.playerReactions[player.id].key}
                   <span class="hud-emoji-pop is-compact" aria-hidden="true">{state.playerReactions[player.id].emoji}</span>
@@ -336,9 +342,11 @@
           title="Click or hover to highlight {player.name}'s empire on the board"
         >
           <!-- Protruding 3D Avatar Coin Medallion -->
-          <div class="avatar-frame relative z-40">
-            <div class="avatar-inner clay-avatar">
-              <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+          <div class="hud-avatar-anchor relative shrink-0">
+            <div class="avatar-frame relative z-40">
+              <div class="avatar-inner clay-avatar">
+                <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+              </div>
             </div>
             {#if state.playerReactions?.[player.id]}
               {#key state.playerReactions[player.id].key}
@@ -507,7 +515,7 @@
 
   .team-player-row {
     position: relative;
-    overflow: hidden;
+    overflow: visible;
     display: flex;
     align-items: center;
     gap: 9px;
