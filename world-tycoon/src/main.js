@@ -133,6 +133,7 @@ import {
   openRulesModal,
   closeRulesModal,
   sendQuickEmote,
+  sendPlayerEmojiReaction,
   toggleEventLogDrawer,
   closeMonopolyModal,
   showVictoryModal,
@@ -289,6 +290,7 @@ window.openRulesModal = openRulesModal;
 window.closeRulesModal = closeRulesModal;
 window.toggleEventLogDrawer = toggleEventLogDrawer;
 window.sendQuickEmote = sendQuickEmote;
+window.sendPlayerEmojiReaction = sendPlayerEmojiReaction;
 window.openBuyCityModal = openBuyCityModal;
 window.confirmBuyCity = confirmBuyCity;
 window.passBuyCity = passBuyCity;

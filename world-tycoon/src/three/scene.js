@@ -314,7 +314,8 @@ export { animate3DDiceTumble, applyEquippedDiceSkin } from './assets/dice.js';
 export {
   spawnAllPlayerTokens3D,
   updatePlayerTokenPositions3D,
-  triggerTokenHurtAnimation
+  triggerTokenHurtAnimation,
+  triggerTokenReactionHop
 } from './pawns/tokens.js';
 export {
   hopPlayerStepAnimation,

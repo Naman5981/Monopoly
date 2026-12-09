@@ -113,8 +113,13 @@
             aria-label="Highlight {player.name}'s properties on the board"
             title="Click or hover to highlight {player.name}'s empire on the board"
           >
-            <div class="team-avatar-circle">
+            <div class="team-avatar-circle relative">
               <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+              {#if state.playerReactions?.[player.id]}
+                {#key state.playerReactions[player.id].key}
+                  <span class="hud-emoji-pop is-compact" aria-hidden="true">{state.playerReactions[player.id].emoji}</span>
+                {/key}
+              {/if}
             </div>
             <div class="team-player-meta">
               <div class="team-player-top">
@@ -178,6 +183,11 @@
             <div class="avatar-inner clay-avatar">
               <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
             </div>
+            {#if state.playerReactions?.[player.id]}
+              {#key state.playerReactions[player.id].key}
+                <span class="hud-emoji-pop" aria-hidden="true">{state.playerReactions[player.id].emoji}</span>
+              {/key}
+            {/if}
           </div>
 
           <!-- Split-Deck Ticket Body -->
@@ -260,8 +270,13 @@
             aria-label="Highlight {player.name}'s properties on the board"
             title="Click or hover to highlight {player.name}'s empire on the board"
           >
-            <div class="team-avatar-circle">
+            <div class="team-avatar-circle relative">
               <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
+              {#if state.playerReactions?.[player.id]}
+                {#key state.playerReactions[player.id].key}
+                  <span class="hud-emoji-pop is-compact" aria-hidden="true">{state.playerReactions[player.id].emoji}</span>
+                {/key}
+              {/if}
             </div>
             <div class="team-player-meta">
               <div class="team-player-top">
@@ -325,6 +340,11 @@
             <div class="avatar-inner clay-avatar">
               <canvas id="hud-avatar-canvas-{player.id}" width="104" height="104" class="w-full h-full block rounded-full"></canvas>
             </div>
+            {#if state.playerReactions?.[player.id]}
+              {#key state.playerReactions[player.id].key}
+                <span class="hud-emoji-pop" aria-hidden="true">{state.playerReactions[player.id].emoji}</span>
+              {/key}
+            {/if}
           </div>
 
           <!-- Split-Deck Ticket Body (Mirrored on Right Column) -->

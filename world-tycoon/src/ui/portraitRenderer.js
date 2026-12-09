@@ -48,6 +48,13 @@ export function setPlayerPortraitMood(playerIdx, mood, durationMs = 3500) {
 }
 
 /**
+ * Resets all cached portrait moods back to idle for a fresh match.
+ */
+export function resetAllPlayerPortraitMoods() {
+  playerMoods.clear();
+}
+
+/**
  * Initializes and starts the portrait RAF render loop.
  */
 export function initPortraitRenderLoop() {

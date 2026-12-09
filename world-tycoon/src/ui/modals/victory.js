@@ -165,23 +165,30 @@ export function handlePlayAgainAction() {
     return;
   }
 
+  cancelActiveCutscene();
   stopVictoryCelebration();
-  updateModalSlice('victory', { visible: false });
+  updateModalSlice('victory', {
+    visible: false,
+    playAgainText: 'PLAY AGAIN',
+    playAgainDisabled: false,
+    playAgainHighlight: false
+  });
   closeAllGameModals();
 
   if (networkState.isMultiplayer && networkState.isHost) {
     broadcastStartOnlineMatch();
   }
 
-  playIntroCinematicFlyIn();
   if (engineCallbacks.startNewMatch) {
     engineCallbacks.startNewMatch();
   } else if (window.startNewMatch) {
     window.startNewMatch();
   }
+  playIntroCinematicFlyIn();
 }
 
 export function handleReturnToLobbyFromVictory() {
+  cancelActiveCutscene();
   stopVictoryCelebration();
   updateModalSlice('victory', { visible: false });
   closeAllGameModals();

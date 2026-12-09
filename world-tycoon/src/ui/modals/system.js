@@ -6,7 +6,7 @@
 import { PLAYER_THEMES } from '../../game/data.js';
 import { gameState, lobbyPlayerCount, setLobbyPlayerCount, isHumanTurnActionable } from '../../game/state.js';
 import { playSFX } from '../../game/audio.js';
-import { showSpeechBubble } from '../../three/scene.js';
+import { showSpeechBubble, triggerTokenReactionHop } from '../../three/scene.js';
 import { stopVictoryCelebration } from '../../three/effects.js';
 import { networkState, broadcastAction } from '../../network/p2p.js';
 import { closeAllGameModals, closeOtherInformationalModals } from './common.js';
@@ -14,7 +14,7 @@ import { animateModalSpringOpen, animateModalSpringClose } from '../anim.js';
 import { renderCornerHUDs, refreshActivePlayerTurnStatus, updateRollButtonsUI } from '../hud.js';
 import { get } from 'svelte/store';
 import { modalStore, updateModalSlice } from '../../svelte/stores/modalStore.js';
-import { hudStore, updateHudState } from '../../svelte/stores/hudStore.js';
+import { hudStore, updateHudState, triggerPlayerCardEmoji } from '../../svelte/stores/hudStore.js';
 
 /* ─────────────────────────────────────────────────────────────────────────────
    SETUP / LOBBY MODAL (LEGACY FALLBACK)
@@ -68,6 +68,41 @@ export function sendQuickEmote(text) {
       senderIdx: networkState.localPlayerIdx
     });
   }
+}
+
+let lastEmojiReactionAt = 0;
+
+/**
+ * Triggers an emoji popup from the active/local player's HUD avatar + 3D pawn hop.
+ * Rate-limited to 1 reaction per second (1000ms) to prevent spam.
+ * @param {string} emoji
+ * @param {number} [now=Date.now()]
+ * @returns {boolean} True if accepted, false if rate-limited.
+ */
+export function sendPlayerEmojiReaction(emoji, now = Date.now()) {
+  if (!emoji || typeof emoji !== 'string') return false;
+  if (now - lastEmojiReactionAt < 1000) return false;
+  lastEmojiReactionAt = now;
+
+  const senderIdx = networkState?.isMultiplayer
+    ? (networkState.localPlayerIdx ?? 0)
+    : (gameState.currentPlayerIdx ?? 0);
+
+  triggerPlayerCardEmoji(senderIdx, emoji);
+  triggerTokenReactionHop(senderIdx);
+  playSFX('pop');
+
+  if (networkState && networkState.isMultiplayer) {
+    broadcastAction('ACTION_HUD_EMOJI', {
+      playerIdx: senderIdx,
+      emoji
+    });
+  }
+  return true;
+}
+
+export function resetEmojiReactionCooldown() {
+  lastEmojiReactionAt = 0;
 }
 
 export function toggleEventLogDrawer() {

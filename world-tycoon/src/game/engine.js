@@ -31,6 +31,10 @@ import {
   spawnAllPlayerTokens3D,
   showSpeechBubble,
   setTileHighlightRing,
+  setMonopolyThreatBeacon,
+  setEmpireSpotlight,
+  cancelActiveCutscene,
+  resetCameraView,
   updatePlayerTokenPositions3D,
   playBuyoutCinematicFocus,
   spawnGoldCoinShower,
@@ -50,6 +54,9 @@ import {
   setPlayerPortraitMood
 } from '../ui/hud.js';
 import { stopVictoryCelebration } from '../three/effects.js';
+import { resetAllPlayerPortraitMoods } from '../ui/portraitRenderer.js';
+import { updateHudState } from '../svelte/stores/hudStore.js';
+import { updateModalSlice } from '../svelte/stores/modalStore.js';
 import { animateDoublesBurstBanner, animateBuyoutHostileStamp } from '../ui/anim.js';
 import { saveCurrentMatchToStorage, clearSavedMatch } from './persistence.js';
 import {
@@ -623,8 +630,32 @@ export function initEngine() {
 }
 
 export function startNewMatch() {
+  cancelActiveCutscene();
   stopVictoryCelebration();
+  resetAllPlayerPortraitMoods();
   closeAllGameModals();
+  updateModalSlice('victory', {
+    visible: false,
+    playAgainText: 'PLAY AGAIN',
+    playAgainDisabled: false,
+    playAgainHighlight: false
+  });
+  try {
+    setTileHighlightRing(0, false);
+    setMonopolyThreatBeacon(null, false);
+    setEmpireSpotlight(null);
+    resetCameraView();
+  } catch (_) {}
+  updateHudState({
+    speechBubble: { visible: false, text: '', colorHex: '#f97316', playerIdx: null, isBotCallout: false, key: 0 },
+    botCallout: { visible: false, text: '', colorHex: '#f97316', playerIdx: null, key: 0 },
+    isCameraOffCenter: false
+  });
+  if (typeof document !== 'undefined') {
+    document.querySelectorAll('.bankruptcy-eliminated-stamp, .island-iron-bars').forEach(el => el.remove());
+    const logList = document.getElementById('event-log-list');
+    if (logList) logList.innerHTML = '';
+  }
   document.getElementById('modal-setup')?.classList.add('hidden');
   document.getElementById('modal-setup')?.classList.remove('flex');
 

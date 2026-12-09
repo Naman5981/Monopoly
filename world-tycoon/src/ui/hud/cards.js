@@ -115,10 +115,15 @@ export function renderCornerHUDs() {
 
     if (typeof document !== 'undefined') {
       const cardEl = document.getElementById(`hud-card-${id}`);
-      if (cardEl && !player.inIsland) {
-        cardEl.classList.remove('in-island-detention');
-        const bars = cardEl.querySelectorAll('.island-iron-bars');
-        bars.forEach(b => b.remove());
+      if (cardEl) {
+        if (!player.inIsland) {
+          cardEl.classList.remove('in-island-detention');
+          cardEl.querySelectorAll('.island-iron-bars').forEach(b => b.remove());
+        }
+        if (!player.bankrupt) {
+          cardEl.querySelectorAll('.bankruptcy-eliminated-stamp').forEach(s => s.remove());
+          cardEl.style.removeProperty('transform');
+        }
       }
     }
 

@@ -5,6 +5,7 @@
    */
   import { hudStore, updateHudState } from '../stores/hudStore.js';
   import { modalStore } from '../stores/modalStore.js';
+  import EmojiReactionDock from './EmojiReactionDock.svelte';
 
   let isOpen = $state(false);
   let isDarkTheme = $state(false);
@@ -113,5 +114,7 @@
       <span class="opacity-40" aria-hidden="true">•</span>
       <span class="tabular-nums font-mono font-black">{localNetWorth}</span>
     </button>
+
+    <EmojiReactionDock />
   </div>
 </div>

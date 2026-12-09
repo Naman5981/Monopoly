@@ -85,14 +85,20 @@ export async function playCinematicCutscene(sequenceName, params = {}) {
  * 1. Intro Sequence: Swooping descent from clouds with azimuth rotation.
  */
 export function playIntroCinematicFlyIn() {
+  if (cutsceneCancel) {
+    cutsceneCancel();
+    cutsceneCancel = null;
+  }
   return new Promise((resolve) => {
     let cancelled = false;
     cutsceneCancel = () => { cancelled = true; resolve(); };
 
+    const targetZoom = getDefaultBoardZoom();
     cameraState.cameraAzimuth = Math.PI * 0.95;
     cameraState.targetCameraAzimuth = Math.PI / 4;
+    cameraState.cameraAzimuthVelocity = 0;
     cameraState.cameraZoom = 0.55;
-    cameraState.targetCameraZoom = getDefaultBoardZoom();
+    cameraState.targetCameraZoom = targetZoom;
     cameraState.cameraTarget.set(0, 0, 0);
     cameraState.targetCameraTarget.set(0, 0, 0);
 
@@ -108,12 +114,13 @@ export function playIntroCinematicFlyIn() {
       const ease = 1 - Math.pow(1 - progress, 5);
 
       cameraState.cameraAzimuth = THREE.MathUtils.lerp(Math.PI * 0.95, Math.PI / 4, ease);
-      cameraState.cameraZoom = THREE.MathUtils.lerp(0.55, 1.0, ease);
+      cameraState.cameraZoom = THREE.MathUtils.lerp(0.55, targetZoom, ease);
       updateIsometricCamera();
 
       if (progress < 1) {
         requestAnimationFrame(animate);
       } else {
+        cameraState.cameraAzimuthVelocity = 0;
         cutsceneCancel = null;
         theatreState.activeCutsceneName = null;
         resolve();
@@ -162,6 +169,10 @@ export function playLandmarkCinematicReveal(tileId) {
  * 3. Victory Podium: Continuous 360-degree orbit around the champion.
  */
 export function playVictoryCinematicOrbit(durationMs = 12000) {
+  if (cutsceneCancel) {
+    cutsceneCancel();
+    cutsceneCancel = null;
+  }
   return new Promise((resolve) => {
     let cancelled = false;
     cutsceneCancel = () => { cancelled = true; resolve(); };

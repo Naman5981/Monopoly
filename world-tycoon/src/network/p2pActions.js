@@ -28,6 +28,8 @@ import { clearRentDebtWatchdog } from '../game/engine/strategies/PropertyLanding
 import { networkState, networkCallbacks } from './p2pState.js';
 import { broadcastToAll, broadcastFullGameState } from './p2pHost.js';
 import { triggerBanner } from '../svelte/stores/bannerStore.js';
+import { triggerPlayerCardEmoji } from '../svelte/stores/hudStore.js';
+import { triggerTokenReactionHop } from '../three/scene.js';
 
 export function broadcastAction(actionType, payload = {}) {
   const msg = {
@@ -429,6 +431,15 @@ export function executeIncomingNetworkAction(msg) {
         playSFX('pop');
       }
       break;
+
+    case 'ACTION_HUD_EMOJI': {
+      if (typeof msg.playerIdx === 'number' && msg.emoji) {
+        triggerPlayerCardEmoji(msg.playerIdx, msg.emoji);
+        triggerTokenReactionHop(msg.playerIdx);
+        playSFX('pop');
+      }
+      break;
+    }
 
     case 'ACTION_CHAT_EMOTE': {
       const p = gameState.players ? gameState.players[msg.senderIdx] : null;

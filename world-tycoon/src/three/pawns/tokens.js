@@ -169,6 +169,17 @@ export function updateAvatarIdleAnimations(t) {
       ud.eyesGroup.scale.y = (blinkCycle > 4.02 && blinkCycle < 4.16) ? 0.1 : 1.0;
     }
 
+    if (ud.reactionHopUntil && performance.now() < ud.reactionHopUntil) {
+      const rem = (ud.reactionHopUntil - performance.now()) / 520;
+      const arc = Math.sin((1 - rem) * Math.PI);
+      const baseScale = 0.88;
+      const stretch = 1 + arc * 0.18;
+      mesh.scale.set(baseScale / Math.sqrt(stretch), baseScale * stretch, baseScale / Math.sqrt(stretch));
+      const baseTilePress = context.activeTileDepressions[gameState.players[idx]?.position]?.currentOffset ?? 0;
+      mesh.position.y = BASE_BUILDING_Y + baseTilePress + arc * 0.42;
+      return;
+    }
+
     if (gameState.phase === 'ROLL' || gameState.phase === 'END') {
       const baseScale = 0.88;
       const breath = isTurn ? (1 + Math.sin(t * 3.4) * 0.045) : (1 + Math.sin(t * 2.0 + ph) * 0.018);
@@ -259,6 +270,18 @@ export function renderLive3DHUDPortraits(t) {
  * spawns screen-space sweat drops, and jitters 3D HUD portrait.
  * @param {number} playerIdx
  */
+/**
+ * Triggers a playful 3D squash-and-stretch hop on a player's board pawn during an emoji reaction.
+ * @param {number} playerIdx
+ */
+export function triggerTokenReactionHop(playerIdx) {
+  if (playerIdx === null || playerIdx === undefined || playerIdx < 0) return;
+  const mesh = context.playerMeshes?.[playerIdx];
+  if (mesh?.userData) {
+    mesh.userData.reactionHopUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 520;
+  }
+}
+
 export function triggerTokenHurtAnimation(playerIdx) {
   if (playerIdx === null || playerIdx === undefined || playerIdx < 0) return;
 

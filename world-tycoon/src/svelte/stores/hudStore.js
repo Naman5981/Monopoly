@@ -71,7 +71,8 @@ const initialHudState = {
     colorHex: '#f97316',
     playerIdx: null,
     key: 0
-  }
+  },
+  playerReactions: {}
 };
 
 export const hudStore = writable(initialHudState);
@@ -126,4 +127,38 @@ export function showTileTooltip(payload) {
 
 export function hideTileTooltip() {
   tileTooltipStore.update(s => (s.visible ? { ...s, visible: false } : s));
+}
+
+const reactionClearTimers = new Map();
+
+/**
+ * Triggers a reactive emoji popup anchored to a player's HUD card avatar.
+ * Works identically in Single Mode and Team Mode.
+ * @param {number} playerIdx
+ * @param {string} emoji
+ */
+export function triggerPlayerCardEmoji(playerIdx, emoji) {
+  if (playerIdx === null || playerIdx === undefined || !emoji) return;
+  const key = Date.now() + Math.random();
+  hudStore.update(s => ({
+    ...s,
+    playerReactions: {
+      ...(s.playerReactions || {}),
+      [playerIdx]: { emoji, key }
+    }
+  }));
+
+  if (reactionClearTimers.has(playerIdx)) {
+    clearTimeout(reactionClearTimers.get(playerIdx));
+  }
+  const timer = setTimeout(() => {
+    reactionClearTimers.delete(playerIdx);
+    hudStore.update(s => {
+      if (!s.playerReactions?.[playerIdx] || s.playerReactions[playerIdx].key !== key) return s;
+      const next = { ...s.playerReactions };
+      delete next[playerIdx];
+      return { ...s, playerReactions: next };
+    });
+  }, 1600);
+  reactionClearTimers.set(playerIdx, timer);
 }

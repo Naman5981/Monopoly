@@ -42,6 +42,7 @@ const VALID_PACKET_TYPES = new Set([
   'ACTION_END_TURN',
   'ACTION_REACTION',
   'ACTION_CHAT_EMOTE',
+  'ACTION_HUD_EMOJI',
   'ACTION_REQUEST_PLAY_AGAIN',
   'ACTION_GUEST_LOBBY',
   'ACTION_GUEST_TEAM_SELECT',
@@ -91,6 +92,8 @@ export function validateActionPayload(packet) {
       return isValidPlayerIdx(packet.playerIdx);
     case 'ACTION_END_TURN':
       return isValidPlayerIdx(packet.nextPlayerIdx);
+    case 'ACTION_HUD_EMOJI':
+      return isValidPlayerIdx(packet.playerIdx) && typeof packet.emoji === 'string' && packet.emoji.length > 0 && packet.emoji.length <= 12;
     default:
       return true;
   }
