@@ -476,36 +476,16 @@ function initApp() {
   // Apply initial lighting mode
   applyLightingMode(matchSettings.lightingTheme || 'day', getSceneLighting());
 
-  // Synchronize saved player identity across all UI panels
+  // Synchronize saved player identity declaratively via reactive lobbyStore (never overwrite Svelte text nodes via DOM)
   const savedPlayerName = getSavedPlayerName();
-  const pNameEl = document.getElementById('setup-profile-name');
-  const pAvEl = document.getElementById('setup-profile-avatar');
-  if (pNameEl) pNameEl.textContent = savedPlayerName;
-  if (pAvEl) pAvEl.textContent = (savedPlayerName || 'T')[0];
-
-  const homeNameEl = document.getElementById('home-tycoon-name-display');
-  if (homeNameEl) homeNameEl.textContent = savedPlayerName;
-
-  const portalNameDisplay = document.getElementById('portal-profile-name-display');
-  const portalNameInput = document.getElementById('portal-player-name-input');
-  const portalAvatar = document.getElementById('portal-profile-avatar');
-  if (portalNameDisplay) portalNameDisplay.textContent = savedPlayerName;
-  if (portalNameInput) portalNameInput.value = savedPlayerName;
-  if (portalAvatar) portalAvatar.textContent = (savedPlayerName || 'T')[0];
-
-  // First-time Heads Up Banner check on Home Screen
-  const headsUpEl = document.getElementById('home-name-heads-up');
-  if (headsUpEl) {
-    let isSeen = false;
-    try {
-      isSeen = !!localStorage.getItem('WORLD_TYCOON_NAME_HEADS_UP_SEEN');
-    } catch (_) {}
-    if (!isSeen && currentLobbyView === 'title') {
-      headsUpEl.classList.remove('hidden');
-    } else {
-      headsUpEl.classList.add('hidden');
-    }
-  }
+  let isSeen = false;
+  try {
+    isSeen = !!localStorage.getItem('WORLD_TYCOON_NAME_HEADS_UP_SEEN');
+  } catch (_) {}
+  updateLobbyStore({
+    activeDisplayName: savedPlayerName,
+    isNameHeadsUpDismissed: isSeen
+  });
 
   // Apply initial sound volume and UI state
   initAudioUnlock();
