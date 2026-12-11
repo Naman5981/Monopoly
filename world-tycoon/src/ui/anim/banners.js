@@ -1,15 +1,12 @@
 /**
  * ui/anim/banners.js
  * In-game banner overlays: doubles pop, boarding pass zoom, monopoly ribbon, hostile takeover stamp, and player eliminated banner.
- * Refactored to dispatch to declarative Svelte 5 bannerStore while preserving test compatibility.
+ * Dispatches banner state to the Svelte HUD.
  */
 
 import { isReducedMotion } from './common.js';
 import { triggerBanner } from '../../svelte/stores/bannerStore.js';
 
-function isSvelteMounted() {
-  return typeof document !== 'undefined' && Boolean(document.getElementById('svelte-hud-mount')?.firstElementChild);
-}
 
 /**
  * Comic-book pop banner when rolling doubles.
@@ -17,13 +14,6 @@ function isSvelteMounted() {
  */
 export function animateDoublesBurstBanner(playerName = '') {
   triggerBanner('doubles', { playerName }, 1600);
-
-  if (typeof document !== 'undefined' && !isSvelteMounted() && !document.getElementById('doubles-comic-banner')) {
-    const el = document.createElement('div');
-    el.id = 'doubles-comic-banner';
-    el.style.display = 'flex';
-    document.body.appendChild(el);
-  }
 }
 
 /**
@@ -32,13 +22,6 @@ export function animateDoublesBurstBanner(playerName = '') {
  */
 export function animateBoardingPassZoom(destinationName = 'AIRPORT') {
   triggerBanner('boardingPass', { destinationName }, 2000);
-
-  if (typeof document !== 'undefined' && !isSvelteMounted() && !document.getElementById('world-tour-boarding-pass')) {
-    const el = document.createElement('div');
-    el.id = 'world-tour-boarding-pass';
-    el.style.display = 'flex';
-    document.body.appendChild(el);
-  }
 }
 
 /**
@@ -48,13 +31,6 @@ export function animateBoardingPassZoom(destinationName = 'AIRPORT') {
  */
 export function animateMonopolyRibbonUnfurl(groupName = 'COLOR GROUP', colorHex = '#eab308') {
   triggerBanner('monopoly', { groupName, colorHex }, 2000);
-
-  if (typeof document !== 'undefined' && !isSvelteMounted() && !document.getElementById('monopoly-anime-ribbon')) {
-    const el = document.createElement('div');
-    el.id = 'monopoly-anime-ribbon';
-    el.style.display = 'flex';
-    document.body.appendChild(el);
-  }
 }
 
 /**
@@ -65,22 +41,6 @@ export function animateMonopolyRibbonUnfurl(groupName = 'COLOR GROUP', colorHex 
  */
 export function animateBuyoutHostileStamp(cityName = 'PROPERTY', buyerName = null, prevOwnerName = null) {
   triggerBanner('takeover', { cityName, buyerName, prevOwnerName }, 2200);
-
-  if (typeof document !== 'undefined' && !isSvelteMounted()) {
-    let stamp = document.getElementById('buyout-hostile-stamp');
-    if (!stamp) {
-      stamp = document.createElement('div');
-      stamp.id = 'buyout-hostile-stamp';
-      document.body.appendChild(stamp);
-    }
-    stamp.style.display = 'flex';
-    stamp.innerHTML = `
-      <div class="font-black">HOSTILE TAKEOVER!</div>
-      ${buyerName && prevOwnerName
-        ? `<span class="text-white font-black">${buyerName}</span> SEIZED <span class="text-amber-200 font-black">${cityName}</span> FROM <span class="text-rose-200 font-black">${prevOwnerName}</span>`
-        : `${cityName} ACQUIRED`}
-    `;
-  }
 }
 
 /**
@@ -95,21 +55,6 @@ export function animatePlayerEliminatedBanner(player, creditor = null) {
   const creditorName = creditor ? creditor.name : null;
 
   triggerBanner('eliminated', { playerName, creditorName }, 2800);
-
-  if (typeof document !== 'undefined' && !isSvelteMounted()) {
-    let banner = document.getElementById('player-eliminated-banner');
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'player-eliminated-banner';
-      document.body.appendChild(banner);
-    }
-    banner.style.display = 'flex';
-    banner.innerHTML = `
-      PLAYER ELIMINATED!
-      ${playerName} has gone BANKRUPT!
-      ${creditorName ? `All assets surrendered to ${creditorName}` : 'All assets liquidated & returned to the Bank'}
-    `;
-  }
 }
 
 /**

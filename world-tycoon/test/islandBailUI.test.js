@@ -17,8 +17,6 @@ import { updateRollButtonsUI, refreshActivePlayerTurnStatus } from '../src/ui/hu
 import { handlePayIslandBail } from '../src/game/engine/turnCycle.js';
 
 describe('Island Detention Bail UI & Lifecycle (/bug-hunter)', () => {
-  let btnBottomRoll, btnCenterRoll, btnBottomBail, btnCenterBail, lblBottomBail, lblCenterBail, statusPillText;
-
   beforeEach(() => {
     networkState.isMultiplayer = false;
     networkState.isHost = true;
@@ -34,77 +32,52 @@ describe('Island Detention Bail UI & Lifecycle (/bug-hunter)', () => {
       { id: 1, name: 'Bob', cash: 500000, position: 0, inIsland: false, islandTurns: 0, isAI: false, bankrupt: false }
     ];
 
-    btnBottomRoll = document.getElementById('btn-bottom-roll');
-    btnCenterRoll = document.getElementById('btn-center-roll');
-    btnBottomBail = document.getElementById('btn-escape-island');
-    btnCenterBail = document.getElementById('btn-center-escape-island');
-    lblBottomBail = document.getElementById('bottom-bail-label');
-    lblCenterBail = document.getElementById('center-bail-label');
-    statusPillText = document.getElementById('hud-status-pill-text');
   });
 
-  it('reveals both center and bottom bail buttons in enabled state when player has >= $150K cash', () => {
+  it('enables bail controls when player has >= $150K cash', () => {
     gameState.players[0].inIsland = true;
     gameState.players[0].cash = 350000;
     gameState.phase = 'ROLL';
 
     updateRollButtonsUI(true);
 
-    assert.equal(btnBottomBail.classList.contains('hidden'), false, 'Bottom bail button should not be hidden');
-    assert.equal(btnBottomBail.style.display, 'inline-flex', 'Bottom bail button should display inline-flex');
-    assert.equal(btnBottomBail.disabled, false, 'Bottom bail button should be enabled');
-    assert.equal(btnBottomBail.getAttribute('aria-disabled'), 'false');
-    assert.equal(lblBottomBail.textContent, 'Pay 150K Bail');
-
-    assert.equal(btnCenterBail.classList.contains('hidden'), false, 'Center bail button should not be hidden');
-    assert.equal(btnCenterBail.style.display, 'inline-flex', 'Center bail button should display inline-flex');
-    assert.equal(btnCenterBail.disabled, false, 'Center bail button should be enabled');
-    assert.equal(btnCenterBail.getAttribute('aria-disabled'), 'false');
-    assert.equal(lblCenterBail.textContent, 'Pay 150K Bail');
+    const bail = get(hudStore).bailButton;
+    assert.equal(bail.visible, true);
+    assert.equal(bail.canAfford, true);
+    assert.equal(bail.label, 'Pay 150K Bail');
   });
 
-  it('reveals bail buttons in disabled state when player is stuck on island but has < $150K cash', () => {
+  it('disables bail controls when player is stuck on island but has < $150K cash', () => {
     gameState.players[0].inIsland = true;
     gameState.players[0].cash = 95000;
     gameState.phase = 'ROLL';
 
     updateRollButtonsUI(true);
 
-    assert.equal(btnBottomBail.classList.contains('hidden'), false, 'Bottom bail button must remain visible');
-    assert.equal(btnBottomBail.style.display, 'inline-flex');
-    assert.equal(btnBottomBail.disabled, true, 'Bottom bail button must be disabled when unaffordable');
-    assert.equal(btnBottomBail.getAttribute('aria-disabled'), 'true');
-    assert.equal(lblBottomBail.textContent, 'Need 150K Bail');
-    assert.ok(btnBottomBail.title.includes('Need $150K bail'));
-
-    assert.equal(btnCenterBail.classList.contains('hidden'), false, 'Center bail button must remain visible');
-    assert.equal(btnCenterBail.style.display, 'inline-flex');
-    assert.equal(btnCenterBail.disabled, true, 'Center bail button must be disabled when unaffordable');
-    assert.equal(btnCenterBail.getAttribute('aria-disabled'), 'true');
-    assert.equal(lblCenterBail.textContent, 'Need 150K Bail');
+    const bail = get(hudStore).bailButton;
+    assert.equal(bail.visible, true);
+    assert.equal(bail.canAfford, false);
+    assert.equal(bail.label, 'Need 150K Bail');
+    assert.match(bail.title, /Need \$150K bail/);
   });
 
-  it('hides both bail buttons when the player is not on island', () => {
+  it('hides bail controls when the player is not on island', () => {
     gameState.players[0].inIsland = false;
     gameState.phase = 'ROLL';
 
     updateRollButtonsUI(true);
 
-    assert.equal(btnBottomBail.classList.contains('hidden'), true, 'Bottom bail button should be hidden');
-    assert.equal(btnBottomBail.style.display, 'none');
-    assert.equal(btnCenterBail.classList.contains('hidden'), true, 'Center bail button should be hidden');
-    assert.equal(btnCenterBail.style.display, 'none');
+    assert.equal(get(hudStore).bailButton.visible, false);
   });
 
-  it('hides both bail buttons during non-actionable turn (e.g. AI turn or multiplayer observer)', () => {
+  it('hides bail controls during non-actionable turn (e.g. AI turn or multiplayer observer)', () => {
     gameState.players[0].inIsland = true;
     gameState.players[0].cash = 300000;
     gameState.players[0].isAI = true;
 
     updateRollButtonsUI(false);
 
-    assert.equal(btnBottomBail.classList.contains('hidden'), true);
-    assert.equal(btnCenterBail.classList.contains('hidden'), true);
+    assert.equal(get(hudStore).bailButton.visible, false);
   });
 
   it('handlePayIslandBail deducts $150K, frees player, updates pot, and hides bail buttons immediately', () => {
@@ -121,12 +94,8 @@ describe('Island Detention Bail UI & Lifecycle (/bug-hunter)', () => {
     assert.equal(gameState.players[0].islandTurns, 0, 'Island turns count should be reset to 0');
 
     // UI should immediately hide bail buttons once freed
-    assert.equal(btnBottomBail.classList.contains('hidden'), true, 'Bottom bail button should now be hidden');
-    assert.equal(btnCenterBail.classList.contains('hidden'), true, 'Center bail button should now be hidden');
-
-    // Roll button should remain available to roll
-    assert.equal(btnBottomRoll.disabled, false);
-    assert.equal(btnCenterRoll.disabled, false);
+    assert.equal(get(hudStore).bailButton.visible, false);
+    assert.equal(get(hudStore).rollButton.enabled, true);
   });
 
   it('handlePayIslandBail aborts without side effects if player lacks $150K cash or is not on island', () => {

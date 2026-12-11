@@ -1,3 +1,6 @@
+import { lobbyStore } from '../src/svelte/stores/lobbyStore.js';
+import { get } from 'svelte/store';
+import { hudStore } from '../src/svelte/stores/hudStore.js';
 /**
  * test/resumeMatchHud.test.js
  * Verification for HUD restoration upon match resume and 3D visual polish fixes.
@@ -30,35 +33,17 @@ describe('Resume Match HUD Restoration & Visual Polish Suite (/bug-hunter)', () 
   });
 
   describe('revealGameHud & hideGameHud lifecycle', () => {
-    it('removes hidden class and display none from all in-game HUD layers', () => {
+    it('publishes HUD visibility when the match starts', () => {
       revealGameHud();
 
-      const hudBar = document.getElementById('main-game-hud-bar');
-      const capsule = document.getElementById('hud-match-status-capsule');
-      const hudLeft = document.getElementById('hud-left-players');
-      const hudRight = document.getElementById('hud-right-players');
-      const statusWrap = document.getElementById('hud-bottom-status-wrap');
-
-      assert.equal(hudBar.classList.contains('hidden'), false);
-      assert.equal(capsule.classList.contains('hidden'), false);
-      assert.equal(hudLeft.classList.contains('hidden'), false);
-      assert.equal(hudRight.classList.contains('hidden'), false);
-      assert.equal(statusWrap.classList.contains('hidden'), false);
+      assert.equal(get(hudStore).hudVisible, true);
     });
 
     it('hides all HUD layers when returning to setup/lobby', () => {
       revealGameHud();
       hideGameHud();
 
-      const hudBar = document.getElementById('main-game-hud-bar');
-      const hudLeft = document.getElementById('hud-left-players');
-      const hudRight = document.getElementById('hud-right-players');
-      const statusWrap = document.getElementById('hud-bottom-status-wrap');
-
-      assert.equal(hudBar.classList.contains('hidden'), true);
-      assert.equal(hudLeft.classList.contains('hidden'), true);
-      assert.equal(hudRight.classList.contains('hidden'), true);
-      assert.equal(statusWrap.classList.contains('hidden'), true);
+      assert.equal(get(hudStore).hudVisible, false);
     });
   });
 
@@ -95,19 +80,10 @@ describe('Resume Match HUD Restoration & Visual Polish Suite (/bug-hunter)', () 
       assert.equal(resumed, true);
 
       // Verify landing screen is hidden
-      const landing = document.getElementById('landing-setup-screen');
-      assert.equal(landing.classList.contains('hidden'), true);
+      assert.equal(get(lobbyStore).visible, false);
 
       // Verify all HUD layers are visible and unhidden
-      const hudBar = document.getElementById('main-game-hud-bar');
-      const hudLeft = document.getElementById('hud-left-players');
-      const hudRight = document.getElementById('hud-right-players');
-      const statusWrap = document.getElementById('hud-bottom-status-wrap');
-
-      assert.equal(hudBar.classList.contains('hidden'), false);
-      assert.equal(hudLeft.classList.contains('hidden'), false);
-      assert.equal(hudRight.classList.contains('hidden'), false);
-      assert.equal(statusWrap.classList.contains('hidden'), false);
+      assert.equal(get(hudStore).hudVisible, true);
     });
   });
 

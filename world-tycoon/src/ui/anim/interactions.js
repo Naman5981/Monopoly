@@ -119,7 +119,7 @@ export function animateHUDCardSpringAbsorb(playerIdx) {
 }
 
 /**
- * Bankruptcy liquidation earthquake & elimination seal stamp on debtor HUD card.
+ * Shake the debtor HUD card when bankruptcy is announced.
  * @param {number} playerIdx - Bankrupt player index
  */
 export function animateBankruptcyQuake(playerIdx) {
@@ -137,28 +137,7 @@ export function animateBankruptcyQuake(playerIdx) {
     easing: 'easeInOutQuad'
   });
 
-  // 2. Drop ELIMINATED stamp seal
-  let seal = card.querySelector('.bankruptcy-eliminated-stamp');
-  if (!seal) {
-    seal = document.createElement('div');
-    seal.className = 'bankruptcy-eliminated-stamp absolute inset-0 flex items-center justify-center pointer-events-none z-30';
-    seal.innerHTML = `
-      <div class="px-4 py-1.5 rounded-xl border-4 border-rose-600 bg-rose-600/90 text-white font-display font-black text-sm tracking-widest uppercase shadow-2xl transform -rotate-12">
-        ELIMINATED
-      </div>
-    `;
-    card.style.position = 'relative';
-    card.appendChild(seal);
-  }
 
-  anime({
-    targets: seal.firstElementChild,
-    scale: [2.8, 1],
-    opacity: [0, 1],
-    rotate: [-24, -12],
-    duration: 500,
-    easing: 'spring(1, 95, 8, 0)'
-  });
 }
 
 /**

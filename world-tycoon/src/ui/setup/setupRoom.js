@@ -145,9 +145,7 @@ export function initLandingSetup() {
 
 function extractRoomCode(explicitCode) {
   const storeCode = get(lobbyStore)?.portalRoomCode;
-  const portalInput = document.getElementById('input-p2p-room-code-portal');
-  const legacyInput = document.getElementById('input-p2p-room-code');
-  const raw = String(explicitCode ?? storeCode ?? portalInput?.value ?? legacyInput?.value ?? '').trim();
+  const raw = String(explicitCode ?? storeCode ?? '').trim();
   const urlMatch = raw.match(/[?&]room=([a-z0-9]+)/i);
   return (urlMatch ? urlMatch[1] : raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
@@ -230,12 +228,7 @@ export function leaveP2PRoom() {
 export function startGameFromLandingPage() {
   if (networkState.isMultiplayer && !networkState.isHost) {
     playSFX('flinch');
-    const playBtn = document.getElementById('landing-play-btn');
-    if (playBtn) {
-      playBtn.classList.add('animate-shake');
-      setTimeout(() => playBtn.classList.remove('animate-shake'), 600);
-    }
-    return;
+    return false;
   }
 
   // Validate Team Mode team balance before starting
@@ -244,12 +237,7 @@ export function startGameFromLandingPage() {
     if (!teamCheck.valid) {
       playSFX('flinch');
       showTurnLockToast(teamCheck.error || 'Teams must be balanced to start!');
-      const playBtn = document.getElementById('landing-play-btn');
-      if (playBtn) {
-        playBtn.classList.add('animate-shake');
-        setTimeout(() => playBtn.classList.remove('animate-shake'), 600);
-      }
-      return;
+      return false;
     }
   }
 
@@ -302,6 +290,7 @@ export function startGameFromLandingPage() {
 
   // Initialize and start match with configured players & starting cash
   startNewMatch();
+  return true;
 }
 
 /**
@@ -318,18 +307,6 @@ export function openLandingSetupScreen() {
 
   updateModalSlice('victory', { visible: false });
   updateLobbyStore({ visible: true });
-  if (typeof document !== 'undefined') {
-    const landingScreen = document.getElementById('landing-setup-screen');
-    if (landingScreen) {
-      landingScreen.classList.remove('hidden');
-      landingScreen.classList.add('flex');
-      landingScreen.style.display = '';
-      landingScreen.style.opacity = '';
-      landingScreen.style.transform = '';
-      landingScreen.style.pointerEvents = '';
-      landingScreen.style.transition = '';
-    }
-  }
   hideGameHud();
 
   if (networkState.isMultiplayer) {

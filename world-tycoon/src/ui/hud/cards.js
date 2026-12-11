@@ -4,6 +4,7 @@
  */
 
 import { PLAYER_THEMES, GROUP_META, TEAM_META, BOARD_TILES } from '../../game/data.js';
+import { addHudEffect } from '../../svelte/stores/hudEffectsStore.js';
 import { triggerBanner } from '../../svelte/stores/bannerStore.js';
 import { gameState, displayedCash, matchSettings } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
@@ -14,65 +15,13 @@ import { playSFX } from '../../game/audio.js';
 import { animateHUDCardSpringAbsorb } from '../anim.js';
 import { setPlayerPortraitMood, drawPortraitFrame, initPortraitRenderLoop } from '../portraitRenderer.js';
 import { setStatusPill } from './statusPill.js';
-import { updateHudState } from '../../svelte/stores/hudStore.js';
+import { showFloatingCash, updateHudState } from '../../svelte/stores/hudStore.js';
 
 export { setPlayerPortraitMood, drawPortraitFrame } from '../portraitRenderer.js';
-
-function syncIslandBarsOnCard(card, isDetained) {
-  if (!card) return;
-  card.classList.toggle('in-island-detention', isDetained);
-  let bars = card.querySelector('.island-iron-bars');
-  if (isDetained) {
-    if (!bars) {
-      bars = document.createElement('div');
-      bars.className = 'island-iron-bars';
-      for (let i = 0; i < 4; i++) {
-        const rod = document.createElement('div');
-        rod.className = 'island-bar-rod';
-        bars.appendChild(rod);
-      }
-      card.appendChild(bars);
-    }
-  } else if (bars) {
-    bars.remove();
-  }
-}
-
-function syncFallbackCard(id, player, shownMoney, isLeft, leftContainer, rightContainer) {
-  let card = document.getElementById(`hud-card-${id}`);
-  const isDetained = Boolean(player.inIsland);
-  const islandTurns = player.islandTurns || 1;
-  const islandBadgeHtml = isDetained
-    ? `<span class="hud-detention-badge">JAIL ${islandTurns}/3</span>`
-    : '';
-
-  if (!card && (leftContainer || rightContainer)) {
-    card = document.createElement('div');
-    card.id = `hud-card-${id}`;
-    card.className = 'player-hud-card';
-    card.innerHTML = `
-      <span class="hud-player-name">${player.name}</span>
-      <span class="hud-island-icon">${islandBadgeHtml}</span>
-      <span id="hud-cash-val-${id}">${player.bankrupt ? 'OUT' : fmtMoney(shownMoney)}</span>
-    `;
-    if (isLeft && leftContainer) leftContainer.appendChild(card);
-    else if (rightContainer) rightContainer.appendChild(card);
-  } else if (card) {
-    card.innerHTML = `
-      <span class="hud-player-name">${player.name}</span>
-      <span class="hud-island-icon">${islandBadgeHtml}</span>
-      <span id="hud-cash-val-${id}">${player.bankrupt ? 'OUT' : fmtMoney(shownMoney)}</span>
-    `;
-  }
-  syncIslandBarsOnCard(card, isDetained);
-}
 
 /** Render player HUD data for the Svelte card components. */
 export function renderCornerHUDs() {
   initPortraitRenderLoop();
-  const isSvelteMounted = typeof document !== 'undefined' && Boolean(document.getElementById('svelte-hud-mount')?.firstElementChild);
-  const leftContainer = typeof document !== 'undefined' ? document.getElementById('hud-left-players') : null;
-  const rightContainer = typeof document !== 'undefined' ? document.getElementById('hud-right-players') : null;
   const leftPlayers = [];
   const rightPlayers = [];
 
@@ -113,23 +62,7 @@ export function renderCornerHUDs() {
 
     (isLeft ? leftPlayers : rightPlayers).push(playerRecord);
 
-    if (typeof document !== 'undefined') {
-      const cardEl = document.getElementById(`hud-card-${id}`);
-      if (cardEl) {
-        if (!player.inIsland) {
-          cardEl.classList.remove('in-island-detention');
-          cardEl.querySelectorAll('.island-iron-bars').forEach(b => b.remove());
-        }
-        if (!player.bankrupt) {
-          cardEl.querySelectorAll('.bankruptcy-eliminated-stamp').forEach(s => s.remove());
-          cardEl.style.removeProperty('transform');
-        }
-      }
-    }
 
-    if (!isSvelteMounted && typeof document !== 'undefined') {
-      syncFallbackCard(id, player, shownMoney, isLeft, leftContainer, rightContainer);
-    }
   });
 
   const aliveCount = gameState.players.filter(player => !player.bankrupt).length;
@@ -210,13 +143,7 @@ export function spawnFloatingCashOnHUD(playerIdx, text, isGain = true) {
   const clampedLeft = Math.max(72, Math.min(vw - 72, rawLeft));
   const clampedTop = Math.max(78, Math.min(vh - 48, rect.top + 12));
 
-  const el = document.createElement('div');
-  el.className = `floating-cash-pop ${isGain ? 'is-gain text-emerald-600' : 'is-loss text-rose-600'}`;
-  el.style.left = `${clampedLeft}px`;
-  el.style.top = `${clampedTop}px`;
-  el.textContent = text;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 1500);
+  showFloatingCash({ text, isGain, left: clampedLeft, top: clampedTop });
 }
 
 /**
@@ -270,113 +197,20 @@ export function animateRentTransferOnHUD(fromIdx, toIdx, amount, tileObj = null)
     const duration = 1450;
     let landedCount = 0;
 
-    const DOLLAR_BILL_SVG = `
-      <svg class="flying-dollar-bill-svg" viewBox="0 0 120 56" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <linearGradient id="wtBillPaper" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ecfccb"/>
-            <stop offset="50%" stop-color="#d9f99d"/>
-            <stop offset="100%" stop-color="#bbf7d0"/>
-          </linearGradient>
-        </defs>
-        <rect x="1.5" y="1.5" width="117" height="53" rx="4" fill="url(#wtBillPaper)" stroke="#14532d" stroke-width="2"/>
-        <rect x="5.5" y="5.5" width="109" height="45" rx="2" fill="none" stroke="#166534" stroke-width="1" stroke-dasharray="2.5,1.2"/>
-        <ellipse cx="60" cy="28" rx="16" ry="18" fill="#dcfce7" stroke="#15803d" stroke-width="1.4"/>
-        <text x="60" y="34" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="20" fill="#14532d">$</text>
-        <circle cx="24" cy="28" r="6" fill="none" stroke="#15803d" stroke-width="1" opacity="0.65"/>
-        <circle cx="96" cy="28" r="6" fill="none" stroke="#15803d" stroke-width="1" opacity="0.65"/>
-        <text x="11" y="16" font-family="Georgia,serif" font-weight="900" font-size="9.5" fill="#14532d">100</text>
-        <text x="109" y="16" text-anchor="end" font-family="Georgia,serif" font-weight="900" font-size="9.5" fill="#14532d">100</text>
-        <text x="11" y="47" font-family="Georgia,serif" font-weight="900" font-size="9.5" fill="#14532d">100</text>
-        <text x="109" y="47" text-anchor="end" font-family="Georgia,serif" font-weight="900" font-size="9.5" fill="#14532d">100</text>
-        <line x1="34" y1="15" x2="43" y2="15" stroke="#15803d" stroke-width="0.9" opacity="0.5"/>
-        <line x1="77" y1="41" x2="86" y2="41" stroke="#15803d" stroke-width="0.9" opacity="0.5"/>
-      </svg>
-    `;
-
-    const GOLD_COIN_SVG = `
-      <svg class="flying-gold-coin-svg" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <radialGradient id="wtCoinGold" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stop-color="#fef08a"/>
-            <stop offset="55%" stop-color="#f59e0b"/>
-            <stop offset="100%" stop-color="#b45309"/>
-          </radialGradient>
-        </defs>
-        <circle cx="16" cy="16" r="14" fill="url(#wtCoinGold)" stroke="#fde047" stroke-width="1.6"/>
-        <circle cx="16" cy="16" r="10.5" fill="none" stroke="#92400e" stroke-width="1" opacity="0.55"/>
-        <text x="16" y="21" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="14" fill="#78350f">$</text>
-      </svg>
-    `;
+    function handleBillLand() {
+      landedCount++;
+      if (landedCount === 1) {
+        toCard.classList.add('hud-card-receive');
+        playSFX('receiveRent');
+        animateHUDCardSpringAbsorb(toIdx);
+      } else if (landedCount % 4 === 0) {
+        playSFX('hop', 0.25);
+        animateHUDCardSpringAbsorb(toIdx);
+      }
+    }
 
     for (let i = 0; i < billCount; i++) {
-      setTimeout(() => {
-        const bill = document.createElement('div');
-        bill.className = 'flying-cash-bill';
-        bill.innerHTML = (i % 4 === 0) ? GOLD_COIN_SVG : DOLLAR_BILL_SVG;
-        bill.style.left = '0px';
-        bill.style.top = '0px';
-        document.body.appendChild(bill);
-
-        const startTime = performance.now();
-        const vh = window.innerHeight || 720;
-        const vw = window.innerWidth || 1280;
-        const arcDistance = Math.abs(endX - startX);
-        const arcPeak = Math.max(90, arcDistance * 0.22) + (Math.random() - 0.5) * 36;
-        const midX = (startX + endX) / 2 + (Math.random() - 0.5) * 70;
-        const minEndpointY = Math.min(startY, endY);
-        const maxEndpointY = Math.max(startY, endY);
-        // If both cards sit near the top edge, arc gently downward across the board so bills never clip above the viewport
-        const midY = minEndpointY <= 185
-          ? Math.min(vh - 90, maxEndpointY + Math.min(135, arcPeak * 0.65))
-          : Math.max(64, minEndpointY - arcPeak);
-        // Fanning initial launch impulse spread
-        const fanSpreadX = (Math.random() - 0.5) * 55;
-        const fanSpreadY = (Math.random() - 0.5) * 32;
-
-        function stepBill(now) {
-          const rawT = Math.min(1, (now - startTime) / duration);
-          // Cubic ease-in-out spring progression
-          const t = rawT < 0.5
-            ? 4 * rawT * rawT * rawT
-            : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
-
-          // Ballistic curve with initial launch impulse fanning out and converging to destination
-          const fanInfluence = Math.sin(rawT * Math.PI) * 0.85;
-          const rawBx = ((1 - t) * (1 - t) * startX + 2 * (1 - t) * t * midX + t * t * endX) + fanSpreadX * fanInfluence;
-          const rawBy = ((1 - t) * (1 - t) * startY + 2 * (1 - t) * t * midY + t * t * endY) + fanSpreadY * fanInfluence;
-          const bx = Math.max(36, Math.min(vw - 36, rawBx));
-          const by = Math.max(36, Math.min(vh - 36, rawBy));
-          const scale = 0.85 + Math.sin(rawT * Math.PI) * 0.45;
-
-          // 3D paper aerodynamic flutter
-          const flutterX = Math.sin(rawT * Math.PI * 5 + i) * 32;
-          const flutterY = Math.cos(rawT * Math.PI * 4 + i) * 26;
-          const rotZ = (now - startTime) * 0.18 + Math.sin(rawT * Math.PI * 3) * 18;
-
-          bill.style.transform = `translate3d(${bx}px, ${by}px, 0) translate(-50%, -50%) perspective(500px) rotateX(${flutterX}deg) rotateY(${flutterY}deg) rotateZ(${rotZ}deg) scale(${scale})`;
-          bill.style.opacity = rawT < 0.92 ? '1' : `${Math.max(0, (1 - rawT) * 12.5)}`;
-
-          if (rawT < 1) {
-            requestAnimationFrame(stepBill);
-          } else {
-            bill.remove();
-            landedCount++;
-
-            if (landedCount === 1) {
-              toCard.classList.add('hud-card-receive');
-              playSFX('receiveRent');
-              animateHUDCardSpringAbsorb(toIdx);
-            } else if (landedCount % 4 === 0) {
-              playSFX('hop', 0.25);
-              animateHUDCardSpringAbsorb(toIdx);
-            } else if (landedCount === billCount) {
-              animateHUDCardSpringAbsorb(toIdx);
-            }
-          }
-        }
-        requestAnimationFrame(stepBill);
-      }, i * 75);
+      addHudEffect({ kind: 'rent', startX, startY, endX, endY, duration, index: i, onLand: handleBillLand });
     }
 
     // 4. When bills stream into receiver card

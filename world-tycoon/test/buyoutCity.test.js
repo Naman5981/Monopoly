@@ -1,3 +1,5 @@
+import { getModalSlice } from '../src/svelte/stores/modalStore.js';
+import { bannerStore } from '../src/svelte/stores/bannerStore.js';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupBrowserMocks } from './setup.js';
@@ -70,12 +72,9 @@ describe('Hostile Buyout Lifecycle & P2P Synchronization (/bug-hunter)', () => {
     openBuyoutCityModal(bangkokTile, false);
 
     assert.equal(gameState.phase, 'MODAL');
-    const modal = document.getElementById('modal-buyout-city');
-    assert.equal(modal.classList.contains('hidden'), false);
-    assert.equal(modal.classList.contains('flex'), true);
+    assert.equal(getModalSlice('buyout').visible, true);
 
-    const passBtn = document.getElementById('btn-pass-buyout');
-    assert.match(passBtn.innerHTML, /PASS \(12s\)/);
+    assert.equal(getModalSlice('buyout').secondsLeft, 12);
 
     const statusText = get(hudStore).statusPill.text;
     assert.match(statusText, /Hostile buyout option for/);
@@ -117,8 +116,7 @@ describe('Hostile Buyout Lifecycle & P2P Synchronization (/bug-hunter)', () => {
 
     assert.equal(gameState.properties[bangkokTile.id].owner, 1); // still owned by seller
     assert.equal(concluded, true);
-    const modal = document.getElementById('modal-buyout-city');
-    assert.equal(modal.classList.contains('hidden'), true);
+    assert.equal(getModalSlice('buyout').visible, false);
   });
 
   it('broadcasts ACTION_PASS_BUYOUT in multiplayer when passing', () => {
@@ -136,13 +134,10 @@ describe('Hostile Buyout Lifecycle & P2P Synchronization (/bug-hunter)', () => {
     it('renders hostile takeover stamp banner with buyer and victim names', () => {
       animateBuyoutHostileStamp('BANGKOK', 'Naman', 'Baron');
 
-      const stamp = document.getElementById('buyout-hostile-stamp');
-      assert.ok(stamp !== null);
-      assert.equal(stamp.style.display, 'flex');
-      assert.match(stamp.innerHTML, /HOSTILE TAKEOVER!/);
-      assert.match(stamp.innerHTML, /Naman/);
-      assert.match(stamp.innerHTML, /BANGKOK/);
-      assert.match(stamp.innerHTML, /Baron/);
+      assert.deepEqual(get(bannerStore), {
+        activeBanner: 'takeover',
+        data: { cityName: 'BANGKOK', buyerName: 'Naman', prevOwnerName: 'Baron' }
+      });
     });
 
     it('smoothly glides camera to tile for 1.5s and restores previous framing', async () => {

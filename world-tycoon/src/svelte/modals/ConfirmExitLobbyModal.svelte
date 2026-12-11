@@ -42,7 +42,7 @@
   aria-modal="true"
   aria-labelledby="confirm-exit-lobby-title"
   onclick={onBackdropClick}
-  class="fixed inset-0 z-[1000] items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm overscroll-contain overflow-y-auto select-none {state.visible ? 'flex' : 'hidden'}"
+  class="fixed inset-0 z-[1200] items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm overscroll-contain overflow-y-auto select-none {state.visible ? 'flex' : 'hidden'}"
 >
   <div class="wt-modal-card relative w-full max-w-sm p-5 sm:p-6 flex flex-col gap-4 font-ui pointer-events-auto my-auto">
     <div class="flex items-start gap-3.5">

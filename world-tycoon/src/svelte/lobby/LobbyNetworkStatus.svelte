@@ -10,7 +10,17 @@
   function copyInviteLink() { window.copyRoomInviteLink?.(); }
   function copyRoomCode() { window.copyRoomCodeOnly?.(); }
   function leaveRoom() { window.leaveP2PRoom?.(); }
-  function startMatch() { window.startGameFromLandingPage?.(); }
+  let startRejected = $state(false);
+  let shakeTimer;
+
+  function startMatch() {
+    if (window.startGameFromLandingPage?.() !== false) return;
+    startRejected = true;
+    clearTimeout(shakeTimer);
+    shakeTimer = setTimeout(() => { startRejected = false; }, 600);
+  }
+
+  $effect(() => () => clearTimeout(shakeTimer));
 </script>
 
 {#if variant === 'room' && state.isRoomActive}
@@ -55,7 +65,7 @@
       onclick={startMatch}
       variant={state.isTeamMode && !state.isTeamBalanceValid ? 'red' : 'green'}
       size="lg"
-      className="min-w-[200px] sm:min-w-[230px]"
+      className="min-w-[200px] sm:min-w-[230px] {startRejected ? 'animate-shake' : ''}"
       frontClass="font-rounded font-black {state.isTeamMode ? 'text-sm sm:text-base' : 'text-base sm:text-lg'} tracking-widest uppercase px-7"
     >
       <i class="fa-solid {state.isTeamMode && !state.isTeamBalanceValid ? 'fa-triangle-exclamation text-base' : 'fa-play text-base'}"></i>

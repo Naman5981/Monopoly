@@ -23,7 +23,7 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<div id="modal-rules" role="dialog" aria-modal="true" aria-label="World Tycoon Rules" tabindex="-1" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[1000] items-center justify-center p-4 overscroll-contain {state.visible ? 'flex' : 'hidden'}" onclick={onBackdropClick} onkeydown={(e) => { if (e.key === 'Escape') onClose(); }}>
+<div id="modal-rules" role="dialog" aria-modal="true" aria-label="World Tycoon Rules" tabindex="-1" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[1200] items-center justify-center p-4 overscroll-contain {state.visible ? 'flex' : 'hidden'}" onclick={onBackdropClick} onkeydown={(e) => { if (e.key === 'Escape') onClose(); }}>
   <div class="wt-modal-card relative max-w-lg w-full flex flex-col max-h-[90vh] overflow-hidden font-ui">
     <!-- Header -->
     <div class="wt-divider-b relative px-5 py-4 flex items-center justify-between gap-3 shrink-0" style="background: radial-gradient(ellipse 70% 100% at 20% 0%, rgba(56,189,248,0.14), transparent 75%);">

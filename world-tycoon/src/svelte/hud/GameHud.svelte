@@ -1,4 +1,5 @@
 <script>
+  import HudEffects from './HudEffects.svelte';
   import TopBar from './TopBar.svelte';
   import PlayerCards from './PlayerCards.svelte';
   import StatusPill from './StatusPill.svelte';
@@ -14,4 +15,5 @@
   <GameBanners />
   <FloatingOverlays />
   <EventLogDrawer />
+  <HudEffects />
 </div>

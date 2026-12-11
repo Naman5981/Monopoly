@@ -1,4 +1,19 @@
 <script>
+  import { isReducedMotion } from '../../ui/anim/common.js';
+
+  function animateEliminationStamp(node) {
+    if (typeof anime === 'undefined' || isReducedMotion()) return;
+    anime({
+      targets: node,
+      scale: [2.8, 1],
+      opacity: [0, 1],
+      rotate: [-24, -12],
+      duration: 500,
+      easing: 'spring(1, 95, 8, 0)'
+    });
+    return { destroy: () => anime.remove(node) };
+  }
+
   import { onMount } from 'svelte';
   import { hudStore } from '../stores/hudStore.js';
   import { setEmpireSpotlight } from '../../three/scene.js';
@@ -79,8 +94,26 @@
   });
 </script>
 
+{#snippet playerOverlays(player)}
+  {#if player.inIsland}
+    <div class="island-iron-bars" aria-hidden="true">
+      {#each [1, 2, 3, 4] as rod (rod)}
+        <div class="island-bar-rod"></div>
+      {/each}
+    </div>
+  {/if}
+  {#if player.bankrupt}
+    <div class="bankruptcy-eliminated-stamp absolute inset-0 flex items-center justify-center pointer-events-none z-30">
+      <div use:animateEliminationStamp class="px-4 py-1.5 rounded-xl border-4 border-rose-600 bg-rose-600/90 text-white font-display font-black text-sm tracking-widest uppercase shadow-2xl transform -rotate-12">
+        ELIMINATED
+      </div>
+    </div>
+  {/if}
+{/snippet}
+
+
 <!-- Left Players Column -->
-<div id="hud-left-players" data-dense-hud={(state.leftPlayers?.length > 3 || state.rightPlayers?.length > 3) ? 'true' : 'false'} class="fixed left-3 sm:left-5 z-30 hidden flex flex-col gap-4 sm:gap-4.5 pointer-events-auto">
+<div id="hud-left-players" data-dense-hud={(state.leftPlayers?.length > 3 || state.rightPlayers?.length > 3) ? 'true' : 'false'} class="fixed left-3 sm:left-5 z-30 {state.hudVisible ? 'flex' : 'hidden'} flex-col gap-4 sm:gap-4.5 pointer-events-auto">
   {#if state.isTeamMode && (state.leftPlayers || []).length > 0}
     <div
       class="team-hud-dock {leftHasTurn ? 'has-active-turn' : ''} {isDarkTheme ? 'theme-dark' : 'theme-light'}"
@@ -99,7 +132,7 @@
           {@const isActiveTurn = Boolean(player.isCurrent && !player.bankrupt)}
           <div
             id="hud-card-{player.id}"
-            class="player-hud-card team-player-row {isActiveTurn ? 'is-active' : 'is-waiting'} {player.inIsland ? 'is-jail' : ''} {player.bankrupt ? 'is-bankrupt' : ''} {activeSpotlightPlayerId === player.id ? 'is-spotlight' : ''}"
+            class="player-hud-card relative team-player-row {isActiveTurn ? 'is-active' : 'is-waiting'} {player.inIsland ? 'in-island-detention is-jail' : ''} {player.bankrupt ? 'is-bankrupt' : ''} {activeSpotlightPlayerId === player.id ? 'is-spotlight' : ''}"
             style="--player-accent: {player.colorHex || leftTeamColor}; --player-color: {player.colorHex || leftTeamColor};"
             onmouseenter={() => onEmpireHover(player.id)}
             onmouseleave={onEmpireLeave}
@@ -157,6 +190,7 @@
                 <span id="hud-cash-val-{player.id}" class="hud-cash-amount team-player-cash">${player.cashFormatted ?? '0'}</span>
               </div>
             </div>
+            {@render playerOverlays(player)}
           </div>
         {/each}
       </div>
@@ -166,7 +200,7 @@
       <div class="player-hud-wrapper flex items-center {player.bankrupt ? 'opacity-35 grayscale' : (player.isCurrent ? 'opacity-100' : 'opacity-90 hover:opacity-100')} transition-opacity duration-150">
         <div
           id="hud-card-{player.id}"
-          class="player-hud-card hud-ticket-c cursor-pointer transition-[transform,box-shadow,opacity] duration-200 {player.isCurrent ? 'active-turn-hud is-turn' : ''} {player.inIsland ? 'in-island-detention is-jail' : ''} {activeSpotlightPlayerId === player.id ? 'is-spotlight scale-105' : 'hover:scale-[1.02]'}"
+          class="player-hud-card relative hud-ticket-c cursor-pointer transition-[transform,box-shadow,opacity] duration-200 {player.isCurrent ? 'active-turn-hud is-turn' : ''} {player.inIsland ? 'in-island-detention is-jail' : ''} {activeSpotlightPlayerId === player.id ? 'is-spotlight scale-105' : 'hover:scale-[1.02]'}"
           style="--player-accent: {player.colorHex || '#3b82f6'}; --player-color: {player.colorHex || '#3b82f6'};"
           onmouseenter={() => onEmpireHover(player.id)}
           onmouseleave={onEmpireLeave}
@@ -234,6 +268,7 @@
               <span class="hud-cash-icon cash-bundle-icon flex items-center" title="Cash">💵</span>
             </div>
           </div>
+          {@render playerOverlays(player)}
         </div>
       </div>
     {/each}
@@ -241,7 +276,7 @@
 </div>
 
 <!-- Right Players Column -->
-<div id="hud-right-players" data-dense-hud={(state.leftPlayers?.length > 3 || state.rightPlayers?.length > 3) ? 'true' : 'false'} class="fixed right-3 sm:right-5 z-30 hidden flex flex-col gap-4 sm:gap-4.5 items-end pointer-events-auto">
+<div id="hud-right-players" data-dense-hud={(state.leftPlayers?.length > 3 || state.rightPlayers?.length > 3) ? 'true' : 'false'} class="fixed right-3 sm:right-5 z-30 {state.hudVisible ? 'flex' : 'hidden'} flex-col gap-4 sm:gap-4.5 items-end pointer-events-auto">
   {#if state.isTeamMode && (state.rightPlayers || []).length > 0}
     <div
       class="team-hud-dock mirrored {rightHasTurn ? 'has-active-turn' : ''} {isDarkTheme ? 'theme-dark' : 'theme-light'}"
@@ -260,7 +295,7 @@
           {@const isActiveTurn = Boolean(player.isCurrent && !player.bankrupt)}
           <div
             id="hud-card-{player.id}"
-            class="player-hud-card team-player-row {isActiveTurn ? 'is-active' : 'is-waiting'} {player.inIsland ? 'is-jail' : ''} {player.bankrupt ? 'is-bankrupt' : ''} {activeSpotlightPlayerId === player.id ? 'is-spotlight' : ''}"
+            class="player-hud-card relative team-player-row {isActiveTurn ? 'is-active' : 'is-waiting'} {player.inIsland ? 'in-island-detention is-jail' : ''} {player.bankrupt ? 'is-bankrupt' : ''} {activeSpotlightPlayerId === player.id ? 'is-spotlight' : ''}"
             style="--player-accent: {player.colorHex || rightTeamColor}; --player-color: {player.colorHex || rightTeamColor};"
             onmouseenter={() => onEmpireHover(player.id)}
             onmouseleave={onEmpireLeave}
@@ -318,6 +353,7 @@
                 <span id="hud-cash-val-{player.id}" class="hud-cash-amount team-player-cash">${player.cashFormatted ?? '0'}</span>
               </div>
             </div>
+            {@render playerOverlays(player)}
           </div>
         {/each}
       </div>
@@ -327,7 +363,7 @@
       <div class="player-hud-wrapper flex items-center {player.bankrupt ? 'opacity-35 grayscale' : (player.isCurrent ? 'opacity-100' : 'opacity-90 hover:opacity-100')} transition-opacity duration-150">
         <div
           id="hud-card-{player.id}"
-          class="player-hud-card hud-ticket-c mirrored cursor-pointer transition-[transform,box-shadow,opacity] duration-200 {player.isCurrent ? 'active-turn-hud is-turn' : ''} {player.inIsland ? 'in-island-detention is-jail' : ''} {activeSpotlightPlayerId === player.id ? 'is-spotlight scale-105' : 'hover:scale-[1.02]'}"
+          class="player-hud-card relative hud-ticket-c mirrored cursor-pointer transition-[transform,box-shadow,opacity] duration-200 {player.isCurrent ? 'active-turn-hud is-turn' : ''} {player.inIsland ? 'in-island-detention is-jail' : ''} {activeSpotlightPlayerId === player.id ? 'is-spotlight scale-105' : 'hover:scale-[1.02]'}"
           style="--player-accent: {player.colorHex || '#3b82f6'}; --player-color: {player.colorHex || '#3b82f6'};"
           onmouseenter={() => onEmpireHover(player.id)}
           onmouseleave={onEmpireLeave}
@@ -395,6 +431,7 @@
               <span class="hud-cash-icon cash-bundle-icon flex items-center" title="Cash">💵</span>
             </div>
           </div>
+          {@render playerOverlays(player)}
         </div>
       </div>
     {/each}

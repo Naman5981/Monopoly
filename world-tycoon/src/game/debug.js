@@ -4,7 +4,6 @@
  * Deconstructed into modular sub-modules:
  * - game/debug/actions.js: Core debug operations (dice, cash, ownership, teleportation, turns)
  * - game/debug/scenarios.js: 1-click test scenarios for QA validation
- * - game/debug/ui.js: Floating DevTools UI panel, tabs, shortcuts, and DOM binding
  */
 
 import { gameState, debugState, matchSettings } from './state.js';
@@ -33,21 +32,37 @@ import {
 
 import { debugRunScenario } from './debug/scenarios.js';
 
-import {
-  injectDebugUI,
-  bindDebugKeyboardShortcuts,
-  populateDropdownOptions,
-  syncDebugUIState,
-  toggleDebugPanel,
-  setDebugTab,
-  printDebugHelp,
-  setForcedDiceInputs
-} from './debug/ui.js';
+import { toggleDebugStoreVisible } from '../svelte/stores/debugStore.js';
 
-// Re-export all sub-module functions for backward compatibility
 export * from './debug/actions.js';
 export * from './debug/scenarios.js';
-export * from './debug/ui.js';
+
+export function printDebugHelp() {
+  console.log(`
+%c================ WORLD TYCOON DEBUG COMMANDS ================%c
+  debug.roll(d1, d2, [playerIdx])      - Roll specific dice (e.g. debug.roll(6, 6))
+  debug.teleport(tileId, [trigger])     - Teleport active player to tile 0..31
+  debug.hop(tileId, [playerIdx])        - Hop step-by-step to tile
+  debug.buy(tileId, [playerIdx], [lvl]) - Buy property & set building level (0..4)
+  debug.level(tileId, level)            - Set city level (0=vacant, 1=1house, 2=2houses, 3=hotel, 4=landmark)
+  debug.monopoly('brown', [pIdx], [lvl])- Grant full color group monopoly
+  debug.cash(playerIdx, amount)         - Set exact cash (e.g. debug.cash(0, 5000000))
+  debug.addCash(playerIdx, delta)       - Add/subtract cash (+500000, -200000)
+  debug.jail([playerIdx])               - Put player in Island detention
+  debug.freeJail([playerIdx])           - Release player from Island
+  debug.forceTurn(playerIdx)            - Give active turn to player
+  debug.nextTurn()                      - Skip to next turn
+  debug.freezeAI(true|false)            - Pause AI autoplay to inspect state
+  debug.stepAI()                        - Step AI turn once
+  debug.chance([prizeIdx])              - Trigger chance card or open wheel
+  debug.festivalWin([playerIdx])        - Win festival jackpot + boost city
+  debug.victory([playerIdx])            - Trigger victory celebration
+  debug.scenario('rent-squeeze')        - Load preset scenario ('rent-squeeze' | 'island-bail' | 'monopoly-ready' | 'world-tour' | 'festival-jackpot' | 'pass-start')
+  debug.toggleUI()                      - Toggle floating debug panel UI
+  debug.state()                         - Inspect raw reactive game state
+%c=============================================================%c
+`, 'color:#f59e0b; font-weight:bold;', '', 'color:#f59e0b; font-weight:bold;', '');
+}
 
 /**
  * Initialize Developer & QA Testing Suite
@@ -63,23 +78,8 @@ export function initDebugSuite() {
     if (window.debug) delete window.debug;
     if (window.WorldTycoonDebug) delete window.WorldTycoonDebug;
 
-    // Remove any debug trigger buttons from DOM
-    if (typeof document !== 'undefined') {
-      try {
-        document.querySelectorAll('[data-debug-ui], [data-debug-btn], button[onclick*="toggleDebugPanel"]').forEach(el => el.remove());
-        const debugModal = document.getElementById('debug-modal');
-        if (debugModal) debugModal.remove();
-      } catch (err) {
-        // Silently handle in non-DOM test environments
-      }
-    }
     return;
   }
-
-  injectDebugUI();
-  bindDebugKeyboardShortcuts();
-  populateDropdownOptions();
-  syncDebugUIState();
 
   // Expose handy console API
   window.debug = {
@@ -106,12 +106,12 @@ export function initDebugSuite() {
     victory: (pIdx = null) => debugTriggerVictory(pIdx ?? gameState.currentPlayerIdx),
     leaderboard: () => window.toggleLeaderboardModal?.(),
     scenario: (key) => debugRunScenario(key),
-    toggleUI: () => toggleDebugPanel(),
+    toggleUI: () => toggleDebugStoreVisible(),
     state: () => ({ gameState, debugState, matchSettings })
   };
 
   window.WorldTycoonDebug = window.debug;
-  window.toggleDebugPanel = toggleDebugPanel;
+  window.toggleDebugPanel = toggleDebugStoreVisible;
 
   console.log(
     '%c🛠️ WORLD TYCOON DEBUG SUITE READY!%c Press %c` (backtick)%c or %cF2%c or click %c[DEBUG]%c, or type %cdebug.help()%c in console.',

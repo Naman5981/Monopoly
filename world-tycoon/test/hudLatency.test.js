@@ -1,3 +1,7 @@
+import { getModalSlice } from '../src/svelte/stores/modalStore.js';
+import { get } from 'svelte/store';
+import { debugStore, toggleDebugStoreVisible } from '../src/svelte/stores/debugStore.js';
+import { hudStore } from '../src/svelte/stores/hudStore.js';
 import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupBrowserMocks } from './setup.js';
@@ -13,7 +17,6 @@ const {
   toggleEventLogDrawer
 } = await import('../src/ui/modals/system.js');
 const { openPortfolioModal } = await import('../src/ui/modals/inspector.js');
-const { toggleDebugPanel } = await import('../src/game/debug/ui.js');
 const { handleModalBackdropClick } = await import('../src/ui/modals/common.js');
 const { initFastHUDButtonInteractions, updateRollButtonsUI } = await import('../src/ui/hud/controls.js');
 
@@ -42,8 +45,7 @@ describe('HUD Buttons Activation Latency Benchmark (/bug-hunter)', () => {
     const start = performance.now();
     handleLobbyButtonClick();
     const duration = performance.now() - start;
-    const modal = document.getElementById('modal-confirm-exit-lobby');
-    assert.equal(modal.classList.contains('hidden'), false);
+    assert.equal(getModalSlice('confirmExitLobby').visible, true);
     assert.ok(duration < 10, `Execution took ${duration}ms, must be < 10ms`);
   });
 
@@ -58,29 +60,23 @@ describe('HUD Buttons Activation Latency Benchmark (/bug-hunter)', () => {
     const start = performance.now();
     openRulesModal();
     const duration = performance.now() - start;
-    const modal = document.getElementById('modal-rules');
-    assert.equal(modal.classList.contains('hidden'), false);
+    assert.equal(getModalSlice('rules').visible, true);
     assert.ok(duration < 10, `Execution took ${duration}ms, must be < 10ms`);
   });
 
   it('measures execution time of toggleEventLogDrawer (< 10ms)', () => {
-    const drawer = document.getElementById('event-log-drawer');
-    drawer.classList.add('hidden');
-    drawer.classList.remove('flex');
-
     const start = performance.now();
     toggleEventLogDrawer();
     const duration = performance.now() - start;
-    assert.equal(drawer.classList.contains('hidden'), false);
+    assert.equal(get(hudStore).isEventLogOpen, true);
     assert.ok(duration < 10, `Execution took ${duration}ms, must be < 10ms`);
   });
 
   it('measures execution time of toggleDebugPanel (< 10ms)', () => {
     const start = performance.now();
-    toggleDebugPanel(true);
+    toggleDebugStoreVisible(true);
     const duration = performance.now() - start;
-    const panel = document.getElementById('debug-suite-panel');
-    assert.equal(panel.classList.contains('hidden'), false);
+    assert.equal(get(debugStore).visible, true);
     assert.ok(duration < 10, `Execution took ${duration}ms, must be < 10ms`);
   });
 

@@ -107,7 +107,7 @@
       className="shrink-0"
       frontClass="text-xs font-black px-4"
     >
-      <span>PASS ({state.secondsLeft || 12}s) ✕</span>
+      <span>PASS ({state.secondsLeft ?? 12}s) ✕</span>
     </PushButton>
   </div>
 </ActionChipShell>

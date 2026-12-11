@@ -587,8 +587,6 @@ export function resumeActiveTurn() {
   gameState.turnTimeLeft = matchSettings.turnDuration || 15;
 
   renderCornerHUDs();
-  const statusWrap = document.getElementById('hud-bottom-status-wrap');
-  if (statusWrap) statusWrap.classList.remove('hidden');
 
   const controller = PlayerControllerFactory.create(cur);
   controller.onTurnStart({ executeRollFn: executePlayerRoll });

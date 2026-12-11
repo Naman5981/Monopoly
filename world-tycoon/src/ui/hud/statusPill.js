@@ -6,8 +6,7 @@
 import { PLAYER_THEMES } from '../../game/data.js';
 import { gameState, matchSettings } from '../../game/state.js';
 import { networkState } from '../../network/p2p.js';
-import { animateToastAccordionPush } from '../anim.js';
-import { updateHudState } from '../../svelte/stores/hudStore.js';
+import { appendHudEvent, updateHudState } from '../../svelte/stores/hudStore.js';
 
 let statusPillResetTimer = null;
 let currentThinkingState = null;
@@ -142,16 +141,7 @@ export function formatActivityEmoji(html) {
 
 /** Log an event to the event log drawer and display on real-time bottom-center pill. */
 export function logEvent(html) {
-  if (typeof document !== 'undefined') {
-    const log = document.getElementById('activity-log');
-    if (log) {
-      const div = document.createElement('div');
-      div.className = 'border-l-2 border-indigo-400 pl-2 py-0.5';
-      div.innerHTML = formatActivityEmoji(html);
-      log.prepend(div);
-      animateToastAccordionPush(div);
-    }
-  }
+  appendHudEvent(formatActivityEmoji(html));
   setStatusPill(html, { isThinking: false, durationMs: 4200 });
 }
 
@@ -161,49 +151,19 @@ export function logEvent(html) {
  * @param {number} durationMs - Auto-dismiss timeout (defaults to 1800ms)
  */
 export function showDiceSumBadge(resultStr, durationMs = 1800) {
-  const sumBadge = document.getElementById('dice-sum-badge');
-  if (!sumBadge) return;
-  if (diceSumTimer) {
-    clearTimeout(diceSumTimer);
-    diceSumTimer = null;
-  }
-  sumBadge.textContent = resultStr;
-  sumBadge.classList.remove('hidden');
-  sumBadge.style.display = 'inline-flex';
-  sumBadge.style.opacity = '0';
-  sumBadge.style.transform = 'scale(0.85)';
-
-  requestAnimationFrame(() => {
-    sumBadge.style.opacity = '1';
-    sumBadge.style.transform = 'scale(1)';
-  });
+  clearTimeout(diceSumTimer);
+  updateHudState({ diceSum: resultStr });
 
   const speed = matchSettings?.gameSpeed || 1;
   const timeoutMs = Math.max(600, Math.round(durationMs / speed));
-
-  diceSumTimer = setTimeout(() => {
-    hideDiceSumBadge();
-  }, timeoutMs);
+  diceSumTimer = setTimeout(hideDiceSumBadge, timeoutMs);
 }
 
-/**
- * Immediately dismiss and hide the dice sum badge.
- */
+/** Dismiss the dice result. */
 export function hideDiceSumBadge() {
-  if (diceSumTimer) {
-    clearTimeout(diceSumTimer);
-    diceSumTimer = null;
-  }
-  const sumBadge = document.getElementById('dice-sum-badge');
-  if (!sumBadge) return;
-  sumBadge.style.opacity = '0';
-  sumBadge.style.transform = 'scale(0.85)';
-  setTimeout(() => {
-    if (!diceSumTimer) {
-      sumBadge.classList.add('hidden');
-      sumBadge.style.display = 'none';
-    }
-  }, 220);
+  clearTimeout(diceSumTimer);
+  diceSumTimer = null;
+  updateHudState({ diceSum: '' });
 }
 
 /** Handles clicks onto the bottom-center status pill: rolls dice if actionable turn, or opens event drawer. */

@@ -1,6 +1,6 @@
 /**
  * test/returnToLobbyAfterVictory.test.js
- * Verifies Return to Lobby after game end restores lobbyStore.visible and clears inline display/opacity locks.
+ * Verifies Return to Lobby after game end restores lobbyStore.visible after the match ends.
  */
 
 import { describe, it, beforeEach } from 'node:test';
@@ -20,13 +20,9 @@ describe('Return to Lobby after Victory', () => {
     gameState.gameStarted = true;
     gameState.phase = 'ROLL';
     window.openLandingSetupScreen = openLandingSetupScreen;
-    const landing = document.getElementById('landing-setup-screen');
-    landing.classList.add('hidden');
-    landing.style.setProperty('display', 'none', 'important');
-    landing.style.opacity = '0';
   });
 
-  it('closes victory modal, sets lobbyStore.visible = true, and clears inline display/opacity styles', () => {
+  it('closes victory modal, sets lobbyStore.visible = true', () => {
     showVictoryModal(gameState.players[0], { reason: 'monopoly' });
     assert.equal(get(modalStore).victory.visible, true);
     assert.equal(get(lobbyStore).visible, false);
@@ -38,9 +34,5 @@ describe('Return to Lobby after Victory', () => {
     assert.equal(gameState.gameStarted, false);
     assert.equal(gameState.phase, 'SETUP');
 
-    const landing = document.getElementById('landing-setup-screen');
-    assert.equal(landing.classList.contains('hidden'), false);
-    assert.equal(landing.style.display, '');
-    assert.equal(landing.style.opacity, '');
   });
 });

@@ -65,9 +65,6 @@ describe('UI Polish & Design Gaps Audit (/better-ui /anti-ui-slop)', () => {
   });
 
   it('toggleEventLogDrawer cleanly synchronizes hudStore and manages bottom-left drawer', () => {
-    const drawer = document.getElementById('event-log-drawer');
-    drawer.classList.add('hidden');
-    drawer.classList.remove('flex');
 
     toggleEventLogDrawer();
 
@@ -75,24 +72,19 @@ describe('UI Polish & Design Gaps Audit (/better-ui /anti-ui-slop)', () => {
     const unsub = hudStore.subscribe(val => { hud = val; });
     unsub();
     assert.equal(hud.isEventLogOpen, true);
-    assert.equal(drawer.classList.contains('hidden'), false);
 
     toggleEventLogDrawer();
     const unsub2 = hudStore.subscribe(val => { hud = val; });
     unsub2();
     assert.equal(hud.isEventLogOpen, false);
-    assert.equal(drawer.classList.contains('hidden'), true);
   });
 
   it('revealGameHud and hideGameHud properly control hud-bottom-left-container', () => {
-    const container = document.getElementById('hud-bottom-left-container');
-    container.classList.add('hidden');
-
     revealGameHud();
-    assert.equal(container.classList.contains('hidden'), false);
+    assert.equal(get(hudStore).hudVisible, true);
 
     hideGameHud();
-    assert.equal(container.classList.contains('hidden'), true);
+    assert.equal(get(hudStore).hudVisible, false);
   });
 
   it('showRentTransferBanner dispatches rentTransfer event to Svelte bannerStore', () => {

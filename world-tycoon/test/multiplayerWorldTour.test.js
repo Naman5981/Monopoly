@@ -1,3 +1,5 @@
+import { get } from 'svelte/store';
+import { hudStore, updateHudState } from '../src/svelte/stores/hudStore.js';
 /**
  * test/multiplayerWorldTour.test.js
  * Comprehensive unit test suite for Multiplayer World Tour Flight Selection & State Parity:
@@ -59,14 +61,7 @@ describe('Multiplayer World Tour Flight Selection Parity', () => {
     displayedCash[1] = 1500000;
 
     // Reset banner DOM
-    let banner = document.getElementById('world-tour-banner');
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'world-tour-banner';
-      document.body.appendChild(banner);
-    }
-    banner.classList.add('hidden');
-    banner.classList.remove('flex');
+    updateHudState({ flightBannerVisible: false });
 
     // Reset inspector modal DOM
     let insp = document.getElementById('modal-tile-inspector');
@@ -99,8 +94,7 @@ describe('Multiplayer World Tour Flight Selection Parity', () => {
     });
 
     assert.equal(gameState.phase, 'WORLD_TOUR', 'Phase must be set to WORLD_TOUR');
-    const banner = document.getElementById('world-tour-banner');
-    assert.equal(banner?.classList.contains('hidden'), false, 'Banner must be visible for active player');
+    assert.equal(!get(hudStore).flightBannerVisible, false, 'Banner must be visible for active player');
   });
 
   it('2. AirportLandingStrategy sets phase = WORLD_TOUR and broadcasts full state on Host for Guest landing', async () => {
@@ -117,8 +111,7 @@ describe('Multiplayer World Tour Flight Selection Parity', () => {
     });
 
     assert.equal(gameState.phase, 'WORLD_TOUR', 'Host must also set phase to WORLD_TOUR');
-    const banner = document.getElementById('world-tour-banner');
-    assert.equal(banner?.classList.contains('hidden'), true, 'Banner must remain hidden on observer');
+    assert.equal(!get(hudStore).flightBannerVisible, true, 'Banner must remain hidden on observer');
 
     const syncMsg = broadcastedActions.find(a => a.type === 'FULL_STATE_SYNC');
     assert.ok(syncMsg, 'Host must broadcast FULL_STATE_SYNC upon entering WORLD_TOUR');
@@ -202,8 +195,7 @@ describe('Multiplayer World Tour Flight Selection Parity', () => {
     gameState.currentPlayerIdx = 1;
     gameState.players[1].position = 24;
 
-    const banner = document.getElementById('world-tour-banner');
-    banner?.classList.remove('hidden');
+    updateHudState({ flightBannerVisible: true });
 
     let landingTarget = null;
     await executeWorldTourFlight(10, false, 1, async (pIdx) => {
@@ -211,7 +203,7 @@ describe('Multiplayer World Tour Flight Selection Parity', () => {
     });
 
     assert.equal(gameState.players[1].position, 10, 'Player must fly to tile 10');
-    assert.equal(banner?.classList.contains('hidden'), true, 'Banner must be hidden after flight');
+    assert.equal(!get(hudStore).flightBannerVisible, true, 'Banner must be hidden after flight');
     assert.equal(landingTarget, 10, 'Landing evaluation must run on destination tile');
 
     const flightAction = broadcastedActions.find(a => a.type === 'ACTION_WORLD_TOUR');
@@ -226,8 +218,7 @@ describe('Multiplayer World Tour Flight Selection Parity', () => {
     gameState.currentPlayerIdx = 1; // Bob's turn
     gameState.players[1].position = 24;
 
-    const banner = document.getElementById('world-tour-banner');
-    banner?.classList.remove('hidden');
+    updateHudState({ flightBannerVisible: true });
 
     const insp = document.getElementById('modal-tile-inspector');
     insp?.classList.add('hidden');

@@ -44,56 +44,60 @@
   } from '../../game/debug/actions.js';
   import { debugRunScenario } from '../../game/debug/scenarios.js';
 
-  let state = $state({});
-  let hud = $state({});
-  debugStore.subscribe(val => { state = val; });
-  hudStore.subscribe(val => { hud = val || {}; });
+  let hud = $derived($hudStore || {});
+
+  function handleDebugShortcut(event) {
+    if (event.repeat || event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (!['`', '~', 'F2'].includes(event.key)) return;
+    event.preventDefault();
+    toggleDebugStoreVisible();
+  }
 
   const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
 
-  // Re-evaluate live board edition, tiles, groups, and prizes whenever state.rev or edition changes
-  let activeEditionId = $derived((void state.rev, matchSettings?.boardEdition || 'world'));
+  // Re-evaluate live board edition, tiles, groups, and prizes whenever $debugStore.rev or edition changes
+  let activeEditionId = $derived((void $debugStore.rev, matchSettings?.boardEdition || 'world'));
   let activeEditionMeta = $derived(BOARD_EDITIONS[activeEditionId] || BOARD_EDITIONS.world);
-  let allTiles = $derived((void state.rev, void activeEditionId, [...BOARD_TILES]));
+  let allTiles = $derived((void $debugStore.rev, void activeEditionId, [...BOARD_TILES]));
   let purchasableTiles = $derived(allTiles.filter(t => t.type === 'city' || t.type === 'resort'));
-  let groupKeys = $derived((void state.rev, void activeEditionId, Object.keys(GROUP_META)));
-  let activeChancePrizes = $derived((void state.rev, void activeEditionId, getActiveEditionChancePrizes()));
+  let groupKeys = $derived((void $debugStore.rev, void activeEditionId, Object.keys(GROUP_META)));
+  let activeChancePrizes = $derived((void $debugStore.rev, void activeEditionId, getActiveEditionChancePrizes()));
 
   let currPlayer = $derived.by(() => {
-    void state.rev;
+    void $debugStore.rev;
     return gameState?.players && gameState.players[gameState.currentPlayerIdx]
       ? gameState.players[gameState.currentPlayerIdx]
       : { name: 'Player 0', isAI: false };
   });
 
   let selectedPropState = $derived.by(() => {
-    void state.rev;
-    return gameState?.properties && gameState.properties[state.selectedPropId]
-      ? gameState.properties[state.selectedPropId]
+    void $debugStore.rev;
+    return gameState?.properties && gameState.properties[$debugStore.selectedPropId]
+      ? gameState.properties[$debugStore.selectedPropId]
       : { owner: null, level: 0, festivalBoost: false };
   });
 
   let selectedPropRent = $derived.by(() => {
-    void state.rev;
-    return calculateTileRent(state.selectedPropId);
+    void $debugStore.rev;
+    return calculateTileRent($debugStore.selectedPropId);
   });
 
   let selectedPlayerState = $derived.by(() => {
-    void state.rev;
-    return gameState?.players && gameState.players[state.selectedPlayerIdx]
-      ? gameState.players[state.selectedPlayerIdx]
+    void $debugStore.rev;
+    return gameState?.players && gameState.players[$debugStore.selectedPlayerIdx]
+      ? gameState.players[$debugStore.selectedPlayerIdx]
       : { cash: 0, position: 0, inIsland: false, islandTurns: 0, bankrupt: false, isAI: false, teamId: 0, name: 'Player' };
   });
 
   function handleRoll() {
-    debugRoll(Number(state.forcedD1), Number(state.forcedD2));
+    debugRoll(Number($debugStore.forcedD1), Number($debugStore.forcedD2));
   }
 
   function handleTeleport() {
     debugTeleport(
       gameState?.currentPlayerIdx ?? 0,
-      Number(state.selectedTileId),
-      state.teleportTriggersLanding !== false
+      Number($debugStore.selectedTileId),
+      $debugStore.teleportTriggersLanding !== false
     );
   }
 
@@ -108,47 +112,47 @@
   }
 
   function handleSetPropOwner(ownerIdx) {
-    debugSetPropertyOwner(Number(state.selectedPropId), ownerIdx, false);
+    debugSetPropertyOwner(Number($debugStore.selectedPropId), ownerIdx, false);
     updateDebugStore({});
   }
 
   function handleSetPropLevel(level) {
-    debugSetPropertyLevel(Number(state.selectedPropId), level);
+    debugSetPropertyLevel(Number($debugStore.selectedPropId), level);
     updateDebugStore({});
   }
 
   function handleToggleBoost() {
-    debugToggleFestivalBoost(Number(state.selectedPropId));
+    debugToggleFestivalBoost(Number($debugStore.selectedPropId));
     updateDebugStore({});
   }
 
   function handleMonopoly() {
-    debugGrantMonopoly(state.selectedGroup, Number(state.selectedPlayerIdx), 2);
+    debugGrantMonopoly($debugStore.selectedGroup, Number($debugStore.selectedPlayerIdx), 2);
     updateDebugStore({});
   }
 
   function handleClearGroup() {
-    debugClearGroup(state.selectedGroup);
+    debugClearGroup($debugStore.selectedGroup);
     updateDebugStore({});
   }
 
   function handleAdjustCash(amount) {
-    debugAdjustCash(Number(state.selectedPlayerIdx), amount);
+    debugAdjustCash(Number($debugStore.selectedPlayerIdx), amount);
     updateDebugStore({});
   }
 
   function handleSetCash() {
-    debugSetCash(Number(state.selectedPlayerIdx), Number(state.cashInput));
+    debugSetCash(Number($debugStore.selectedPlayerIdx), Number($debugStore.cashInput));
     updateDebugStore({});
   }
 
   function handleToggleIsland() {
-    debugToggleIsland(Number(state.selectedPlayerIdx));
+    debugToggleIsland(Number($debugStore.selectedPlayerIdx));
     updateDebugStore({});
   }
 
   function handleTriggerChance() {
-    debugTriggerChancePrize(Number(state.selectedChancePrize), gameState?.currentPlayerIdx ?? 0);
+    debugTriggerChancePrize(Number($debugStore.selectedChancePrize), gameState?.currentPlayerIdx ?? 0);
   }
 
   function handleAdjustPot(amount) {
@@ -171,10 +175,12 @@
   }
 </script>
 
+<svelte:window onkeydown={handleDebugShortcut} />
+
 <div
   id="debug-suite-panel"
-  class="wt-modal-card {state.visible ? 'flex' : 'hidden'} fixed top-12 right-3 z-[1400] w-[440px] max-w-[96vw] max-h-[86vh] flex-col overflow-hidden select-none font-ui text-xs"
-  style="display: {state.visible ? 'flex' : 'none'};"
+  class="wt-modal-card {$debugStore.visible ? 'flex' : 'hidden'} fixed top-12 right-3 z-[1400] w-[440px] max-w-[96vw] max-h-[86vh] flex-col overflow-hidden select-none font-ui text-xs"
+  style="display: {$debugStore.visible ? 'flex' : 'none'};"
   role="dialog"
   aria-label="World Tycoon Developer and QA Suite"
 >
@@ -202,7 +208,7 @@
         <div id="debug-header-subtitle" class="wt-muted text-[10px] font-semibold truncate">
           <span>Turn: <strong>P{gameState?.currentPlayerIdx ?? 0} ({currPlayer.name})</strong></span> &bull;
           <span>Phase: <strong>{gameState?.phase ?? 'INIT'}</strong></span> &bull;
-          <span class={debugState?.freezeAI ? 'text-rose-500 font-extrabold' : ''}>{debugState?.freezeAI ? 'AI FROZEN' : 'AI Active'}</span>
+          <span class={$debugStore.freezeAI ? 'text-rose-500 font-extrabold' : ''}>{$debugStore.freezeAI ? 'AI FROZEN' : 'AI Active'}</span>
         </div>
       </div>
     </div>
@@ -219,10 +225,10 @@
       <button
         type="button"
         onclick={handleToggleFreeze}
-        class="px-2.5 py-1.5 rounded-xl text-[10px] font-black cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.96] {debugState?.freezeAI ? 'bg-rose-500 text-white' : 'wt-btn-secondary'}"
+        class="px-2.5 py-1.5 rounded-xl text-[10px] font-black cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.96] {$debugStore.freezeAI ? 'bg-rose-500 text-white' : 'wt-btn-secondary'}"
         title="Toggle AI Automation Pause"
       >
-        <span id="quick-freeze-label">{debugState?.freezeAI ? 'Resume' : 'Freeze AI'}</span>
+        <span id="quick-freeze-label">{$debugStore.freezeAI ? 'Resume' : 'Freeze AI'}</span>
       </button>
       <button
         type="button"
@@ -249,7 +255,7 @@
         id="debug-tab-btn-{tab.id}"
         type="button"
         onclick={() => setDebugStoreTab(tab.id)}
-        class="flex-1 py-1.5 px-2 rounded-xl text-center transition-[transform,background-color,color] duration-150 flex items-center justify-center gap-1 text-[11px] font-extrabold whitespace-nowrap cursor-pointer active:scale-[0.96] {state.activeTab === tab.id ? 'bg-indigo-600 text-white shadow-xs' : 'wt-muted hover:opacity-80'}"
+        class="flex-1 py-1.5 px-2 rounded-xl text-center transition-[transform,background-color,color] duration-150 flex items-center justify-center gap-1 text-[11px] font-extrabold whitespace-nowrap cursor-pointer active:scale-[0.96] {$debugStore.activeTab === tab.id ? 'bg-indigo-600 text-white shadow-xs' : 'wt-muted hover:opacity-80'}"
       >
         {tab.label}
       </button>
@@ -259,7 +265,7 @@
   <!-- 3. Tab Contents Area -->
   <div class="p-3 space-y-2.5 flex-1 overflow-y-auto overscroll-contain">
     <!-- TAB 1: DICE & TURNS -->
-    {#if state.activeTab === 'dice'}
+    {#if $debugStore.activeTab === 'dice'}
       <div id="debug-tab-content-dice" class="space-y-2.5">
         <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
           <div class="flex items-center justify-between">
@@ -269,7 +275,7 @@
           <div class="flex items-center gap-2">
             <select
               id="debug-d1"
-              bind:value={state.forcedD1}
+              bind:value={$debugStore.forcedD1}
               class="flex-1 rounded-xl px-2.5 py-1.5 font-bold text-center border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
               {#each [1, 2, 3, 4, 5, 6] as d}
@@ -278,7 +284,7 @@
             </select>
             <select
               id="debug-d2"
-              bind:value={state.forcedD2}
+              bind:value={$debugStore.forcedD2}
               class="flex-1 rounded-xl px-2.5 py-1.5 font-bold text-center border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
               {#each [1, 2, 3, 4, 5, 6] as d}
@@ -296,14 +302,14 @@
           <div class="grid grid-cols-3 gap-1.5 pt-0.5">
             <button
               type="button"
-              onclick={() => { state.forcedD1 = 6; state.forcedD2 = 6; handleRoll(); }}
+              onclick={() => { $debugStore.forcedD1 = 6; $debugStore.forcedD2 = 6; handleRoll(); }}
               class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer"
             >
               Double 6s
             </button>
             <button
               type="button"
-              onclick={() => { state.forcedD1 = 1; state.forcedD2 = 1; handleRoll(); }}
+              onclick={() => { $debugStore.forcedD1 = 1; $debugStore.forcedD2 = 1; handleRoll(); }}
               class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer"
             >
               Double 1s
@@ -323,14 +329,14 @@
           <div class="flex items-center justify-between gap-2">
             <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-sky);">🚀 Teleport Player</span>
             <label class="flex items-center gap-1.5 text-[10px] font-bold cursor-pointer">
-              <input type="checkbox" bind:checked={state.teleportTriggersLanding} class="accent-sky-500 rounded" />
+              <input type="checkbox" bind:checked={$debugStore.teleportTriggersLanding} class="accent-sky-500 rounded" />
               <span>Trigger Landing</span>
             </label>
           </div>
           <div class="flex items-center gap-2">
             <select
               id="debug-teleport-tile"
-              bind:value={state.selectedTileId}
+              bind:value={$debugStore.selectedTileId}
               class="flex-1 min-w-0 rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
               {#each allTiles as t}
@@ -363,13 +369,13 @@
       </div>
 
     <!-- TAB 2: PROPERTIES -->
-    {:else if state.activeTab === 'props'}
+    {:else if $debugStore.activeTab === 'props'}
       <div id="debug-tab-content-props" class="space-y-2.5">
         <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
           <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-amber);">Select Property ({activeEditionMeta.badge})</span>
           <select
             id="debug-prop-select"
-            bind:value={state.selectedPropId}
+            bind:value={$debugStore.selectedPropId}
             class="w-full rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
           >
             {#each purchasableTiles as t}
@@ -423,14 +429,14 @@
           <div class="grid grid-cols-4 gap-1.5 pt-0.5">
             <button
               type="button"
-              onclick={() => debugTriggerBuyModal(state.selectedPropId)}
+              onclick={() => debugTriggerBuyModal($debugStore.selectedPropId)}
               class="wt-btn-secondary py-1 rounded-xl font-bold text-[10px] cursor-pointer"
             >
               Buy Modal
             </button>
             <button
               type="button"
-              onclick={() => debugTriggerBuyoutModal(state.selectedPropId)}
+              onclick={() => debugTriggerBuyoutModal($debugStore.selectedPropId)}
               class="wt-btn-secondary py-1 rounded-xl font-bold text-[10px] cursor-pointer"
               style="color: var(--wt-accent-rose);"
             >
@@ -438,7 +444,7 @@
             </button>
             <button
               type="button"
-              onclick={() => debugTriggerUpgradeModal(state.selectedPropId)}
+              onclick={() => debugTriggerUpgradeModal($debugStore.selectedPropId)}
               class="wt-btn-secondary py-1 rounded-xl font-bold text-[10px] cursor-pointer"
               style="color: var(--wt-accent-emerald);"
             >
@@ -446,7 +452,7 @@
             </button>
             <button
               type="button"
-              onclick={() => debugTriggerAuction(state.selectedPropId)}
+              onclick={() => debugTriggerAuction($debugStore.selectedPropId)}
               class="wt-btn-secondary py-1 rounded-xl font-bold text-[10px] cursor-pointer"
               style="color: var(--wt-accent-amber);"
             >
@@ -460,7 +466,7 @@
           <div class="flex items-center gap-2">
             <select
               id="debug-monopoly-group"
-              bind:value={state.selectedGroup}
+              bind:value={$debugStore.selectedGroup}
               class="flex-1 rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
               {#each groupKeys as k}
@@ -487,13 +493,13 @@
       </div>
 
     <!-- TAB 3: PLAYERS -->
-    {:else if state.activeTab === 'players'}
+    {:else if $debugStore.activeTab === 'players'}
       <div id="debug-tab-content-players" class="space-y-2.5">
         <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
           <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-emerald);">Select Player</span>
           <select
             id="debug-player-select"
-            bind:value={state.selectedPlayerIdx}
+            bind:value={$debugStore.selectedPlayerIdx}
             class="w-full rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
           >
             {#each (gameState?.players || []) as p, idx}
@@ -511,7 +517,7 @@
           <div class="flex items-center gap-2 pt-0.5">
             <input
               type="number"
-              bind:value={state.cashInput}
+              bind:value={$debugStore.cashInput}
               step="100000"
               class="flex-1 rounded-xl px-2.5 py-1.5 font-mono text-center font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             />
@@ -528,18 +534,18 @@
             <button type="button" onclick={() => handleAdjustCash(500000)} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-emerald);">+$500k</button>
             <button type="button" onclick={() => handleAdjustCash(-500000)} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-rose);">-$500k</button>
             <button type="button" onclick={handleToggleIsland} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-amber);">Jail</button>
-            <button type="button" onclick={() => debugForceTurn(Number(state.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-sky);">Force Turn</button>
+            <button type="button" onclick={() => debugForceTurn(Number($debugStore.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-sky);">Force Turn</button>
           </div>
 
           <div class="grid grid-cols-3 gap-1.5 pt-0.5">
-            <button type="button" onclick={() => debugTogglePlayerAI(Number(state.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer">
+            <button type="button" onclick={() => debugTogglePlayerAI(Number($debugStore.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer">
               Toggle AI/Human
             </button>
-            <button type="button" onclick={() => debugBankruptPlayer(Number(state.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-rose);">
+            <button type="button" onclick={() => debugBankruptPlayer(Number($debugStore.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-rose);">
               Bankrupt
             </button>
             {#if gameState?.isTeamMode}
-              <button type="button" onclick={() => debugTogglePlayerTeam(Number(state.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer text-indigo-500">
+              <button type="button" onclick={() => debugTogglePlayerTeam(Number($debugStore.selectedPlayerIdx))} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer text-indigo-500">
                 Swap Team
               </button>
             {:else}
@@ -560,14 +566,14 @@
       </div>
 
     <!-- TAB 4: EVENTS & ALERTS -->
-    {:else if state.activeTab === 'events'}
+    {:else if $debugStore.activeTab === 'events'}
       <div id="debug-tab-content-events" class="space-y-2.5">
         <div class="wt-subtle-row p-3 rounded-2xl space-y-2">
           <span class="text-[10px] font-black uppercase tracking-wider" style="color: var(--wt-accent-amber);">🎲 {activeEditionMeta.badge} Chance Deck</span>
           <div class="flex items-center gap-2">
             <select
               id="debug-chance-prize-select"
-              bind:value={state.selectedChancePrize}
+              bind:value={$debugStore.selectedChancePrize}
               class="flex-1 min-w-0 rounded-xl px-2.5 py-1.5 font-bold border {isDarkTheme ? 'bg-slate-900 border-white/15 text-white' : 'bg-white border-slate-200 text-slate-900'}"
             >
               {#each activeChancePrizes as p, idx}
@@ -583,7 +589,7 @@
             </button>
           </div>
           <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-            <button type="button" onclick={() => debugTriggerUpgradeAnim(state.selectedPropId)} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-amber);">
+            <button type="button" onclick={() => debugTriggerUpgradeAnim($debugStore.selectedPropId)} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-amber);">
               ✨ 3D Upgrade Anim
             </button>
             <button type="button" onclick={() => debugTriggerAlertPreview('festivalSelect')} class="wt-btn-secondary py-1.5 rounded-xl font-bold text-[10px] cursor-pointer" style="color: var(--wt-accent-emerald);">
@@ -625,7 +631,7 @@
       </div>
 
     <!-- TAB 5: SCENARIOS -->
-    {:else if state.activeTab === 'scenarios'}
+    {:else if $debugStore.activeTab === 'scenarios'}
       <div id="debug-tab-content-scenarios" class="space-y-1.5">
         <span class="text-[10px] font-black uppercase tracking-wider text-indigo-500 block mb-1">1-Click Current-Game QA Scenarios</span>
         {#each [

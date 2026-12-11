@@ -3,6 +3,7 @@
  * Granular debugging operations: rolls, teleports, ownership, cash, turns, and AI freezing.
  */
 
+import { updateDebugStore } from '../../svelte/stores/debugStore.js';
 import { BOARD_TILES, GROUP_META, CHANCE_WHEEL_PRIZES, BOARD_EDITIONS } from '../data.js';
 import { gameState, displayedCash, debugState, matchSettings, isHumanTurnActionable } from '../state.js';
 import { fmtMoney } from '../utils.js';
@@ -82,7 +83,7 @@ export async function debugRoll(d1, d2, playerIdx = null) {
 
   logEvent(`🎲 <strong>[DEBUG]</strong> Forcing roll: <strong>${d1} + ${d2} = ${d1 + d2}</strong>${d1 === d2 ? ' (DOUBLES!)' : ''}`);
   await executePlayerRoll(d1, d2);
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Teleport player to any tile with optional landing evaluation or step hopping. */
@@ -128,7 +129,7 @@ export async function debugTeleport(playerIdx, tileId, triggerLanding = true, ho
     }
   }
 
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Assign or clear ownership of a city or resort. */
@@ -177,7 +178,7 @@ export function debugSetPropertyOwner(tileId, playerIdx, chargePrice = false) {
   refreshTileAndGroup(tileId);
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Set building tier (0 to 4) on a city. */
@@ -204,7 +205,7 @@ export function debugSetPropertyLevel(tileId, level) {
   refreshTileAndGroup(tileId);
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Toggle 2x Festival Boost on a city. */
@@ -223,7 +224,7 @@ export function debugToggleFestivalBoost(tileId) {
   refreshTileAndGroup(tileId);
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Grant a complete color group monopoly to a player. */
@@ -255,7 +256,7 @@ export function debugGrantMonopoly(groupKey, playerIdx, level = 0) {
 
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 
   const vic = checkVictoryConditions();
   if (vic) {
@@ -281,7 +282,7 @@ export function debugClearGroup(groupKey) {
   logEvent(`🧹 <strong>[DEBUG]</strong> Cleared ownership of group <strong>${GROUP_META[groupKey]?.name || groupKey}</strong>.`);
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Adjust player cash by delta (+/-). */
@@ -302,7 +303,7 @@ export function debugAdjustCash(playerIdx, delta) {
 
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Set player cash to an exact number. */
@@ -320,7 +321,7 @@ export function debugSetCash(playerIdx, amount) {
   logEvent(`💵 <strong>[DEBUG]</strong> Set <strong>${p.name}</strong> cash to <strong>${fmtMoney(p.cash)}</strong>.`);
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Toggle or force player island detention status. */
@@ -349,7 +350,7 @@ export function debugToggleIsland(playerIdx, forceIsland = null) {
   renderCornerHUDs();
   updateRollButtonsUI(isHumanTurnActionable());
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Force active turn to a specific player. */
@@ -372,7 +373,7 @@ export function debugForceTurn(playerIdx) {
   renderCornerHUDs();
   updateRollButtonsUI(isHumanTurnActionable());
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Advance turn to next player immediately. */
@@ -380,7 +381,7 @@ export function debugAdvanceTurn() {
   ensureGameStarted();
   cancelAllGameTimers();
   advanceTurn();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Toggle freezing AI autoplay. */
@@ -400,7 +401,7 @@ export function debugToggleFreezeAI(forceValue = null) {
   }
 
   logEvent(`⏸️ <strong>[DEBUG]</strong> AI Autoplay is now <strong>${debugState.freezeAI ? 'PAUSED (Frozen)' : 'ACTIVE (Autonomous)'}</strong>.`);
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Step AI action once if AI is currently active and paused. */
@@ -422,7 +423,7 @@ export async function debugStepAI() {
     logEvent(`ℹ️ [DEBUG] AI is in phase ${gameState.phase}. Concluding phase...`);
     advanceTurn();
   }
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Trigger Chance Prize directly or open the spinning wheel. */
@@ -446,7 +447,7 @@ export async function debugTriggerChancePrize(prizeIdx = null, playerIdx = null)
 
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Trigger Festival jackpot payout & city 2x boost. */
@@ -475,7 +476,7 @@ export function debugTriggerFestivalJackpot(playerIdx = null) {
 
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Adjust Festival Pool Pot. */
@@ -488,7 +489,7 @@ export function debugAdjustFestivalPot(delta) {
     gameState.festivalPot += delta;
   }
   logEvent(`🏛️ <strong>[DEBUG]</strong> Festival Pot is now <strong>${fmtMoney(gameState.festivalPot)}</strong>.`);
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Trigger Victory Modal for testing end-of-game celebration. */
@@ -502,7 +503,7 @@ export function debugTriggerVictory(playerIdx = null) {
     title: 'GLOBAL TYCOON SUPREMACY!',
     desc: 'Victory triggered via Debug Suite test.'
   });
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Open Buy City Modal for any selected purchasable tile. */
@@ -536,7 +537,7 @@ export function debugTriggerBuyoutModal(tileId) {
   }
   renderCornerHUDs();
   openBuyoutCityModal(tile, false);
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Prepare and open Upgrade City Modal for a selected city. */
@@ -554,7 +555,7 @@ export function debugTriggerUpgradeModal(tileId) {
   }
   renderCornerHUDs();
   openUpgradeCityModal(tile, false, false);
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Start a live Bank Auction on a selected purchasable tile. */
@@ -573,7 +574,7 @@ export function debugTriggerAuction(tileId = null) {
     refreshTileTextureAndBuildings(tile.id);
   }
   startSoldPropertiesAuctionSequence([tile], gameState.currentPlayerIdx ?? 0, false);
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Trigger the Three.js City Free Upgrade halo & beacon animation on a selected or owned city. */
@@ -593,7 +594,7 @@ export async function debugTriggerUpgradeAnim(tileId = null) {
   }
   await playCityFreeUpgradeAnimation(candidate.id, p?.colorHex || '#f59e0b');
   renderCornerHUDs();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Toggle a player's team between Red (0) and Blue (1) and rebuild interleaved turnOrder. */
@@ -606,7 +607,7 @@ export function debugTogglePlayerTeam(playerIdx) {
   logEvent(`🛡️ <strong>[DEBUG]</strong> Moved <strong>${p.name}</strong> to <strong>${p.teamId === 0 ? 'TEAM RED' : 'TEAM BLUE'}</strong>.`);
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Toggle whether a player slot is controlled by AI or Human. */
@@ -618,7 +619,7 @@ export function debugTogglePlayerAI(playerIdx) {
   logEvent(`🤖 <strong>[DEBUG]</strong> <strong>${p.name}</strong> is now <strong>${p.isAI ? 'AI Bot' : 'Human'}</strong>.`);
   renderCornerHUDs();
   updateRollButtonsUI(isHumanTurnActionable());
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Bankrupt/eliminate a player to test elimination banners and asset liquidation. */
@@ -643,7 +644,7 @@ export function debugBankruptPlayer(playerIdx) {
   logEvent(`💀 <strong>[DEBUG]</strong> Eliminated <strong>${p.name}</strong> (Bankrupt).`);
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Reset all properties back to Bank ownership and clear festival boosts. */
@@ -662,7 +663,7 @@ export function debugResetAllProperties() {
   logEvent(`🧹 <strong>[DEBUG]</strong> Reset all board properties and Festival Pot.`);
   renderCornerHUDs();
   saveCurrentMatchToStorage();
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }
 
 /** Trigger QA previews for banners, festival boost modal, and system alert dialogs. */

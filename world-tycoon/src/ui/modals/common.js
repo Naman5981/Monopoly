@@ -30,8 +30,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
  */
 export function trapFocus(modalEl) {
   if (!modalEl) return;
-  modalEl.setAttribute('role', 'dialog');
-  modalEl.setAttribute('aria-modal', 'true');
+  releaseFocus();
   const prevActive = document.activeElement;
 
   const focusableSelectors = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -73,9 +72,7 @@ export function trapFocus(modalEl) {
   const actionableElements = Array.from(modalEl.querySelectorAll(focusableSelectors)).filter(el => el.offsetParent !== null && !isCloseButton(el));
   const primaryAction = modalEl.querySelector('.wt-push-btn--green, .wt-push-btn--blue, .game-btn-green, .game-btn-blue, button[autofocus]') || actionableElements[0];
   if (primaryAction && typeof primaryAction.focus === 'function' && !isCloseButton(primaryAction)) {
-    setTimeout(() => {
-      try { primaryAction.focus(); } catch (_) {}
-    }, 50);
+    primaryAction.focus();
   }
 
   activeFocusTrap = {
@@ -141,13 +138,6 @@ export function registerEngineCallbacks(cbs) {
 export function isLobbyScreenActive() {
   if (!gameState.gameStarted || gameState.phase === 'SETUP') return true;
   updateLobbyStore({ active: false });
-  if (typeof document !== 'undefined' && !document.getElementById('svelte-lobby-mount')?.firstElementChild) {
-    const landingScreen = document.getElementById('landing-setup-screen');
-    if (landingScreen && !landingScreen.classList.contains('hidden')) {
-      landingScreen.classList.add('hidden');
-      landingScreen.classList.remove('flex');
-    }
-  }
   return false;
 }
 
@@ -217,6 +207,8 @@ export function closeTurnActionModals() {
   clearCityPreview();
   updateModalSlice('buyCity', { visible: false });
   updateModalSlice('upgradeCity', { visible: false });
+  updateModalSlice('sellCities', { visible: false });
+  updateModalSlice('auction', { visible: false });
   updateModalSlice('buyout', { visible: false });
   updateModalSlice('chanceWheel', {
     visible: false,
@@ -235,13 +227,7 @@ export function closeTurnActionModals() {
     const el = document.getElementById(id);
     if (el) {
       if (typeof anime !== 'undefined') anime.remove(el);
-      if (el._autoCloseTimer) {
-        clearTimeout(el._autoCloseTimer);
-        el._autoCloseTimer = null;
-      }
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-      el.style.setProperty('display', 'none', 'important');
+      releaseFocus(el);
       el.style.removeProperty('opacity');
       el.style.removeProperty('pointer-events');
       el.style.removeProperty('z-index');
@@ -264,6 +250,9 @@ export function closeAllGameModals() {
     window.closeMonopolyModal();
   }
   closeAllModalsInStore();
+  if (gameState.gameStarted && gameState.phase !== 'SETUP') {
+    updateLobbyStore({ visible: false });
+  }
   const modalIds = [
     'modal-victory',
     'modal-monopoly-celebration',
@@ -283,33 +272,14 @@ export function closeAllGameModals() {
     'modal-disconnect-notice',
     'modal-confirm-exit-lobby',
     'modal-leaderboard',
-    'screen-dice-overlay',
-    'landing-setup-screen'
+    'screen-dice-overlay'
   ];
 
   modalIds.forEach(id => {
-    // For landing-setup-screen, only forcefully dismiss if match is running
-    if (id === 'landing-setup-screen') {
-      const landing = document.getElementById(id);
-      if (landing && gameState.gameStarted && gameState.phase !== 'SETUP') {
-        if (typeof anime !== 'undefined') anime.remove(landing);
-        landing.classList.add('hidden');
-        landing.classList.remove('flex');
-        landing.style.setProperty('display', 'none', 'important');
-        landing.style.removeProperty('opacity');
-        landing.style.removeProperty('pointer-events');
-      }
-      return;
-    }
-
     const el = document.getElementById(id);
     if (el) {
       if (typeof anime !== 'undefined') {
         anime.remove(el);
-      }
-      if (el._autoCloseTimer) {
-        clearTimeout(el._autoCloseTimer);
-        el._autoCloseTimer = null;
       }
 
       // Reset nested card elements so they don't remain scale(0) or opacity(0)
@@ -321,9 +291,6 @@ export function closeAllGameModals() {
         card.classList.remove('monopoly-card-leaving', 'monopoly-card-entering');
       });
 
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-      el.style.setProperty('display', 'none', 'important');
       el.style.removeProperty('opacity');
       el.style.removeProperty('pointer-events');
       el.style.removeProperty('z-index');

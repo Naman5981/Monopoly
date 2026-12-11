@@ -1,3 +1,7 @@
+import { getModalSlice } from '../src/svelte/stores/modalStore.js';
+import { lobbyStore } from '../src/svelte/stores/lobbyStore.js';
+import { get } from 'svelte/store';
+import { hudStore, updateHudState } from '../src/svelte/stores/hudStore.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setupBrowserMocks } from './setup.js';
@@ -33,8 +37,7 @@ test('Return to Lobby & Home Button Lifecycle (/bug-hunter)', async (t) => {
 
     handleLobbyButtonClick();
 
-    assert.equal(modal.classList.contains('hidden'), false);
-    assert.equal(modal.classList.contains('flex'), true);
+    assert.equal(getModalSlice('confirmExitLobby').visible, true);
   });
 
   await t.test('confirmExitToLobbyAction terminates active match and resets game phase to SETUP', () => {
@@ -50,42 +53,21 @@ test('Return to Lobby & Home Button Lifecycle (/bug-hunter)', async (t) => {
   await t.test('terminateMatchAndReturnToLobby hides in-game HUD bar, player cards, and dock status', () => {
     gameState.gameStarted = true;
 
-    const hudBar = document.getElementById('main-game-hud-bar');
-    const hudLeft = document.getElementById('hud-left-players');
-    const hudRight = document.getElementById('hud-right-players');
-    const statusWrap = document.getElementById('hud-bottom-status-wrap');
-
-    hudBar.classList.remove('hidden');
-    hudLeft.classList.remove('hidden');
-    hudRight.classList.remove('hidden');
-    statusWrap.classList.remove('hidden');
+    updateHudState({ hudVisible: true });
 
     terminateMatchAndReturnToLobby();
 
-    assert.equal(hudBar.classList.contains('hidden'), true);
-    assert.equal(hudLeft.classList.contains('hidden'), true);
-    assert.equal(hudRight.classList.contains('hidden'), true);
-    assert.equal(statusWrap.classList.contains('hidden'), true);
+    assert.equal(get(hudStore).hudVisible, false);
     assert.equal(gameState.gameStarted, false);
   });
 
   await t.test('openLandingSetupScreen reveals landing lobby and ensures HUD bar is strictly hidden', () => {
-    const landing = document.getElementById('landing-setup-screen');
-    const hudBar = document.getElementById('main-game-hud-bar');
-    const hudLeft = document.getElementById('hud-left-players');
-    const hudRight = document.getElementById('hud-right-players');
-
-    landing.classList.add('hidden');
-    hudBar.classList.remove('hidden');
-    hudLeft.classList.remove('hidden');
-    hudRight.classList.remove('hidden');
+    updateHudState({ hudVisible: true });
 
     openLandingSetupScreen();
 
-    assert.equal(landing.classList.contains('hidden'), false);
-    assert.equal(hudBar.classList.contains('hidden'), true);
-    assert.equal(hudLeft.classList.contains('hidden'), true);
-    assert.equal(hudRight.classList.contains('hidden'), true);
+    assert.equal(get(lobbyStore).visible, true);
+    assert.equal(get(hudStore).hudVisible, false);
   });
 });
 

@@ -52,6 +52,5 @@ describe('Dynamic Bot Trash-Talk Callouts', () => {
     assert.equal(hud.botCallout.text, botRes);
     assert.equal(hud.botCallout.playerIdx, 1);
     assert.equal(hud.botCallout.colorHex, '#f97316');
-    assert.equal(document.getElementById('bot-callout-bubble').classList.contains('hidden'), false);
   });
 });

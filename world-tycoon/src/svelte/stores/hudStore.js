@@ -9,6 +9,7 @@ import { writable } from 'svelte/store';
 const initialHudState = {
   hudVisible: false,
   clock: '00:00',
+  diceSum: '',
   gameSpeed: 1,
   monopolySets: '0/3 Sets',
   playerCount: '2/2',
@@ -31,7 +32,6 @@ const initialHudState = {
   },
   turnTimeLeft: 15,
   turnMax: 15,
-  turnTimerOffset: 0,
   rollButton: {
     visible: false,
     label: 'Roll',
@@ -56,6 +56,9 @@ const initialHudState = {
     text: ''
   },
   isEventLogOpen: false,
+  events: [],
+  flightBannerVisible: false,
+  floatingCash: [],
   isEmotePopoverOpen: false,
   speechBubble: {
     visible: false,
@@ -161,4 +164,27 @@ export function triggerPlayerCardEmoji(playerIdx, emoji) {
     });
   }, 1600);
   reactionClearTimers.set(playerIdx, timer);
+}
+
+let nextEventId = 0;
+
+export function appendHudEvent(html) {
+  hudStore.update(state => ({
+    ...state,
+    events: [{ id: nextEventId++, html }, ...state.events]
+  }));
+}
+
+let nextCashEffectId = 0;
+
+export function showFloatingCash(effect) {
+  const id = nextCashEffectId++;
+  hudStore.update(state => ({
+    ...state,
+    floatingCash: [...state.floatingCash, { ...effect, id }]
+  }));
+  setTimeout(() => hudStore.update(state => ({
+    ...state,
+    floatingCash: state.floatingCash.filter(item => item.id !== id)
+  })), 1500);
 }

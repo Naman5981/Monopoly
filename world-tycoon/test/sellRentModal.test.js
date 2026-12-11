@@ -178,13 +178,6 @@ describe('Liquidate Properties to Pay Rent (/bug-hunter /clean-code)', () => {
       assert.ok(state.currentCashFormatted.includes('50'));
       assert.ok(state.deficitFormatted.includes('150'));
 
-      const rentDue = document.getElementById('sell-cities-rent-due');
-      const curCash = document.getElementById('sell-cities-current-cash');
-      const deficit = document.getElementById('sell-cities-deficit');
-
-      assert.ok(rentDue.textContent.includes('200'));
-      assert.ok(curCash.textContent.includes('50'));
-      assert.ok(deficit.textContent.includes('150'));
     });
   });
 

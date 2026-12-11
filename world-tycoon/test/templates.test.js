@@ -27,7 +27,7 @@ describe('Modular Templates & HTML Assembly (/clean-code)', () => {
     assert.ok(content.includes('id="game-svg-symbols"'));
 
     // Essential screens, mounts, and canvas
-    assert.ok(content.includes('id="landing-setup-screen"'));
+    assert.ok(content.includes('id="svelte-lobby-mount"'));
     assert.ok(content.includes('id="three-canvas-container"'));
     assert.ok(content.includes('id="svelte-hud-mount"'));
     assert.ok(content.includes('id="svelte-modals-mount"'));

@@ -17,9 +17,10 @@ let bubbleKeySeq = 0;
 let botCalloutKeySeq = 0;
 const projectedWorldPos = new THREE.Vector3();
 
-function projectPawnBubble(elementId, targetIdx) {
+function projectPawnBubble(elementId, targetIdx, opening = false) {
+  if (typeof document === 'undefined') return;
   const bubble = document.getElementById(elementId);
-  if (!bubble || bubble.classList.contains('hidden')) return;
+  if (!bubble || (!opening && bubble.classList.contains('hidden'))) return;
 
   const activeMesh = context.playerMeshes[targetIdx];
   if (!activeMesh || !context.camera) return;
@@ -78,13 +79,7 @@ export function showBotCalloutBubble(text, playerIdx, colorHex = '#f97316', dura
     }
   });
 
-  if (typeof document !== 'undefined') {
-    const bubble = document.getElementById('bot-callout-bubble');
-    if (bubble) {
-      bubble.classList.remove('hidden');
-      projectPawnBubble('bot-callout-bubble', playerIdx);
-    }
-  }
+  projectPawnBubble('bot-callout-bubble', playerIdx, true);
 
   if (hideBotCalloutTimer) clearTimeout(hideBotCalloutTimer);
   hideBotCalloutTimer = setTimeout(() => {
@@ -98,10 +93,6 @@ export function showBotCalloutBubble(text, playerIdx, colorHex = '#f97316', dura
         key: botCalloutKeySeq
       }
     });
-    if (typeof document !== 'undefined') {
-      const bubble = document.getElementById('bot-callout-bubble');
-      if (bubble) bubble.classList.add('hidden');
-    }
   }, duration);
 }
 
@@ -139,13 +130,7 @@ export function showSpeechBubble(text, duration = 2600, options = {}) {
     }
   });
 
-  if (typeof document !== 'undefined') {
-    const bubble = document.getElementById('token-speech-bubble');
-    if (bubble) {
-      bubble.classList.remove('hidden');
-      updateSpeechBubbleScreenPosition();
-    }
-  }
+  projectPawnBubble('token-speech-bubble', pIdx, true);
 
   if (hideBubbleTimer) clearTimeout(hideBubbleTimer);
   hideBubbleTimer = setTimeout(() => {
@@ -160,9 +145,5 @@ export function showSpeechBubble(text, duration = 2600, options = {}) {
         key: bubbleKeySeq
       }
     });
-    if (typeof document !== 'undefined') {
-      const bubble = document.getElementById('token-speech-bubble');
-      if (bubble) bubble.classList.add('hidden');
-    }
   }, duration);
 }

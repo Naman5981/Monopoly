@@ -1,3 +1,4 @@
+import { getModalSlice, updateModalSlice } from '../src/svelte/stores/modalStore.js';
 /**
  * test/pushkarFestivalChance.test.js
  * Verifies Pushkar Fair / World Festival (Tile 16) after a Chance card jump in multiplayer:
@@ -30,8 +31,7 @@ describe('Pushkar Fair / World Festival Chance Jump & Tile Click (/multiplayer)'
       3: { owner: 0, level: 1, festivalBoost: false }
     };
     document.getElementById('landing-setup-screen').classList.add('hidden');
-    document.getElementById('festival-select-banner').classList.add('hidden');
-    document.getElementById('world-tour-banner').classList.add('hidden');
+    updateModalSlice('festivalBoost', { bannerVisible: false });
     document.getElementById('modal-tile-inspector').classList.add('hidden');
   });
 
@@ -77,8 +77,7 @@ describe('Pushkar Fair / World Festival Chance Jump & Tile Click (/multiplayer)'
     gameState.currentPlayerIdx = 1;
     // Simulate phase clobber while banner is visible
     gameState.phase = 'MOVING';
-    const banner = document.getElementById('festival-select-banner');
-    banner.classList.remove('hidden');
+    updateModalSlice('festivalBoost', { bannerVisible: true });
 
     let concluded = false;
     window.chooseFestivalBoostCity = chooseFestivalBoostCity;

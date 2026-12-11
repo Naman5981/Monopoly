@@ -3,6 +3,7 @@
  * Pre-configured 1-click test scenarios for QA and rapid feature testing.
  */
 
+import { updateDebugStore } from '../../svelte/stores/debugStore.js';
 import { BOARD_TILES } from '../data.js';
 import { gameState, displayedCash, matchSettings } from '../state.js';
 import { logEvent } from '../../ui/hud.js';
@@ -24,13 +25,6 @@ import {
   debugTriggerAuction,
   debugResetAllProperties
 } from './actions.js';
-
-function setForcedDiceInputs(d1, d2) {
-  const sel1 = document.getElementById('debug-d1');
-  const sel2 = document.getElementById('debug-d2');
-  if (sel1) sel1.value = d1;
-  if (sel2) sel2.value = d2;
-}
 
 export async function debugRunScenario(scenarioKey) {
   ensureGameStarted();
@@ -92,7 +86,7 @@ export async function debugRunScenario(scenarioKey) {
       debugForceTurn(0);
 
       // Pre-set forced dice inputs to 0 + 1 so roll button hops 1 step to Mumbai
-      setForcedDiceInputs(1, 0);
+      updateDebugStore({ forcedD1: 1, forcedD2: 0 });
       showSpeechBubble('Monopoly Ready: Roll 1 to land on Mumbai and complete Brown Monopoly!', 3500);
       break;
     }
@@ -220,5 +214,5 @@ export async function debugRunScenario(scenarioKey) {
       logEvent(`⚠️ Unknown scenario: ${scenarioKey}`);
   }
 
-  if (window.syncDebugUIState) window.syncDebugUIState();
+  updateDebugStore();
 }

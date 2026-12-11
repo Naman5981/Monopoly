@@ -3,6 +3,8 @@
  * Common utility animations: reduced motion check, numeric counters, ripples, and gauges.
  */
 
+import { addHudEffect } from '../../svelte/stores/hudEffectsStore.js';
+
 export function isReducedMotion() {
   return typeof window !== 'undefined' &&
     window.matchMedia &&
@@ -48,27 +50,8 @@ export function animateNumberCounter(element, startVal, endVal, prefix = '', suf
  */
 export function spawnCashSpringRipple(element) {
   if (!element || isReducedMotion()) return;
-  const rect = element.getBoundingClientRect();
-  const ripple = document.createElement('div');
-  ripple.className = 'fixed pointer-events-none rounded-2xl border-2 border-emerald-400 bg-emerald-400/20 z-50 shadow-[0_0_24px_rgba(52,211,153,0.5)]';
-  ripple.style.left = `${rect.left}px`;
-  ripple.style.top = `${rect.top}px`;
-  ripple.style.width = `${rect.width}px`;
-  ripple.style.height = `${rect.height}px`;
-  document.body.appendChild(ripple);
-
-  if (typeof anime !== 'undefined') {
-    anime({
-      targets: ripple,
-      scale: [1, 1.4],
-      opacity: [0.9, 0],
-      duration: 520,
-      easing: 'easeOutQuad',
-      complete: () => ripple.remove()
-    });
-  } else {
-    setTimeout(() => ripple.remove(), 400);
-  }
+  const { left, top, width, height } = element.getBoundingClientRect();
+  addHudEffect({ kind: 'ripple', left, top, width, height });
 }
 
 /**

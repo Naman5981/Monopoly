@@ -63,7 +63,7 @@
 
 <svelte:window onkeydown={(e) => { if (mobileMenuOpen && e.key === 'Escape') mobileMenuOpen = false; }} />
 
-<header id="main-game-hud-bar" class="fixed top-2.5 sm:top-3 inset-x-3 sm:inset-x-5 z-40 hidden flex items-center justify-between pointer-events-none select-none gap-2 flex-nowrap">
+<header id="main-game-hud-bar" class="fixed top-2.5 sm:top-3 inset-x-3 sm:inset-x-5 z-40 {state.hudVisible ? 'flex' : 'hidden'} items-center justify-between pointer-events-none select-none gap-2 flex-nowrap">
   <!-- Left Pod: Navigation & Primary Actions -->
   <div class="hud-top-left-pod flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0">
     <button id="btn-top-lobby" onclick={onLobby} class="hud-pill text-indigo-950 font-bold cursor-pointer transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Return to Lobby" aria-label="Return to Lobby">

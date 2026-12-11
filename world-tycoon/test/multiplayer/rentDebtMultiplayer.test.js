@@ -1,3 +1,5 @@
+import { get } from 'svelte/store';
+import { bannerStore } from '../../src/svelte/stores/bannerStore.js';
 /**
  * test/multiplayer/rentDebtMultiplayer.test.js
  * Unit tests verifying:
@@ -129,12 +131,10 @@ describe('Multiplayer Rent Debt & Bankruptcy Elimination Suite (/bug-hunter /gam
 
       animatePlayerEliminatedBanner(bankruptPlayer, creditorPlayer);
 
-      const banner = document.getElementById('player-eliminated-banner');
-      assert.ok(banner);
-      assert.equal(banner.style.display, 'flex');
-      assert.match(banner.innerHTML, /PLAYER ELIMINATED/i);
-      assert.match(banner.innerHTML, /GUEST/);
-      assert.match(banner.innerHTML, /HOST/);
+      assert.deepEqual(get(bannerStore), {
+        activeBanner: 'eliminated',
+        data: { playerName: 'GUEST', creditorName: 'HOST' }
+      });
     });
 
     it('renders the player eliminated banner showing Bank when creditor is null', () => {
@@ -142,9 +142,10 @@ describe('Multiplayer Rent Debt & Bankruptcy Elimination Suite (/bug-hunter /gam
 
       animatePlayerEliminatedBanner(bankruptPlayer, null);
 
-      const banner = document.getElementById('player-eliminated-banner');
-      assert.ok(banner);
-      assert.match(banner.innerHTML, /Bank/);
+      assert.deepEqual(get(bannerStore), {
+        activeBanner: 'eliminated',
+        data: { playerName: 'GUEST', creditorName: null }
+      });
     });
 
     it('triggers elimination effects and marks player bankrupt on ACTION_BANKRUPTCY', () => {
@@ -163,10 +164,8 @@ describe('Multiplayer Rent Debt & Bankruptcy Elimination Suite (/bug-hunter /gam
       assert.equal(bankruptPlayer.cash, 0);
       assert.equal(gameState.properties[3].owner, 0); // Transferred to creditor 0
 
-      // Banner should be active in DOM
-      const banner = document.getElementById('player-eliminated-banner');
-      assert.ok(banner);
-      assert.match(banner.innerHTML, /GUEST/);
+      assert.equal(get(bannerStore).activeBanner, 'eliminated');
+      assert.match(get(bannerStore).data.playerName, /GUEST/);
     });
   });
 

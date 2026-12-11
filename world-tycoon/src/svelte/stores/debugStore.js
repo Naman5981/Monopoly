@@ -4,7 +4,7 @@
  */
 
 import { writable } from 'svelte/store';
-import { debugState, gameState } from '../../game/state.js';
+import { debugState } from '../../game/state.js';
 
 const initialDebugState = {
   visible: false,
@@ -26,7 +26,7 @@ const initialDebugState = {
 export const debugStore = writable(initialDebugState);
 
 export function updateDebugStore(partial = {}) {
-  debugStore.update(s => ({ ...s, ...partial, rev: (s.rev || 0) + 1 }));
+  debugStore.update(s => ({ ...s, freezeAI: Boolean(debugState.freezeAI), ...partial, rev: (s.rev || 0) + 1 }));
 }
 
 export function toggleDebugStoreVisible(force = null) {

@@ -3526,11 +3526,6 @@ body.theme-night-sky.has-3d-skydome::before {
 #debug-suite-panel { z-index: 1400 !important; }
 #debug-floating-toggle-pill { display: none !important; }
 
-#dice-sum-badge {
-  transition: opacity 220ms cubic-bezier(0.4, 0, 0.2, 1), transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: opacity, transform;
-}
-
 /* ═══ RESPONSIVE POLISH FOR SMALL SCREEN DEVICES (Phone & Tablet) ═══ */
 @media (max-width: 768px) {
   #main-game-hud-bar {

@@ -8,13 +8,15 @@ import { BUILD_CONFIG, isLocalDevEnvironment } from './game/buildConfig.js';
 import { gameState, debugState, incrementMatchSeconds, matchSeconds, soundEnabled, soundVolume, matchSettings, isHumanTurnActionable, cycleGameSpeed, getSavedPlayerName } from './game/state.js';
 import { updateMasterVolume, playSFX, initAudioUnlock, startAdaptiveMusic, stopAdaptiveMusic } from './game/audio.js';
 import { updateGameSpeedUI, showTurnLockToast, initFastHUDButtonInteractions, updateSoundUI, handleSetGameVolume, handleToggleSound } from './ui/hud.js';
-import { updateHudState } from './svelte/stores/hudStore.js';
+import { get } from 'svelte/store';
+import { hudStore, updateHudState } from './svelte/stores/hudStore.js';
 import { updateLobbyStore } from './svelte/stores/lobbyStore.js';
-import { isAnyModalOpen, openEditNameModal } from './svelte/stores/modalStore.js';
-import { mount } from 'svelte';
+import { getModalSlice, isAnyModalOpen, openEditNameModal } from './svelte/stores/modalStore.js';
+import { flushSync, mount } from 'svelte';
 import ModalsRoot from './svelte/modals/ModalsRoot.svelte';
 import GameHud from './svelte/hud/GameHud.svelte';
 import LobbyScreen from './svelte/lobby/LobbyScreen.svelte';
+import OrientationGuard from './svelte/components/OrientationGuard.svelte';
 import DebugDrawer from './svelte/debug/DebugDrawer.svelte';
 import { initThreeScene, initTheatreSuite, resetCameraView, rotateBoardLeft, rotateBoardRight, getSceneLighting, triggerTileButtonPress } from './three/scene.js';
 import { context } from './three/core/context.js';
@@ -255,8 +257,6 @@ export function dismissNameHeadsUp(persist = true) {
     } catch (_) {}
   }
   updateLobbyStore({ isNameHeadsUpDismissed: true });
-  const el = document.getElementById('home-name-heads-up');
-  if (el) el.classList.add('hidden');
 }
 window.dismissNameHeadsUp = dismissNameHeadsUp;
 
@@ -383,59 +383,22 @@ export { onTileClick };
 
 // Bootstrap
 function initApp() {
-  // 1. Mount Svelte 5 Declarative Overlays first so DOM and canvas elements are live
-  if (typeof document !== 'undefined') {
-    const lobbyMount = document.getElementById('svelte-lobby-mount') || document.getElementById('landing-setup-screen');
-    if (lobbyMount) {
-      try {
-        lobbyMount.innerHTML = '';
-        mount(LobbyScreen, { target: lobbyMount });
-      } catch (err) {
-        console.warn('[Svelte] LobbyScreen mounting deferred:', err);
-      }
-    }
+  const lobbyMount = document.getElementById('svelte-lobby-mount');
+  lobbyMount.replaceChildren();
+  document.getElementById('portrait-rotate-overlay')?.remove();
 
-    const hudContainer = document.getElementById('svelte-hud-mount');
-    if (hudContainer) {
-      try {
-        hudContainer.innerHTML = '';
-        mount(GameHud, { target: hudContainer });
-      } catch (err) {
-        console.warn('[Svelte] GameHud mounting deferred:', err);
-      }
-    }
+  // Flush component effects before the engine attaches to the board and lobby canvases.
+  flushSync(() => {
+    mount(OrientationGuard, { target: document.getElementById('svelte-orientation-mount') ?? document.body });
+    mount(LobbyScreen, { target: lobbyMount });
+    mount(GameHud, { target: document.getElementById('svelte-hud-mount') });
+    mount(ModalsRoot, { target: document.getElementById('svelte-modals-mount') });
 
-    let modalsContainer = document.getElementById('svelte-modals-mount');
-    if (!modalsContainer) {
-      modalsContainer = document.createElement('div');
-      modalsContainer.id = 'svelte-modals-mount';
-      document.body.appendChild(modalsContainer);
+    if (isLocalDevEnvironment() && BUILD_CONFIG.DEBUG_ENABLED !== false &&
+        (typeof __DEBUG_ALLOWED__ === 'undefined' || __DEBUG_ALLOWED__ !== false)) {
+      mount(DebugDrawer, { target: document.getElementById('svelte-debug-mount') ?? document.body });
     }
-    try {
-      modalsContainer.innerHTML = '';
-      mount(ModalsRoot, { target: modalsContainer });
-    } catch (err) {
-      console.warn('[Svelte] ModalsRoot mounting deferred:', err);
-    }
-
-    const isDebugAllowed = isLocalDevEnvironment() &&
-      BUILD_CONFIG?.DEBUG_ENABLED !== false &&
-      (typeof __DEBUG_ALLOWED__ === 'undefined' || __DEBUG_ALLOWED__ !== false);
-    if (isDebugAllowed) {
-      let debugMount = document.getElementById('svelte-debug-mount');
-      if (!debugMount) {
-        debugMount = document.createElement('div');
-        debugMount.id = 'svelte-debug-mount';
-        document.body.appendChild(debugMount);
-      }
-      try {
-        debugMount.innerHTML = '';
-        mount(DebugDrawer, { target: debugMount });
-      } catch (err) {
-        console.warn('[Svelte] DebugDrawer mounting deferred:', err);
-      }
-    }
-  }
+  });
 
   // 2. Initialize engine and 3D scenes
   applyBoardEdition(matchSettings.boardEdition || 'world');
@@ -523,27 +486,14 @@ function initApp() {
       clockText = `${mins}:${secs}`;
     }
 
-    const clockEl = document.getElementById('hud-game-clock');
-    if (clockEl) {
-      clockEl.textContent = clockText;
-      if (isUrgent) {
-        clockEl.classList.add('text-rose-600', 'animate-pulse');
-        clockEl.classList.remove('text-slate-800');
-      } else {
-        clockEl.classList.remove('text-rose-600', 'animate-pulse');
-        clockEl.classList.add('text-slate-800');
-      }
-    }
     const turnMax = matchSettings.turnDuration || 15;
-    const offset = 113 - (gameState.turnTimeLeft / turnMax) * 113;
 
     updateHudState({
       clock: clockText,
       clockUrgent: isUrgent,
       isCountdown: maxMinutes > 0,
       turnTimeLeft: gameState.turnTimeLeft,
-      turnMax,
-      turnTimerOffset: offset
+      turnMax
     });
 
     // Check match time limit victory (Highest Net Worth wins)
@@ -554,8 +504,7 @@ function initApp() {
     }
 
     // Live refresh leaderboard if open
-    const lbEl = document.getElementById('modal-leaderboard');
-    if (lbEl && !lbEl.classList.contains('hidden')) {
+    if (getModalSlice('leaderboard').visible) {
       renderLeaderboardModal();
     }
 
@@ -582,12 +531,7 @@ function initApp() {
       modalAfkSeconds = 0;
       phaseEndStallSeconds = 0;
       gameState.turnTimeLeft = Math.max(0, gameState.turnTimeLeft - 1);
-      const timerText = document.getElementById('turn-timer-text');
-      if (timerText) timerText.textContent = gameState.turnTimeLeft;
-      const turnMax = matchSettings.turnDuration || 15;
-      const offset = 113 - (gameState.turnTimeLeft / turnMax) * 113;
-      const ring = document.getElementById('turn-timer-ring');
-      if (ring) ring.style.strokeDashoffset = offset;
+      updateHudState({ turnTimeLeft: gameState.turnTimeLeft });
 
       if (gameState.turnTimeLeft === 0) {
         if (isHumanTurnActionable()) {
@@ -629,8 +573,7 @@ function initApp() {
             window.concludeActionPhase(Boolean(gameState.pendingDoubles));
           }
         } else if (gameState.phase === 'WORLD_TOUR') {
-          document.getElementById('world-tour-banner')?.classList.add('hidden');
-          document.getElementById('world-tour-banner')?.classList.remove('flex');
+          updateHudState({ flightBannerVisible: false });
           if (typeof window.concludeActionPhase === 'function') {
             window.concludeActionPhase(false);
           }
@@ -687,8 +630,8 @@ function initApp() {
     if (e.target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable)) return;
     if (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar' || e.keyCode === 32) {
       if (gameState.phase === 'AUCTION' || gameState.auction || isAnyModalOpen()) return;
-      const rollBtn = document.getElementById('btn-bottom-roll') || document.getElementById('btn-center-roll');
-      if (rollBtn && !rollBtn.classList.contains('hidden') && rollBtn.style.display !== 'none' && !rollBtn.disabled) {
+      const { hudVisible, rollButton } = get(hudStore);
+      if (!e.defaultPrevented && hudVisible && rollButton.visible && rollButton.enabled) {
         e.preventDefault();
         handleRollButtonClick();
         return;
@@ -700,17 +643,15 @@ function initApp() {
         toggleLeaderboardModal();
       }
     } else if (e.key === 'Escape') {
-      if (!document.getElementById('modal-confirm-exit-lobby')?.classList.contains('hidden')) {
+      if (getModalSlice('confirmExitLobby').visible) {
         closeConfirmExitLobbyModal();
-      } else if (!document.getElementById('modal-leaderboard')?.classList.contains('hidden')) {
+      } else if (getModalSlice('leaderboard').visible) {
         closeLeaderboardModal();
-      } else if (!document.getElementById('modal-rules')?.classList.contains('hidden')) {
+      } else if (getModalSlice('rules').visible) {
         closeRulesModal();
-      } else if (!document.getElementById('modal-portfolio')?.classList.contains('hidden')) {
-        closePortfolioModal();
-      } else if (!document.getElementById('modal-buyout-city')?.classList.contains('hidden')) {
+      } else if (getModalSlice('buyout').visible) {
         passBuyoutCity();
-      } else if (!document.getElementById('modal-tile-inspector')?.classList.contains('hidden')) {
+      } else if (getModalSlice('inspector').visible) {
         closeInspectorModal();
       }
     }

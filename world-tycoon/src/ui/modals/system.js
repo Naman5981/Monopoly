@@ -112,14 +112,6 @@ export function toggleEventLogDrawer() {
   }
   updateHudState({ isEventLogOpen: nextOpen });
   if (nextOpen) playSFX('hop');
-
-  if (typeof document !== 'undefined' && !document.getElementById('svelte-hud-mount')?.firstElementChild) {
-    const d = document.getElementById('event-log-drawer');
-    if (d) {
-      d.classList.toggle('hidden', !nextOpen);
-      d.classList.toggle('flex', nextOpen);
-    }
-  }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────

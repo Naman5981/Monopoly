@@ -3,6 +3,7 @@
  * Physics-based spring animations for modal dialogs and tile inspector drawer.
  */
 
+import { tick } from 'svelte';
 import { trapFocus, releaseFocus } from '../modals/common.js';
 import { isReducedMotion } from './common.js';
 
@@ -34,32 +35,13 @@ export function animateModalSpringOpen(modalTarget, cardTarget = null, originCoo
     cardEl = modalEl.querySelector('.game-modal-shell, .modal-card, [id$="-card"], .rounded-3xl, .rounded-2xl, .bg-white');
   }
 
-  // Cancel any pending close safety timeout
-  if (modalEl._closeTimeout) {
-    clearTimeout(modalEl._closeTimeout);
-    modalEl._closeTimeout = null;
-  }
-
-  // Stamp opening timestamp to guard backdrop click handler against ghost dismissal on mouseup
+  // Ignore backdrop clicks from the gesture that opened the dialog.
   modalEl._openedAt = performance.now();
-
-  const isUserInformationalModal = Boolean(modalEl.id && [
-    'modal-rules',
-    'modal-leaderboard',
-    'modal-confirm-exit-lobby'
-  ].includes(modalEl.id));
-  const targetZIndex = isUserInformationalModal ? '1200' : '1000';
-
-  // 1. Reveal modal container cleanly and IMMEDIATELY (0ms!)
-  modalEl.classList.remove('hidden');
-  modalEl.classList.add('flex');
-  modalEl.style.removeProperty('pointer-events');
-  modalEl.style.removeProperty('display');
-  modalEl.style.setProperty('display', 'flex', 'important');
-  modalEl.style.setProperty('z-index', targetZIndex, 'important');
-  modalEl.style.setProperty('opacity', '1', 'important');
-  modalEl.style.pointerEvents = 'auto';
-  trapFocus(modalEl);
+  tick().then(() => {
+    if (modalEl.isConnected && !modalEl.classList.contains('hidden')) {
+      trapFocus(modalEl);
+    }
+  });
 
   // 2. Card instant display (0ms latency, truly instant)
   if (cardEl) {
@@ -93,15 +75,7 @@ export function animateModalSpringClose(modalTarget, cardTarget = null, onDone =
     cardEl = modalEl.querySelector('.game-modal-shell, .modal-card, [id$="-card"], .rounded-3xl, .rounded-2xl, .bg-white');
   }
 
-  if (modalEl._closeTimeout) {
-    clearTimeout(modalEl._closeTimeout);
-    modalEl._closeTimeout = null;
-  }
-
   releaseFocus(modalEl);
-  modalEl.classList.add('hidden');
-  modalEl.classList.remove('flex');
-  modalEl.style.setProperty('display', 'none', 'important');
   modalEl.style.removeProperty('opacity');
   modalEl.style.removeProperty('pointer-events');
   modalEl.style.removeProperty('z-index');
@@ -120,9 +94,6 @@ export function animateTileInspectorSpringOpen(drawerTarget = '#modal-tile-inspe
   const cardEl = typeof cardTarget === 'string' ? document.querySelector(cardTarget) : cardTarget;
   if (!drawerEl || !cardEl) return;
 
-  drawerEl.style.removeProperty('display');
-  drawerEl.classList.remove('hidden');
-  drawerEl.classList.add('flex');
 
   if (typeof anime === 'undefined' || isReducedMotion()) {
     cardEl.style.transform = 'none';
@@ -161,8 +132,6 @@ export function animateTileInspectorSpringClose(drawerTarget = '#modal-tile-insp
   }
 
   if (typeof anime === 'undefined' || isReducedMotion()) {
-    drawerEl.classList.add('hidden');
-    drawerEl.classList.remove('flex');
     if (onDone) onDone();
     return;
   }
@@ -176,8 +145,6 @@ export function animateTileInspectorSpringClose(drawerTarget = '#modal-tile-insp
     duration: 220,
     easing: 'easeInQuad',
     complete: () => {
-      drawerEl.classList.add('hidden');
-      drawerEl.classList.remove('flex');
       cardEl.style.removeProperty('transform');
       cardEl.style.removeProperty('opacity');
       if (onDone) onDone();

@@ -161,12 +161,6 @@ export function openTileHoverPreview(tileId, anchorPos = null) {
     updateModalSlice('inspector', { anchorPos: resolvedAnchor });
   }
 
-  const m = document.getElementById('modal-tile-inspector');
-  if (m) {
-    m.style.removeProperty('display');
-    m.classList.remove('hidden');
-    m.classList.add('flex');
-  }
 }
 
 export function closeTileHoverPreview() {
@@ -177,11 +171,6 @@ export function closeTileHoverPreview() {
   setTileHighlightRing(0, false);
   clearCityPreview();
 
-  const m = document.getElementById('modal-tile-inspector');
-  if (m) {
-    m.classList.add('hidden');
-    m.classList.remove('flex');
-  }
 }
 
 export function openInspectorModal(tileId, anchorPos = null) {
@@ -200,12 +189,7 @@ export function openInspectorModal(tileId, anchorPos = null) {
     anchorPos: resolvedAnchor
   });
 
-  const m = document.getElementById('modal-tile-inspector');
   const card = document.getElementById('modal-tile-inspector-card');
-  if (m) {
-    m.classList.remove('hidden');
-    m.classList.add('flex');
-  }
 
   if (card) {
     animateTileInspectorSpringOpen('#modal-tile-inspector', card);

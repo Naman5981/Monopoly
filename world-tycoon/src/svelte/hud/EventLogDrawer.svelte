@@ -5,6 +5,7 @@
    */
   import { hudStore, updateHudState } from '../stores/hudStore.js';
   import { modalStore } from '../stores/modalStore.js';
+  import { animateToastAccordionPush } from '../../ui/anim/common.js';
   import EmojiReactionDock from './EmojiReactionDock.svelte';
 
   let isOpen = $state(false);
@@ -57,7 +58,7 @@
 <!-- Bottom-Left Event Log Layer -->
 <div
   id="hud-bottom-left-container"
-  class="fixed bottom-3 sm:bottom-4 left-3 sm:left-4 z-40 hidden flex flex-col items-start gap-2 pointer-events-none select-none max-w-[calc(100vw-1.5rem)]"
+  class="fixed bottom-3 sm:bottom-4 left-3 sm:left-4 z-40 {$hudStore.hudVisible ? 'flex' : 'hidden'} flex-col items-start gap-2 pointer-events-none select-none max-w-[calc(100vw-1.5rem)]"
 >
   <!-- Event Log Drawer (opens above button in bottom-left corner) -->
   <div
@@ -84,7 +85,13 @@
       role="log"
       aria-live="polite"
       class="flex-1 overflow-y-auto space-y-1.5 text-xs font-medium pr-1 max-h-44 sm:max-h-56 {isDarkTheme ? 'text-slate-200' : 'text-slate-800'}"
-    ></div>
+    >
+      {#each $hudStore.events as entry (entry.id)}
+        <div class="border-l-2 border-indigo-400 pl-2 py-0.5" use:animateToastAccordionPush>
+          {@html entry.html}
+        </div>
+      {/each}
+    </div>
   </div>
 
   <!-- Bottom-Left Utility Pills (Event Log + Local Standing Leaderboard) -->

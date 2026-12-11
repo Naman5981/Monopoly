@@ -220,7 +220,6 @@ if (typeof window !== 'undefined') {
 export function updateModalSlice(modalKey, patch) {
   modalStore.update(state => {
     const updatedSlice = { ...state[modalKey], ...patch };
-    syncModalDom(modalKey, updatedSlice);
     return {
       ...state,
       [modalKey]: updatedSlice
@@ -237,7 +236,7 @@ export function closeAllModalsInStore() {
       buyout: { ...state.buyout, visible: false },
       inspector: { ...state.inspector, visible: false, isPinned: false, anchorPos: null },
       chanceWheel: { ...state.chanceWheel, visible: false, resultVisible: false },
-      festivalBoost: { ...state.festivalBoost, visible: false, noPropertiesVisible: false },
+      festivalBoost: { ...state.festivalBoost, visible: false, noPropertiesVisible: false, bannerVisible: false },
       buyCity: { ...state.buyCity, visible: false },
       upgradeCity: { ...state.upgradeCity, visible: false },
       sellCities: { ...state.sellCities, visible: false },
@@ -252,131 +251,10 @@ export function closeAllModalsInStore() {
       monopolyCelebration: { ...state.monopolyCelebration, visible: false },
       setup: { ...state.setup, visible: false }
     };
-    for (const key of Object.keys(nextState)) {
-      syncModalDom(key, nextState[key]);
-    }
     return nextState;
   });
 }
 
-/**
- * Synchronizes DOM classes with reactive store state for backward compatibility with animation & test runners.
- */
-function syncModalDom(modalKey, slice) {
-  if (typeof document === 'undefined') return;
-
-  const toggleElementVisibility = (id, isVisible) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (isVisible) {
-      el.style.removeProperty('display');
-      el.style.removeProperty('pointer-events');
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-    } else {
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-  };
-
-  switch (modalKey) {
-    case 'buyout': {
-      toggleElementVisibility('modal-buyout-city', slice.visible);
-      const passBtn = document.getElementById('btn-pass-buyout');
-      if (passBtn && slice.secondsLeft !== undefined) {
-        passBtn.innerHTML = `PASS (${slice.secondsLeft}s)`;
-      }
-      break;
-    }
-    case 'inspector': {
-      const el = document.getElementById('modal-tile-inspector');
-      if (el) {
-        if (slice.visible) {
-          el.style.removeProperty('display');
-          el.classList.remove('hidden');
-          el.classList.add('flex');
-        } else {
-          el.classList.add('hidden');
-          el.classList.remove('flex');
-        }
-      }
-      break;
-    }
-    case 'chanceWheel': {
-      toggleElementVisibility('modal-chance-wheel', slice.visible);
-      toggleElementVisibility('modal-chance-result', slice.resultVisible);
-      break;
-    }
-    case 'festivalBoost': {
-      toggleElementVisibility('modal-festival-boost', slice.visible);
-      toggleElementVisibility('modal-festival-no-properties', slice.noPropertiesVisible);
-      if (slice.bannerVisible !== undefined) {
-        toggleElementVisibility('festival-select-banner', slice.bannerVisible);
-      }
-      break;
-    }
-    case 'buyCity': {
-      toggleElementVisibility('modal-buy-city', slice.visible);
-      break;
-    }
-    case 'upgradeCity': {
-      toggleElementVisibility('modal-upgrade-city', slice.visible);
-      break;
-    }
-    case 'sellCities': {
-      toggleElementVisibility('modal-sell-cities', slice.visible);
-      const subtitleEl = document.getElementById('sell-cities-creditor-subtitle');
-      if (subtitleEl && slice.creditorSubtitle !== undefined) subtitleEl.textContent = slice.creditorSubtitle;
-      const rentDueEl = document.getElementById('sell-cities-rent-due');
-      if (rentDueEl && slice.rentDueFormatted !== undefined) rentDueEl.textContent = slice.rentDueFormatted;
-      const curCashEl = document.getElementById('sell-cities-current-cash');
-      if (curCashEl && slice.currentCashFormatted !== undefined) curCashEl.textContent = slice.currentCashFormatted;
-      const deficitEl = document.getElementById('sell-cities-deficit');
-      if (deficitEl && slice.deficitFormatted !== undefined) deficitEl.textContent = slice.deficitFormatted;
-      break;
-    }
-    case 'auction': {
-      toggleElementVisibility('modal-auction', slice.visible);
-      break;
-    }
-    case 'rules': {
-      toggleElementVisibility('modal-rules', slice.visible);
-      break;
-    }
-    case 'victory': {
-      toggleElementVisibility('modal-victory', slice.visible);
-      break;
-    }
-    case 'resumeMatch': {
-      toggleElementVisibility('modal-resume-match', slice.visible);
-      break;
-    }
-    case 'disconnectNotice': {
-      toggleElementVisibility('modal-disconnect-notice', slice.visible);
-      break;
-    }
-    case 'confirmExitLobby': {
-      toggleElementVisibility('modal-confirm-exit-lobby', slice.visible);
-      break;
-    }
-    case 'reconnectGrace': {
-      toggleElementVisibility('modal-reconnect-grace', slice.visible);
-      break;
-    }
-    case 'leaderboard': {
-      toggleElementVisibility('modal-leaderboard', slice.visible);
-      break;
-    }
-    case 'monopolyCelebration': {
-      toggleElementVisibility('modal-monopoly-celebration', slice.visible);
-      break;
-    }
-    case 'editName': {
-      toggleElementVisibility('modal-edit-name', slice.visible);
-      break;
-    }
-  }
-}
 
 export function openEditNameModal(initialName = '', playerIdx = 0) {
   updateModalSlice('editName', {

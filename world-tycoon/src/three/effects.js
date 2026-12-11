@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { playSFX } from '../game/audio.js';
 import { matchSettings } from '../game/state.js';
+import { addHudEffect } from '../svelte/stores/hudEffectsStore.js';
 import { updateHudState } from '../svelte/stores/hudStore.js';
 import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
 import { setSkyDomeTheme } from './environment/skyDome.js';
@@ -67,18 +68,13 @@ const FIREWORK_PALETTES = [
 ];
 
 function initConfetti() {
-  if (confettiCanvas) return;
-  confettiCanvas = document.createElement('canvas');
-  confettiCanvas.id = 'confetti-canvas';
-  confettiCanvas.style.position = 'fixed';
-  confettiCanvas.style.inset = '0';
-  confettiCanvas.style.pointerEvents = 'none';
-  confettiCanvas.style.zIndex = '999';
-  document.body.appendChild(confettiCanvas);
-
-  confettiCtx = confettiCanvas.getContext('2d');
+  if (confettiCtx) return true;
+  confettiCanvas = typeof document === 'undefined' ? null : document.getElementById('confetti-canvas');
+  confettiCtx = confettiCanvas?.getContext('2d');
+  if (!confettiCtx) return false;
   resizeConfetti();
   window.addEventListener('resize', resizeConfetti);
+  return true;
 }
 
 function resizeConfetti() {
@@ -95,7 +91,7 @@ function isReducedMotion() {
 
 export function fireConfettiBurst(x = window.innerWidth / 2, y = window.innerHeight / 2, count = 75) {
   if (isReducedMotion()) return;
-  initConfetti();
+  if (!initConfetti()) return;
   const colors = ['#6366f1', '#f59e0b', '#10b981', '#ec4899', '#38bdf8', '#f43f5e', '#fde047', '#ffffff'];
 
   for (let i = 0; i < count; i++) {
@@ -124,7 +120,7 @@ export function fireConfettiBurst(x = window.innerWidth / 2, y = window.innerHei
 
 function fireDualSideConfettiCannons() {
   if (isReducedMotion()) return;
-  initConfetti();
+  if (!initConfetti()) return;
   const w = confettiCanvas.width;
   const h = confettiCanvas.height;
   const colors = ['#fbbf24', '#f59e0b', '#f43f5e', '#10b981', '#38bdf8', '#a855f7', '#ffffff', '#fde047'];
@@ -173,7 +169,7 @@ function fireDualSideConfettiCannons() {
 }
 
 function launchFireworkRocket(startX, targetY, colors) {
-  initConfetti();
+  if (!initConfetti()) return;
   const w = confettiCanvas.width;
   const h = confettiCanvas.height;
   const x = startX !== undefined ? startX : w * (0.15 + Math.random() * 0.7);
@@ -252,12 +248,10 @@ function explodeFireworkRocket(rocket) {
 }
 
 export function startVictoryCelebration(winner) {
-  initConfetti();
+  playSFX('win');
+  if (!initConfetti()) return;
   celebrationActive = true;
   if (victoryCelebrationTimer) clearInterval(victoryCelebrationTimer);
-
-  // 1. Play royal victory fanfare with synthesized crowd cheering
-  playSFX('win');
 
   // 2. Initial grand celebration salvo
   fireDualSideConfettiCannons();
@@ -427,41 +421,12 @@ export function spawnAnimatedReaction(type = 'money', startX, startY) {
   const count = type === 'money' ? 8 : type === 'fire' ? 12 : (type === 'sweat' || type === 'hurt') ? 4 : 1;
 
   for (let i = 0; i < count; i++) {
-    const el = document.createElement('div');
-    el.style.position = 'fixed';
-    el.style.left = `${x + (Math.random() - 0.5) * 60}px`;
-    el.style.top = `${y + (Math.random() - 0.5) * 60}px`;
-    el.style.fontSize = type === 'tomato' ? '38px' : '32px';
-    el.style.pointerEvents = 'none';
-    el.style.zIndex = '130';
-    el.style.filter = 'drop-shadow(0 4px 8px rgba(0,0,0,0.25))';
-    el.style.willChange = 'transform, opacity';
-    el.style.transition = 'transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.9s ease-out';
-
-    const emojiMap = {
-      tomato: '🍅',
-      money: '💸',
-      cash: '💰',
-      fire: '🔥',
-      sunglasses: '😎',
-      cry: '😭',
-      rocket: '🚀',
-      star: '⭐',
-      sweat: '💦',
-      hurt: '💥',
-      dizzy: '😵'
-    };
-    el.textContent = emojiMap[type] || '✨';
-    document.body.appendChild(el);
-
-    requestAnimationFrame(() => {
-      const offsetX = (Math.random() - 0.5) * 160;
-      const offsetY = -(60 + Math.random() * 120);
-      el.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${1.1 + Math.random() * 0.4}) rotate(${(Math.random() - 0.5) * 60}deg)`;
-      el.style.opacity = '0';
+    addHudEffect({
+      kind: 'reaction',
+      type,
+      left: x + (Math.random() - 0.5) * 60,
+      top: y + (Math.random() - 0.5) * 60
     });
-
-    setTimeout(() => el.remove(), 950);
   }
 }
 

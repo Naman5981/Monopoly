@@ -60,14 +60,6 @@ export function openChanceWheelModal(isDoubles, targetPlayerIdx = null) {
     canvas.style.transform = 'rotate(0deg)';
   }
 
-  // Ensure result popup is closed
-  const resModal = document.getElementById('modal-chance-result');
-  if (resModal) {
-    resModal.classList.add('hidden');
-    resModal.classList.remove('flex');
-    resModal.style.setProperty('display', 'none', 'important');
-  }
-
   try {
     drawChanceWheelCanvas();
   } catch (err) {
@@ -91,13 +83,6 @@ export function openChanceWheelModal(isDoubles, targetPlayerIdx = null) {
     playerName,
     cardText: isLocalUser ? 'Draw a card to test your luck!' : `${playerName} is testing their luck on Chance!`
   });
-
-  const resText = document.getElementById('chance-result-text');
-  if (resText) {
-    resText.textContent = isLocalUser
-      ? 'Draw a card to test your luck!'
-      : `${playerName} is testing their luck on the Wheel!`;
-  }
 
   if (isAI) {
     setStatusPill(`🃏 <strong>${playerName}</strong> is drawing & spinning the Chance Wheel...`, { isThinking: true, playerIdx: pIdx });

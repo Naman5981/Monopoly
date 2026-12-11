@@ -1,3 +1,4 @@
+import { getModalSlice, updateModalSlice } from '../src/svelte/stores/modalStore.js';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupBrowserMocks } from './setup.js';
@@ -49,7 +50,7 @@ describe('World Festival Boost & 3D Breathing Property Highlights (/better-inter
     document.getElementById('landing-setup-screen').classList.add('hidden');
     document.getElementById('modal-festival-boost').classList.add('hidden');
     document.getElementById('modal-festival-no-properties').classList.add('hidden');
-    document.getElementById('festival-select-banner').classList.add('hidden');
+    updateModalSlice('festivalBoost', { bannerVisible: false });
   });
 
   afterEach(() => {
@@ -68,13 +69,12 @@ describe('World Festival Boost & 3D Breathing Property Highlights (/better-inter
         isDoubles: false,
       });
 
-      const noPropModal = document.getElementById('modal-festival-no-properties');
-      assert.equal(noPropModal.classList.contains('hidden'), false);
+      assert.equal(getModalSlice('festivalBoost').noPropertiesVisible, true);
       assert.equal(gameState.phase, 'MODAL');
 
       // Dismiss alert modal
       closeFestivalNoPropertiesModal();
-      assert.equal(noPropModal.classList.contains('hidden'), true);
+      assert.equal(getModalSlice('festivalBoost').noPropertiesVisible, false);
       assert.equal(concludedActionDoubles, false);
       assert.equal(gameState.phase, 'END');
     });
@@ -101,11 +101,10 @@ describe('World Festival Boost & 3D Breathing Property Highlights (/better-inter
       assert.equal(gameState.phase, 'FESTIVAL_SELECT');
 
       const modal = document.getElementById('modal-festival-boost');
-      const banner = document.getElementById('festival-select-banner');
 
       // The modal remains closed on landing so board stays completely unobstructed for 3D clicking
-      assert.equal(modal.classList.contains('hidden'), true);
-      assert.equal(banner.classList.contains('hidden'), false);
+      assert.equal(getModalSlice('festivalBoost').visible, false);
+      assert.equal(!getModalSlice('festivalBoost').bannerVisible, false);
     });
 
     it('allows player to open modal card view on demand from banner and close it freely', () => {
@@ -113,16 +112,15 @@ describe('World Festival Boost & 3D Breathing Property Highlights (/better-inter
       openFestivalBoostModal(owned, false, 0);
 
       assert.equal(gameState.phase, 'FESTIVAL_SELECT');
-      const modal = document.getElementById('modal-festival-boost');
-      assert.equal(modal.classList.contains('hidden'), true);
+      assert.equal(getModalSlice('festivalBoost').visible, false);
 
       // Player opens list modal from top helper banner
       window.openFestivalBoostModalFromBanner();
-      assert.equal(modal.classList.contains('hidden'), false);
+      assert.equal(getModalSlice('festivalBoost').visible, true);
 
       // Player closes modal to pick directly on 3D board
       closeFestivalBoostModal(false);
-      assert.equal(modal.classList.contains('hidden'), true);
+      assert.equal(getModalSlice('festivalBoost').visible, false);
       assert.equal(gameState.phase, 'FESTIVAL_SELECT'); // Remains active for 3D clicking!
     });
 
@@ -140,8 +138,7 @@ describe('World Festival Boost & 3D Breathing Property Highlights (/better-inter
       const boostedRent = calculateTileRent(27);
       assert.equal(boostedRent, baseRent * 2);
 
-      const banner = document.getElementById('festival-select-banner');
-      assert.equal(banner.classList.contains('hidden'), true);
+      assert.equal(!getModalSlice('festivalBoost').bannerVisible, true);
       assert.equal(concludedActionDoubles, false);
       assert.equal(gameState.phase, 'END');
     });

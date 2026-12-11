@@ -1,4 +1,5 @@
 <script>
+  import { animateToastAccordionPush } from '../../ui/anim/common.js';
   import { hudStore } from '../stores/hudStore.js';
   import { modalStore, isAnyModalOpen } from '../stores/modalStore.js';
   import PushButton from '../components/PushButton.svelte';
@@ -18,7 +19,7 @@
 
   // Turn timer ring math: circumference is 113
   let timerOffset = $derived(
-    113 - ((state.turnTimeLeft || 15) / (state.turnMax || 15)) * 113
+    113 - ((state.turnTimeLeft ?? 15) / (state.turnMax || 15)) * 113
   );
 
   let formattedText = $derived.by(() => {
@@ -47,14 +48,14 @@
 
 <!-- Turn Lock Notification Toast -->
 {#if state.toast?.visible}
-  <div id="turn-lock-toast" role="status" aria-live="polite" class="turn-lock-toast flex items-center gap-2">
+  <div id="turn-lock-toast" use:animateToastAccordionPush role="status" aria-live="polite" class="turn-lock-toast flex items-center gap-2">
     <i class="fa-solid fa-lock text-amber-400"></i>
     <span>{state.toast.text || 'Wait for your turn!'}</span>
   </div>
 {/if}
 
 <!-- Unified Bottom Action Dock -->
-<div id="hud-bottom-status-wrap" data-roll-active={state.rollButton?.visible ? 'true' : 'false'} class="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 hidden flex flex-col items-center gap-2.5 pointer-events-none w-full max-w-xl px-4 transition-[transform,opacity] duration-300">
+<div id="hud-bottom-status-wrap" data-roll-active={state.rollButton?.visible ? 'true' : 'false'} class="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 {state.hudVisible ? 'flex' : 'hidden'} flex-col items-center gap-2.5 pointer-events-none w-full max-w-xl px-4 transition-[transform,opacity] duration-300">
   <!-- Status Pill (hidden when a bottom action dock is open so it never peeks behind) -->
   <button type="button" id="hud-status-pill" onclick={onStatusPill} aria-label="Open activity log or roll dice" class="hud-status-pill pointer-events-auto cursor-pointer transition-[transform,filter,opacity] duration-150 hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 {hideStatusPillForDock ? 'opacity-0 pointer-events-none' : ''}" title="Click to roll dice or view activity log">
     <div class="hud-status-pill-avatar shrink-0">
@@ -93,7 +94,8 @@
           size="sm"
           className="max-sm:static max-sm:mr-2 sm:absolute sm:right-full sm:mr-3"
           frontClass="whitespace-nowrap"
-          title="Pay 150K bail to exit Island immediately"
+          disabled={!state.bailButton.canAfford}
+          title={state.bailButton.title}
         >
           <i class="fa-solid fa-lock-open text-sm" aria-hidden="true"></i>
           <span id="bottom-bail-label">{state.bailButton.label || 'Pay 150K Bail'}</span>
@@ -121,7 +123,7 @@
           <circle class="hud-turn-timer-bg" cx="22" cy="22" r="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="4.5"></circle>
           <circle cx="22" cy="22" r="18" fill="none" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset={timerOffset}></circle>
         </svg>
-        <span class="hud-turn-timer-text absolute font-rounded font-extrabold text-base text-slate-800 tabular-nums">
+        <span id="turn-timer-text" class="hud-turn-timer-text absolute font-rounded font-extrabold text-base text-slate-800 tabular-nums">
           {state.turnTimeLeft !== undefined ? state.turnTimeLeft : 15}
         </span>
       </div>

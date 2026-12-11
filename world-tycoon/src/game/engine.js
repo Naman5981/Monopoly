@@ -56,6 +56,7 @@ import {
 import { stopVictoryCelebration } from '../three/effects.js';
 import { resetAllPlayerPortraitMoods } from '../ui/portraitRenderer.js';
 import { updateHudState } from '../svelte/stores/hudStore.js';
+import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
 import { updateModalSlice } from '../svelte/stores/modalStore.js';
 import { animateDoublesBurstBanner, animateBuyoutHostileStamp } from '../ui/anim.js';
 import { saveCurrentMatchToStorage, clearSavedMatch } from './persistence.js';
@@ -651,20 +652,8 @@ export function startNewMatch() {
     botCallout: { visible: false, text: '', colorHex: '#f97316', playerIdx: null, key: 0 },
     isCameraOffCenter: false
   });
-  if (typeof document !== 'undefined') {
-    document.querySelectorAll('.bankruptcy-eliminated-stamp, .island-iron-bars').forEach(el => el.remove());
-    const logList = document.getElementById('event-log-list');
-    if (logList) logList.innerHTML = '';
-  }
-  document.getElementById('modal-setup')?.classList.add('hidden');
-  document.getElementById('modal-setup')?.classList.remove('flex');
-
-  const landing = document.getElementById('landing-setup-screen');
-  if (landing) {
-    landing.classList.add('hidden');
-    landing.classList.remove('flex');
-    landing.style.setProperty('display', 'none', 'important');
-  }
+  updateHudState({ events: [] });
+  updateLobbyStore({ visible: false });
 
   cancelAllGameTimers();
   clearSavedMatch();
@@ -689,8 +678,6 @@ export function startNewMatch() {
   const editionName = matchSettings.boardEdition === 'rajasthan' ? 'Rajasthan Edition' : 'World Cities Edition';
   logEvent(`🎲 <strong>New Match Started (${editionName})!</strong> All players begin with <strong>${fmtMoney(matchSettings.startingCash || 2000000)}</strong>.`);
   refreshActivePlayerTurnStatus();
-  const statusWrap = document.getElementById('hud-bottom-status-wrap');
-  if (statusWrap) statusWrap.classList.remove('hidden');
   saveCurrentMatchToStorage();
 
   if (networkState.isMultiplayer && networkState.isHost) {

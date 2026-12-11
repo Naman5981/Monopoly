@@ -3,6 +3,8 @@
  * Mouse and pointer interaction: raycasting, drag-orbit board rotation, hover tooltips, and tile clicking.
  */
 
+import { get } from 'svelte/store';
+import { getModalSlice } from '../../svelte/stores/modalStore.js';
 import * as THREE from 'three';
 import { context } from './context.js';
 import { cameraState, getDefaultBoardZoom, applyZoomAtPoint, handleMouseWheelZoom, handleCameraWindowResize, updateIsometricCamera } from './camera.js';
@@ -13,7 +15,7 @@ import { calculateTileRent } from '../../game/rules.js';
 import { triggerTileButtonPress } from '../board/tilePress.js';
 import { BASE_TILE_Y } from '../board/coords.js';
 import { networkState } from '../../network/p2pState.js';
-import { showTileTooltip, hideTileTooltip } from '../../svelte/stores/hudStore.js';
+import { hudStore, showTileTooltip, hideTileTooltip } from '../../svelte/stores/hudStore.js';
 
 function isCameraZoomed() {
   const threshold = getDefaultBoardZoom() + 0.05;
@@ -136,11 +138,9 @@ export function handleCanvasHover(event) {
       const isLocalActorTurn = networkState?.isMultiplayer
         ? gameState.currentPlayerIdx === networkState.localPlayerIdx
         : !gameState.players?.[gameState.currentPlayerIdx]?.isAI;
-      const flightBanner = document.getElementById('world-tour-banner');
-      const isFlightBannerActive = Boolean(flightBanner && !flightBanner.classList.contains('hidden'));
+      const isFlightBannerActive = get(hudStore).flightBannerVisible;
       const isWorldTourActive = isLocalActorTurn && ((gameState.phase === 'WORLD_TOUR') || isFlightBannerActive);
-      const festivalBanner = document.getElementById('festival-select-banner');
-      const isFestivalBannerActive = Boolean(festivalBanner && !festivalBanner.classList.contains('hidden'));
+      const isFestivalBannerActive = getModalSlice('festivalBoost').bannerVisible;
       const isFestivalSelectActive = isLocalActorTurn && ((gameState.phase === 'FESTIVAL_SELECT') || isFestivalBannerActive);
 
       // Tactile button hover response: elevate hovered tile (0.24 in World Tour, 0.08 in standard play)

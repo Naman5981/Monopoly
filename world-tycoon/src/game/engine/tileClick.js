@@ -4,6 +4,9 @@
  * Routes tile interaction based on active phase (World Tour flight, Festival boost, or Deed Inspector).
  */
 
+import { hudStore } from '../../svelte/stores/hudStore.js';
+import { get } from 'svelte/store';
+import { getModalSlice } from '../../svelte/stores/modalStore.js';
 import { BOARD_TILES } from '../data.js';
 import { gameState } from '../state.js';
 import { networkState } from '../../network/p2pState.js';
@@ -19,8 +22,7 @@ export function handleTileClick(tileId) {
     ? gameState.currentPlayerIdx === networkState.localPlayerIdx
     : !gameState.players[gameState.currentPlayerIdx]?.isAI;
 
-  const flightBanner = typeof document !== 'undefined' ? document.getElementById('world-tour-banner') : null;
-  const isFlightBannerActive = Boolean(flightBanner && !flightBanner.classList.contains('hidden'));
+  const isFlightBannerActive = get(hudStore).flightBannerVisible;
 
   // World Tour destination selection phase or visible flight banner failsafe
   if (gameState.phase === 'WORLD_TOUR' || isFlightBannerActive) {
@@ -41,8 +43,7 @@ export function handleTileClick(tileId) {
   }
 
   // Festival boost selection phase or visible festival banner failsafe
-  const festivalBanner = typeof document !== 'undefined' ? document.getElementById('festival-select-banner') : null;
-  const isFestivalBannerActive = Boolean(festivalBanner && !festivalBanner.classList.contains('hidden'));
+  const isFestivalBannerActive = getModalSlice('festivalBoost').bannerVisible;
   if (gameState.phase === 'FESTIVAL_SELECT' || isFestivalBannerActive) {
     if (isHumanTurn) {
       gameState.phase = 'FESTIVAL_SELECT';

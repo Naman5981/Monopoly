@@ -3,6 +3,7 @@
  * World Tour airline flight mode, intermediate START bonuses, and 3D flight animations.
  */
 
+import { updateHudState } from '../../svelte/stores/hudStore.js';
 import { BOARD_TILES } from '../data.js';
 import { gameState, matchSettings } from '../state.js';
 import { playSFX } from '../audio.js';
@@ -31,8 +32,7 @@ export async function executeWorldTourFlight(destTileId, isRemote = false, expli
   }
 
   setFlightModeHighlights(false);
-  document.getElementById('world-tour-banner')?.classList.add('hidden');
-  document.getElementById('world-tour-banner')?.classList.remove('flex');
+  updateHudState({ flightBannerVisible: false });
   if (typeof window !== 'undefined' && typeof window.closeInspectorModal === 'function') {
     window.closeInspectorModal();
   }

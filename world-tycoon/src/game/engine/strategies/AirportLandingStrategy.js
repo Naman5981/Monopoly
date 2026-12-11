@@ -3,6 +3,7 @@
  * Strategy for landing on World Tour Airport tile.
  */
 
+import { updateHudState } from '../../../svelte/stores/hudStore.js';
 import { ITileLandingStrategy } from './ITileLandingStrategy.js';
 import { BOARD_TILES } from '../../data.js';
 import { gameState, matchSettings, isHumanTurnActionable } from '../../state.js';
@@ -84,15 +85,13 @@ export class AirportLandingStrategy extends ITileLandingStrategy {
 
     if (isLocalHumanTurn) {
       setFlightModeHighlights(true);
-      document.getElementById('world-tour-banner')?.classList.remove('hidden');
-      document.getElementById('world-tour-banner')?.classList.add('flex');
+      updateHudState({ flightBannerVisible: true });
       showSpeechBubble('Click any tile to fly there!', 4000);
       setStatusPill(`✈️ <strong>${player.name}</strong>: Click any tile on the board to fly immediately!`, { isThinking: false, playerIdx });
       updateRollButtonsUI(isHumanTurnActionable());
     } else {
       setFlightModeHighlights(false);
-      document.getElementById('world-tour-banner')?.classList.add('hidden');
-      document.getElementById('world-tour-banner')?.classList.remove('flex');
+      updateHudState({ flightBannerVisible: false });
       showSpeechBubble(`${player.name} is choosing a flight destination...`, 3500);
       setStatusPill(`✈️ Waiting for <strong>${player.name}</strong> to choose flight destination...`, { isThinking: true, playerIdx });
       updateRollButtonsUI(false);

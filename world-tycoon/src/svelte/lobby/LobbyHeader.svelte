@@ -3,6 +3,7 @@
    * svelte/lobby/LobbyHeader.svelte
    * Declarative lobby top bar: navigation, player profile capsule, logo, version pill, rules, and sound controls.
    */
+  import { hudStore } from '../stores/hudStore.js';
   import { lobbyStore } from '../stores/lobbyStore.js';
   import { BUILD_CONFIG, isLocalDevEnvironment } from '../../game/buildConfig.js';
   import { isDocumentFullscreen, toggleFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
@@ -109,10 +110,10 @@
     </button>
     <div class="h-[38px] flex items-center gap-1.5 bg-white/95 backdrop-blur-xs px-2.5 rounded-full shadow-md border-2 border-white flex-shrink-0" title="Adjust Sound Volume">
       <button onclick={toggleSound} id="setup-btn-sound" class="text-slate-700 hover:text-slate-900 cursor-pointer flex items-center justify-center p-1 rounded-full hover:bg-slate-100/80 active:scale-95 flex-shrink-0" title="Mute / Unmute Sound" aria-label="Mute or Unmute Sound">
-        <i id="setup-btn-sound-icon" class="fa-solid {state.soundEnabled && state.soundVolume > 0 ? (state.soundVolume >= 50 ? 'fa-volume-high' : 'fa-volume-low') : 'fa-volume-xmark'} text-xs text-sky-600"></i>
+        <i id="setup-btn-sound-icon" class="fa-solid {$hudStore.soundEnabled && $hudStore.soundVolume > 0 ? ($hudStore.soundVolume >= 50 ? 'fa-volume-high' : 'fa-volume-low') : 'fa-volume-xmark text-rose-500'} text-xs"></i>
       </button>
-      <input type="range" id="setup-sound-slider" min="0" max="100" value={state.soundVolume ?? 75} oninput={onVolumeInput} class="sound-slider hidden sm:inline-block w-14 sm:w-18 flex-shrink-0" title="Slide to adjust volume" aria-label="Volume Slider" />
-      <span id="setup-sound-volume-val" class="hidden sm:inline-block text-[11px] font-black tabular-nums text-slate-700 w-7 text-right flex-shrink-0">{state.soundVolume ?? 75}%</span>
+      <input type="range" id="setup-sound-slider" min="0" max="100" value={$hudStore.soundVolume ?? 75} oninput={onVolumeInput} class="sound-slider hidden sm:inline-block w-14 sm:w-18 flex-shrink-0" title="Slide to adjust volume" aria-label="Volume Slider" />
+      <span id="setup-sound-volume-val" class="hidden sm:inline-block text-[11px] font-black tabular-nums text-slate-700 w-7 text-right flex-shrink-0">{$hudStore.soundVolume ?? 75}%</span>
     </div>
     <button
       id="btn-lobby-fullscreen"
