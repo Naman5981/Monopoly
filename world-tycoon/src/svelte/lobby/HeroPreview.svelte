@@ -4,6 +4,7 @@
    * Declarative 3D Hero stage, archetype switcher, candy color swatches, and game mode cards.
    */
   import { lobbyStore } from '../stores/lobbyStore.js';
+  import LobbyPlayArea from './LobbyPlayArea.svelte';
   import LobbyNetworkStatus from './LobbyNetworkStatus.svelte';
   import PushButton from '../components/PushButton.svelte';
   import { onMount } from 'svelte';
@@ -30,6 +31,7 @@
     { hex: '#06b6d4', charColor: 0x06b6d4, name: 'Turquoise' }
   ];
 
+  let { compact = false } = $props();
   let canvasEl = $state(null);
   const state = $derived($lobbyStore);
 
@@ -37,14 +39,6 @@
     state.players?.[state.selectedPlayerIdx || 0] || state.players?.[0] || {}
   );
   const isTitle = $derived(state.currentView === 'title');
-  const summaryCash = $derived.by(() => {
-    const amt = Number(state.startingCash || 1500000);
-    return amt >= 1000000 ? `$${(amt / 1000000).toFixed(amt % 1000000 === 0 ? 0 : 1)}M` : `$${Math.round(amt / 1000)}K`;
-  });
-  const summaryBoard = $derived(state.boardEdition === 'rajasthan' ? 'Rajasthan' : 'World Tour');
-  const summaryMode = $derived(state.isTeamMode ? 'Team Mode' : 'Solo FFA');
-  const summaryDuration = $derived(`${state.matchDuration || 15}m`);
-
   onMount(() => {
     const canvas = canvasEl || document.getElementById('lobby-avatar-3d-canvas');
     if (canvas && typeof initLobbyHeroStage === 'function') {
@@ -291,22 +285,10 @@
     {:else}
       <!-- B. Lobby Setup Actions (Match Summary + START MATCH & Multiplayer Room Hero Capsule) -->
       <div id="lobby-setup-actions" class="w-full max-w-sm flex flex-col items-center gap-2.5 mt-1">
-        <div id="lobby-match-summary-strip" class="w-full grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-950/50 border border-white/15 backdrop-blur-xs">
-          <div class="text-center py-1 px-1.5 rounded-xl bg-white/5">
-            <span class="block text-[9px] font-extrabold tracking-widest uppercase text-slate-400">MODE</span>
-            <span class="block text-[11px] font-black text-white truncate">{summaryMode}</span>
-          </div>
-          <div class="text-center py-1 px-1.5 rounded-xl bg-white/5">
-            <span class="block text-[9px] font-extrabold tracking-widest uppercase text-slate-400">BOARD</span>
-            <span class="block text-[11px] font-black text-white truncate">{summaryBoard}</span>
-          </div>
-          <div class="text-center py-1 px-1.5 rounded-xl bg-white/5">
-            <span class="block text-[9px] font-extrabold tracking-widest uppercase text-slate-400">CAPITAL</span>
-            <span class="block text-[11px] font-black text-white truncate">{summaryCash} • {summaryDuration}</span>
-          </div>
-        </div>
         <LobbyNetworkStatus variant="room" />
-        <LobbyNetworkStatus variant="play" />
+        {#if !compact}
+          <LobbyPlayArea />
+        {/if}
       </div>
     {/if}
   </div>

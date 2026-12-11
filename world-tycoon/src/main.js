@@ -637,7 +637,7 @@ function initApp() {
         return;
       }
     }
-    if (e.key === 'Tab' || e.key === 'l' || e.key === 'L') {
+    if ((e.key === 'Tab' && !isAnyModalOpen()) || e.key === 'l' || e.key === 'L') {
       if (gameState.gameStarted && gameState.phase !== 'SETUP') {
         e.preventDefault();
         toggleLeaderboardModal();

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { get } from 'svelte/store';
 
 test.beforeEach(() => {
   if (typeof globalThis.requestAnimationFrame === 'undefined') {
@@ -37,7 +38,7 @@ test.beforeEach(() => {
 
 test('Instant Cash Reflection & Synchronization Suite (/bug-hunter)', async (t) => {
   const { gameState, displayedCash, matchSettings } = await import('../src/game/state.js');
-  const { renderCornerHUDs } = await import('../src/ui/hud/cards.js');
+  const { animateRentTransferOnHUD, renderCornerHUDs } = await import('../src/ui/hud/cards.js');
   const { hudStore } = await import('../src/svelte/stores/hudStore.js');
   const { StartLandingStrategy } = await import('../src/game/engine/strategies/StartLandingStrategy.js');
   const { applyChancePrize } = await import('../src/game/engine/chance.js');
@@ -67,6 +68,51 @@ test('Instant Cash Reflection & Synchronization Suite (/bug-hunter)', async (t) 
     assert.ok(p0Card, 'Player 0 card exists');
     assert.equal(p0Card.cashFormatted, '2.4M', 'Player 0 cash reflects +400k addition immediately');
     assert.equal(displayedCash[0], 2400000, 'displayedCash is synchronized with player.cash');
+  });
+
+  await t.test('starts pawn hurt and the debit pop before credit feedback, then settles on the first bill', async () => {
+    const { context } = await import('../src/three/core/context.js');
+    const { hudEffects, clearHudEffects } = await import('../src/svelte/stores/hudEffectsStore.js');
+    const { updateHudState } = await import('../src/svelte/stores/hudStore.js');
+    const { dismissBanner } = await import('../src/svelte/stores/bannerStore.js');
+    const previousLookup = document.getElementById;
+    const previousPawn = context.playerMeshes[0];
+    const previousTestFlag = globalThis.__WT_TEST__;
+    const pawn = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, z: 0 }, userData: {} };
+    const card = {
+      classList: { add() {}, remove() {} },
+      getBoundingClientRect: () => ({ left: 100, top: 100, width: 100, height: 50 })
+    };
+
+    document.getElementById = id => id.startsWith('hud-card-') ? card : previousLookup.call(document, id);
+    context.playerMeshes[0] = pawn;
+    globalThis.__WT_TEST__ = false;
+    updateHudState({ floatingCash: [] });
+
+    try {
+      let settled = false;
+      const transfer = animateRentTransferOnHUD(0, 1, 100000).then(() => { settled = true; });
+      const bills = get(hudEffects).filter(effect => effect.kind === 'rent');
+      assert.equal(pawn.userData.isHurt, true);
+      assert.equal(get(hudStore).floatingCash[0]?.isGain, false);
+      assert.ok(bills.length > 1);
+      assert.equal(get(hudStore).floatingCash.some(effect => effect.isGain), false);
+      await Promise.resolve();
+      assert.equal(settled, false);
+
+      bills[0].onLand();
+      await transfer;
+      bills[1].onLand();
+      assert.equal(settled, true);
+      assert.equal(get(hudStore).floatingCash.filter(effect => effect.isGain).length, 1);
+    } finally {
+      document.getElementById = previousLookup;
+      context.playerMeshes[0] = previousPawn;
+      globalThis.__WT_TEST__ = previousTestFlag;
+      clearHudEffects();
+      dismissBanner();
+      updateHudState({ floatingCash: [] });
+    }
   });
 
   await t.test('StartLandingStrategy updates cash and immediately syncs HUD to +350K', async () => {

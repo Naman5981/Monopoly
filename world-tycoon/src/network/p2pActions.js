@@ -5,6 +5,7 @@
 
 import { gameState, setupPlayers, lobbyPlayerCount, displayedCash } from '../game/state.js';
 import { logEvent, renderCornerHUDs, refreshActivePlayerTurnStatus, spawnFloatingCashOnHUD, setStatusPill } from '../ui/hud.js';
+import { consumeRentFeedback } from '../ui/hud/cards.js';
 import { playSFX } from '../game/audio.js';
 import { fmtMoney } from '../game/utils.js';
 import { spawnAnimatedReaction, fireConfettiBurst } from '../three/effects.js';
@@ -14,6 +15,7 @@ import {
   refreshTileAndGroup,
   refreshTilesAndGroups,
   showSpeechBubble,
+  triggerTokenHurtAnimation,
   spawnShatterDebris,
   triggerBoardShockwave,
   playFestivalCinematicFocus,
@@ -164,9 +166,12 @@ export function executeIncomingNetworkAction(msg) {
           displayedCash[msg.playerIdx] = debtor.cash;
           displayedCash[msg.ownerIdx] = creditor.cash;
         }
-        playSFX('cash');
-        spawnFloatingCashOnHUD(msg.playerIdx, `-${fmtMoney(paid)}`, false);
-        spawnFloatingCashOnHUD(msg.ownerIdx, `+${fmtMoney(paid)}`, true);
+        if (paid > 0 && !consumeRentFeedback(msg.playerIdx, msg.ownerIdx, msg.rent, msg.tileId)) {
+          triggerTokenHurtAnimation(msg.playerIdx);
+          playSFX('cash');
+          spawnFloatingCashOnHUD(msg.playerIdx, `-${fmtMoney(paid)}`, false);
+          spawnFloatingCashOnHUD(msg.ownerIdx, `+${fmtMoney(paid)}`, true);
+        }
         renderCornerHUDs();
         refreshActivePlayerTurnStatus();
       }

@@ -1,4 +1,5 @@
 <script>
+  let { compact = false } = $props();
   /**
    * svelte/lobby/LobbyRoster.svelte
    * Declarative left-column roster: Table players count badge, player setup cards list, and add/randomize actions.
@@ -51,6 +52,8 @@
 
 <div
   id="lobby-roster-column"
+  role={compact ? 'tabpanel' : undefined}
+  aria-labelledby={compact ? 'btn-mobile-tab-players' : undefined}
   class="col-span-12 lg:col-span-4 game-panel-card p-3 sm:p-4 2xl:p-5 flex flex-col justify-between shadow-xl h-auto lg:h-full max-h-full min-h-0"
 >
   <div class="min-h-0 flex flex-col">

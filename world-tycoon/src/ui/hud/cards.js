@@ -146,92 +146,93 @@ export function spawnFloatingCashOnHUD(playerIdx, text, isGain = true) {
   showFloatingCash({ text, isGain, left: clampedLeft, top: clampedTop });
 }
 
-/**
- * Animate cash deduction on payer HUD card, streaming flying bills across screen,
- * and cash receipt pulse on receiver HUD card.
- */
+const rentFeedback = new WeakMap();
+
+/** Match the authoritative packet to visual feedback already started on this client. */
+export function consumeRentFeedback(fromIdx, toIdx, amount, tileId) {
+  const player = gameState.players?.[fromIdx];
+  const feedback = player && rentFeedback.get(player);
+  if (!feedback || feedback.toIdx !== toIdx || feedback.amount !== amount ||
+      feedback.tileId !== tileId || performance.now() > feedback.expiresAt) {
+    return false;
+  }
+  rentFeedback.delete(player);
+  return true;
+}
+
+/** Start rent feedback now and resolve when the first bill reaches the creditor. */
 export function animateRentTransferOnHUD(fromIdx, toIdx, amount, tileObj = null) {
-  return new Promise(resolve => {
-    const fromCard = document.getElementById(`hud-card-${fromIdx}`);
-    const toCard = document.getElementById(`hud-card-${toIdx}`);
-    const fromPlayer = gameState.players[fromIdx];
-    const toPlayer = gameState.players[toIdx];
+  if (globalThis.__WT_TEST__) return Promise.resolve();
+  const fromPlayer = gameState.players[fromIdx];
+  const toPlayer = gameState.players[toIdx];
+  if (!fromPlayer || !toPlayer) return Promise.resolve();
 
-    if (globalThis.__WT_TEST__ || !fromCard || !toCard || !fromPlayer || !toPlayer) {
-      if (!globalThis.__WT_TEST__) {
-        spawnFloatingCashOnHUD(fromIdx, `-${fmtMoney(amount)}`, false);
-        spawnFloatingCashOnHUD(toIdx, `+${fmtMoney(amount)}`, true);
-      }
-      resolve();
-      return;
-    }
+  const wasInMatch = gameState.gameStarted;
+  const tile = tileObj || BOARD_TILES[fromPlayer.position];
+  if (networkState.isMultiplayer) {
+    rentFeedback.set(fromPlayer, { toIdx, amount, tileId: tile?.id, expiresAt: performance.now() + 3000 });
+  }
 
-    const fromRect = fromCard.getBoundingClientRect();
-    const toRect = toCard.getBoundingClientRect();
+  // Start the pawn recoil and the debit pop on the same frame as the first bill.
+  triggerTokenHurtAnimation(fromIdx);
+  playSFX('payRent');
+  setPlayerPortraitMood(fromIdx, 'crying', 3500);
+  spawnFloatingCashOnHUD(fromIdx, `-${fmtMoney(amount)} Rent`, false);
 
-    const startX = fromRect.left + fromRect.width / 2;
-    const startY = fromRect.top + fromRect.height / 2;
-    const endX = toRect.left + toRect.width / 2;
-    const endY = toRect.top + toRect.height / 2;
+  const cityName = tile?.name || 'CITY';
+  const groupColor = GROUP_META[tile?.group]?.colorHex || '#f59e0b';
+  showRentTransferBanner(fromPlayer.name, toPlayer.name, amount, fromIdx, toIdx, cityName, groupColor);
+  setStatusPill(`💸 <strong>${fromPlayer.name}</strong> is paying <strong>${fmtMoney(amount)}</strong> rent to <strong>${toPlayer.name}</strong>`, { isThinking: false, durationMs: 4500 });
 
-    // 1. Shake payer card, trigger 3D token hurt recoil, set mood reactions, and pop deduction text
-    fromCard.classList.add('hud-card-deduct');
-    playSFX('payRent');
-    setPlayerPortraitMood(fromIdx, 'crying', 3500);
+  const fromCard = document.getElementById(`hud-card-${fromIdx}`);
+  const toCard = document.getElementById(`hud-card-${toIdx}`);
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  function showReceipt() {
+    if ((wasInMatch && !gameState.gameStarted) ||
+        gameState.players[fromIdx] !== fromPlayer || gameState.players[toIdx] !== toPlayer) return;
+    playSFX('receiveRent');
     setPlayerPortraitMood(toIdx, 'smug', 3500);
-    spawnFloatingCashOnHUD(fromIdx, `-${fmtMoney(amount)} Rent`, false);
-    triggerTokenHurtAnimation(fromIdx);
+    spawnFloatingCashOnHUD(toIdx, `+${fmtMoney(amount)} Rent`, true);
+    if (toCard && !reducedMotion) animateHUDCardSpringAbsorb(toIdx);
+  }
 
-    // Update bottom-center status pill in real-time
-    setStatusPill(`💸 <strong>${fromPlayer.name}</strong> transferred <strong>${fmtMoney(amount)}</strong> rent to <strong>${toPlayer.name}</strong>`, { isThinking: false, durationMs: 4500 });
+  if (!fromCard || !toCard || reducedMotion) {
+    showReceipt();
+    return Promise.resolve();
+  }
 
-    const tile = tileObj || (fromPlayer && typeof fromPlayer.position === 'number' ? BOARD_TILES[fromPlayer.position] : null);
-    const cityName = tile?.name || 'CITY';
-    const groupColor = (tile?.group && GROUP_META[tile.group]) ? GROUP_META[tile.group].colorHex : '#f59e0b';
+  const fromRect = fromCard.getBoundingClientRect();
+  const toRect = toCard.getBoundingClientRect();
+  const duration = Math.round(620 / Math.max(1, matchSettings.gameSpeed || 1));
+  const flight = {
+    kind: 'rent',
+    startX: fromRect.left + fromRect.width / 2,
+    startY: fromRect.top + fromRect.height / 2,
+    endX: toRect.left + toRect.width / 2,
+    endY: toRect.top + toRect.height / 2,
+    duration
+  };
 
-    // 2. Display declarative Svelte rent settlement pill
-    showRentTransferBanner(fromPlayer.name, toPlayer.name, amount, fromIdx, toIdx, cityName, groupColor);
+  return new Promise(resolve => {
+    // A background tab or interrupted animation must still settle the transfer.
+    let hasLanded = false;
+    const fallback = setTimeout(firstArrival, duration + 150);
 
-    // 3. Staggered flying engraved Dollar Bills & Gold Coins with multi-particle ballistic spring physics
-    const billCount = 16;
-    const duration = 1450;
-    let landedCount = 0;
-
-    function handleBillLand() {
-      landedCount++;
-      if (landedCount === 1) {
-        toCard.classList.add('hud-card-receive');
-        playSFX('receiveRent');
-        animateHUDCardSpringAbsorb(toIdx);
-      } else if (landedCount % 4 === 0) {
-        playSFX('hop', 0.25);
-        animateHUDCardSpringAbsorb(toIdx);
+    function firstArrival() {
+      if (hasLanded) return;
+      hasLanded = true;
+      clearTimeout(fallback);
+      try {
+        showReceipt();
+      } finally {
+        resolve();
       }
     }
 
-    for (let i = 0; i < billCount; i++) {
-      addHudEffect({ kind: 'rent', startX, startY, endX, endY, duration, index: i, onLand: handleBillLand });
+    for (let index = 0; index < 8; index++) {
+      addHudEffect({ ...flight, index, onLand: firstArrival });
     }
-
-    // 4. When bills stream into receiver card
-    const totalFlightTime = billCount * 75 + duration;
-
-    setTimeout(() => {
-      fromCard.classList.remove('hud-card-deduct');
-      spawnFloatingCashOnHUD(toIdx, `+${fmtMoney(amount)} Rent`, true);
-
-      const fromEl = document.getElementById(`hud-cash-val-${fromIdx}`);
-      const toEl = document.getElementById(`hud-cash-val-${toIdx}`);
-      if (fromEl) fromEl.classList.add('text-rose-600');
-      if (toEl) toEl.classList.add('text-emerald-600');
-
-      setTimeout(() => {
-        toCard.classList.remove('hud-card-receive');
-        if (fromEl) fromEl.classList.remove('text-rose-600');
-        if (toEl) toEl.classList.remove('text-emerald-600');
-        resolve();
-      }, 650);
-    }, totalFlightTime - 80);
   });
 }
 

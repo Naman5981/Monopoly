@@ -1,7 +1,7 @@
 <script>
   import { hudStore } from '../stores/hudStore.js';
 
-  let { chart = null, spotlightIdx = null } = $props();
+  let { chart = null, spotlightIdx = null, emphasizeLocal = true } = $props();
 
   let hud = $state({});
   hudStore.subscribe(val => { hud = val || {}; });
@@ -151,7 +151,7 @@
       {#each chart.series as s (s.playerIdx)}
         {@const isSpotlighted = spotlightIdx === s.playerIdx}
         {@const isDimmed = spotlightIdx !== null && spotlightIdx !== s.playerIdx}
-        {#if (isSpotlighted || (spotlightIdx === null && s.isLocal)) && !s.bankrupt}
+        {#if (isSpotlighted || (spotlightIdx === null && emphasizeLocal && s.isLocal)) && !s.bankrupt}
           <path
             d={s.areaPath}
             fill="url(#nw-area-grad-{s.playerIdx})"
@@ -165,7 +165,7 @@
       {#each chart.series as s (s.playerIdx)}
         {@const isSpotlighted = spotlightIdx === s.playerIdx}
         {@const isDimmed = spotlightIdx !== null && spotlightIdx !== s.playerIdx}
-        {@const strokeW = isSpotlighted ? 3.5 : (s.isLocal ? 2.5 : 2)}
+        {@const strokeW = isSpotlighted ? 3.5 : (emphasizeLocal && s.isLocal ? 2.5 : 2)}
         {@const op = isDimmed ? 0.2 : s.opacity}
         <path
           d={s.path}

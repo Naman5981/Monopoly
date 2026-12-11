@@ -138,7 +138,10 @@ export async function handleAIDebtorLiquidation(playerIdx, player, owner, rent, 
   clearThinkingState();
 
   if (player.cash >= rent) {
+    const wasInMatch = gameState.gameStarted;
     await animateRentTransferOnHUD(playerIdx, resolvedOwnerIdx >= 0 ? resolvedOwnerIdx : 0, rent);
+    if ((wasInMatch && !gameState.gameStarted) ||
+        gameState.players[playerIdx] !== player || gameState.players[resolvedOwnerIdx] !== owner) return;
     player.cash -= rent;
     owner.cash += rent;
     logEvent(`💸 <strong>${player.name}</strong> settled <strong>${fmtMoney(rent)}</strong> rent to <strong>${owner.name}</strong>.`);

@@ -5,13 +5,16 @@
 
   let state = $state({});
   let hud = $state({});
-  let spotlightIdx = $state(null);
+  let hoveredPlayerIdx = $state(null);
+  let focusedPlayerIdx = $state(null);
+  const spotlightIdx = $derived(hoveredPlayerIdx ?? focusedPlayerIdx);
   let activeTab = $state('list');
 
   modalStore.subscribe(val => {
     state = val.leaderboard || {};
     if (!state.visible) {
-      spotlightIdx = null;
+      hoveredPlayerIdx = null;
+      focusedPlayerIdx = null;
       activeTab = 'list';
     }
   });
@@ -122,6 +125,7 @@
           class="w-9 h-9 rounded-full active:scale-95 flex items-center justify-center cursor-pointer transition border shadow-xs shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 {isDarkTheme ? 'bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white border-white/15' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-950 border-slate-300'}"
           title="Close [Esc]"
           aria-label="Close Leaderboard"
+          data-modal-initial-focus
         >
           <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
         </button>
@@ -151,11 +155,15 @@
             <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
             <div
               tabindex="0"
-              onmouseenter={() => { spotlightIdx = s.playerIdx; }}
-              onmouseleave={() => { spotlightIdx = null; }}
-              onfocus={() => { spotlightIdx = s.playerIdx; }}
-              onblur={() => { spotlightIdx = null; }}
-              class="leaderboard-player-row px-3 py-2 rounded-2xl border shadow-xs flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 hover:border-amber-400/70 {isDarkTheme ? 'bg-[#162032] border-white/15 hover:bg-[#1e293b]' : 'bg-slate-50 border-slate-200 hover:bg-amber-50/40'} {s.isLocal ? (isDarkTheme ? '!border-amber-400/60 !bg-amber-500/10' : '!border-amber-400/80 !bg-amber-50/60') : ''} {s.bankrupt ? 'opacity-50' : (spotlightIdx !== null && spotlightIdx !== s.playerIdx ? 'opacity-45' : 'opacity-100')}"
+              onpointermove={(event) => {
+                if (event.pointerType === 'mouse' || event.pointerType === 'pen') hoveredPlayerIdx = s.playerIdx;
+              }}
+              onpointerleave={() => { hoveredPlayerIdx = null; }}
+              onfocus={(event) => {
+                if (event.currentTarget.matches(':focus-visible')) focusedPlayerIdx = s.playerIdx;
+              }}
+              onblur={() => { focusedPlayerIdx = null; }}
+              class="leaderboard-player-row px-3 py-2 rounded-2xl border shadow-xs flex items-center justify-between gap-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 {isDarkTheme ? 'bg-[#162032] border-white/15' : 'bg-slate-50 border-slate-200'} {spotlightIdx === s.playerIdx ? '!border-amber-400/80' : ''} {s.bankrupt ? 'opacity-50' : (spotlightIdx !== null && spotlightIdx !== s.playerIdx ? 'opacity-45' : 'opacity-100')}"
             >
               <div class="flex items-center gap-3 min-w-0">
                 <div class="leaderboard-rank-badge w-7 h-7 rounded-lg font-mono font-black tabular-nums flex items-center justify-center text-xs shadow-inner shrink-0 {s.rank === 1 ? 'bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 text-slate-950 border border-amber-200' : s.rank === 2 ? 'bg-gradient-to-br from-slate-200 via-slate-300 to-slate-400 text-slate-950 border border-white' : s.rank === 3 ? 'bg-gradient-to-br from-amber-700 via-amber-800 to-amber-900 text-amber-50 border border-amber-600/50' : (isDarkTheme ? 'bg-slate-800 text-slate-200 border border-slate-700' : 'bg-slate-200 text-slate-800 border border-slate-300')}">
@@ -230,7 +238,7 @@
           <span class="text-xs font-medium {isDarkTheme ? 'text-slate-300' : 'text-slate-600'}">Hover or drag to inspect</span>
         </div>
         <div id="leaderboard-timeline-chart" class="w-full rounded-xl border p-2 overflow-hidden flex items-center justify-center {isDarkTheme ? 'bg-[#162032] border-white/10' : 'bg-slate-50 border-slate-200'}">
-          <NetWorthChart chart={state.historyChart} {spotlightIdx} />
+          <NetWorthChart chart={state.historyChart} {spotlightIdx} emphasizeLocal={false} />
         </div>
       </div>
     </div>

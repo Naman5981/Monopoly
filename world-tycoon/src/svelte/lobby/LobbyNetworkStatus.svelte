@@ -1,6 +1,5 @@
 <script>
   import { lobbyStore } from '../stores/lobbyStore.js';
-  import PushButton from '../components/PushButton.svelte';
 
   let { variant = '' } = $props();
 
@@ -10,17 +9,6 @@
   function copyInviteLink() { window.copyRoomInviteLink?.(); }
   function copyRoomCode() { window.copyRoomCodeOnly?.(); }
   function leaveRoom() { window.leaveP2PRoom?.(); }
-  let startRejected = $state(false);
-  let shakeTimer;
-
-  function startMatch() {
-    if (window.startGameFromLandingPage?.() !== false) return;
-    startRejected = true;
-    clearTimeout(shakeTimer);
-    shakeTimer = setTimeout(() => { startRejected = false; }, 600);
-  }
-
-  $effect(() => () => clearTimeout(shakeTimer));
 </script>
 
 {#if variant === 'room' && state.isRoomActive}
@@ -47,29 +35,4 @@
   <span id="setup-p2p-status-text" role={state.networkStatusKind === 'error' ? 'alert' : 'status'} aria-live="polite" class="text-xs font-bold {state.networkStatusKind === 'error' ? 'text-rose-600' : 'text-sky-600'}">{state.networkStatus}</span>
 {:else if variant === 'portal'}
   <p id="portal-p2p-status-text" role={state.portalStatusKind === 'error' ? 'alert' : 'status'} aria-live="polite" class="text-xs font-bold text-center min-h-[18px] {state.portalStatusKind === 'error' ? 'text-rose-500' : (state.portalStatusKind === 'loading' ? 'text-emerald-600' : 'text-slate-500')}">{state.portalStatus}</p>
-{:else if variant === 'play'}
-  {#if state.isTeamMode && !state.isTeamBalanceValid}
-    <div role="alert" class="team-balance-warning-pill w-full px-3 py-2 rounded-2xl bg-rose-50/95 border-2 border-rose-300 text-rose-800 text-xs font-black shadow-md flex items-center justify-center gap-1.5 motion-safe:animate-pulse text-center leading-tight">
-      <i class="fa-solid fa-triangle-exclamation text-rose-600 text-sm flex-shrink-0"></i>
-      <span>{state.teamBalanceError || 'Teams must be balanced to start!'}</span>
-    </div>
-  {/if}
-  {#if state.isMultiplayer && !state.isHost}
-    <button id="landing-play-btn" disabled class="w-full py-3.5 px-5 rounded-full bg-slate-900/90 text-white border-2 border-white/80 shadow-lg cursor-not-allowed flex items-center justify-center gap-2.5 text-sm sm:text-base font-rounded font-black tracking-wider uppercase">
-      <span class="w-2.5 h-2.5 rounded-full bg-amber-400 motion-safe:animate-pulse flex-shrink-0" aria-hidden="true"></span>
-      <span>Waiting for Host...</span>
-    </button>
-  {:else}
-    <PushButton
-      id="landing-play-btn"
-      onclick={startMatch}
-      variant={state.isTeamMode && !state.isTeamBalanceValid ? 'red' : 'green'}
-      size="lg"
-      className="min-w-[200px] sm:min-w-[230px] {startRejected ? 'animate-shake' : ''}"
-      frontClass="font-rounded font-black {state.isTeamMode ? 'text-sm sm:text-base' : 'text-base sm:text-lg'} tracking-widest uppercase px-7"
-    >
-      <i class="fa-solid {state.isTeamMode && !state.isTeamBalanceValid ? 'fa-triangle-exclamation text-base' : 'fa-play text-base'}"></i>
-      <span>{state.isTeamMode ? (state.isTeamBalanceValid ? (state.playerCount === 8 ? 'START 4v4 CLASH' : (state.playerCount === 6 ? 'START 3v3 CLASH' : 'START 2v2 CLASH')) : 'BALANCE TEAMS') : 'PLAY'}</span>
-    </PushButton>
-  {/if}
 {/if}

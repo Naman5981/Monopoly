@@ -1015,9 +1015,6 @@ video {
 .min-w-\[156px\]{
   min-width: 156px;
 }
-.min-w-\[200px\]{
-  min-width: 200px;
-}
 .min-w-\[28px\]{
   min-width: 28px;
 }
@@ -1410,9 +1407,6 @@ video {
   --tw-border-opacity: 1 !important;
   border-color: rgb(252 211 77 / var(--tw-border-opacity, 1)) !important;
 }
-.\!border-amber-400\/60{
-  border-color: rgb(251 191 36 / 0.6) !important;
-}
 .\!border-amber-400\/80{
   border-color: rgb(251 191 36 / 0.8) !important;
 }
@@ -1661,12 +1655,6 @@ video {
   --tw-bg-opacity: 1 !important;
   background-color: rgb(251 191 36 / var(--tw-bg-opacity, 1)) !important;
 }
-.\!bg-amber-50\/60{
-  background-color: rgb(255 251 235 / 0.6) !important;
-}
-.\!bg-amber-500\/10{
-  background-color: rgb(245 158 11 / 0.1) !important;
-}
 .\!bg-indigo-600{
   --tw-bg-opacity: 1 !important;
   background-color: rgb(79 70 229 / var(--tw-bg-opacity, 1)) !important;
@@ -1771,9 +1759,6 @@ video {
 }
 .bg-rose-50\/70{
   background-color: rgb(255 241 242 / 0.7);
-}
-.bg-rose-50\/95{
-  background-color: rgb(255 241 242 / 0.95);
 }
 .bg-rose-500{
   --tw-bg-opacity: 1;
@@ -1889,9 +1874,6 @@ video {
 .bg-slate-950\/10{
   background-color: rgb(2 6 23 / 0.1);
 }
-.bg-slate-950\/50{
-  background-color: rgb(2 6 23 / 0.5);
-}
 .bg-slate-950\/60{
   background-color: rgb(2 6 23 / 0.6);
 }
@@ -1919,9 +1901,6 @@ video {
 }
 .bg-white\/40{
   background-color: rgb(255 255 255 / 0.4);
-}
-.bg-white\/5{
-  background-color: rgb(255 255 255 / 0.05);
 }
 .bg-white\/50{
   background-color: rgb(255 255 255 / 0.5);
@@ -6955,6 +6934,7 @@ body > canvas {
   }
 
   .mobile-lobby-tab-btn {
+    min-height: 44px;
     padding: 4px 14px;
     border-radius: 9999px;
     font-size: 12px;
@@ -7625,7 +7605,8 @@ body > canvas {
     min-height: 0 !important;
     max-height: 100% !important;
     padding: 0.4rem 0.65rem !important;
-    overflow: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
@@ -7863,7 +7844,8 @@ body > canvas {
 
   /* Inside Settings Panel (Right Top): Zero-Scroll 2-Column Sections */
   .lobby-settings-body {
-    height: 100% !important;
+    height: auto !important;
+    flex: none !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
@@ -7893,7 +7875,7 @@ body > canvas {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 5px !important;
     margin-top: 2px !important;
-    flex: 1 1 0% !important;
+    flex: none !important;
     min-height: 0 !important;
     align-items: stretch !important;
   }
@@ -8533,9 +8515,6 @@ body > canvas {
   --tw-scale-y: 1.02;
   transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
 }
-.hover\:border-amber-400\/70:hover{
-  border-color: rgb(251 191 36 / 0.7);
-}
 .hover\:border-rose-300:hover{
   --tw-border-opacity: 1;
   border-color: rgb(253 164 175 / var(--tw-border-opacity, 1));
@@ -8559,10 +8538,6 @@ body > canvas {
   --tw-bg-opacity: 1 !important;
   background-color: rgb(252 211 77 / var(--tw-bg-opacity, 1)) !important;
 }
-.hover\:bg-\[\#1e293b\]:hover{
-  --tw-bg-opacity: 1;
-  background-color: rgb(30 41 59 / var(--tw-bg-opacity, 1));
-}
 .hover\:bg-amber-100:hover{
   --tw-bg-opacity: 1;
   background-color: rgb(254 243 199 / var(--tw-bg-opacity, 1));
@@ -8574,9 +8549,6 @@ body > canvas {
 .hover\:bg-amber-300:hover{
   --tw-bg-opacity: 1;
   background-color: rgb(252 211 77 / var(--tw-bg-opacity, 1));
-}
-.hover\:bg-amber-50\/40:hover{
-  background-color: rgb(255 251 235 / 0.4);
 }
 .hover\:bg-emerald-400:hover{
   --tw-bg-opacity: 1;
@@ -9057,10 +9029,6 @@ body > canvas {
 
   .sm\:w-auto{
     width: auto;
-  }
-
-  .sm\:min-w-\[230px\]{
-    min-width: 230px;
   }
 
   .sm\:min-w-\[88px\]{

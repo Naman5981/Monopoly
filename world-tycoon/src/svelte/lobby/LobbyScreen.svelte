@@ -4,6 +4,8 @@
    * Master declarative Lobby screen orchestrating Header, Table Roster, Hero 3D Stage, and Match Settings.
    */
   import { lobbyStore, updateLobbyStore } from '../stores/lobbyStore.js';
+  import { onMount } from 'svelte';
+  import LobbyPlayArea from './LobbyPlayArea.svelte';
   import LobbyHeader from './LobbyHeader.svelte';
   import LobbyRoster from './LobbyRoster.svelte';
   import HeroPreview from './HeroPreview.svelte';
@@ -15,6 +17,25 @@
 
   const activeMobileTab = $derived(state.mobileLobbyTab || 'players');
   const isLobbyRoom = $derived(state.currentView === 'local' || state.currentView === 'multiplayer-room');
+
+  let compact = $state(false);
+
+  onMount(() => {
+    const query = window.matchMedia('(max-height: 560px) and (orientation: landscape)');
+    const update = () => { compact = query.matches; };
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  });
+
+  function navigateTabs(event) {
+    const targetTab = event.key === 'Home' ? 'players' : event.key === 'End' ? 'settings'
+      : ['ArrowLeft', 'ArrowRight'].includes(event.key) ? (activeMobileTab === 'players' ? 'settings' : 'players') : null;
+    if (!targetTab) return;
+    event.preventDefault();
+    setMobileTab(targetTab);
+    document.getElementById(`btn-mobile-tab-${targetTab}`)?.focus();
+  }
 
   function setMobileTab(tab) {
     updateLobbyStore({ mobileLobbyTab: tab });
@@ -49,6 +70,9 @@
         type="button"
         role="tab"
         aria-selected={activeMobileTab === 'players'}
+        aria-controls="lobby-roster-column"
+        tabindex={activeMobileTab === 'players' ? 0 : -1}
+        onkeydown={navigateTabs}
         onclick={() => setMobileTab('players')}
         class="mobile-lobby-tab-btn {activeMobileTab === 'players' ? 'is-active' : ''}"
       >
@@ -60,6 +84,9 @@
         type="button"
         role="tab"
         aria-selected={activeMobileTab === 'settings'}
+        aria-controls="lobby-settings-mount"
+        tabindex={activeMobileTab === 'settings' ? 0 : -1}
+        onkeydown={navigateTabs}
         onclick={() => setMobileTab('settings')}
         class="mobile-lobby-tab-btn {activeMobileTab === 'settings' ? 'is-active' : ''}"
       >
@@ -77,15 +104,18 @@
       </div>
     {:else}
       <!-- Left Column: Players Roster -->
-      <LobbyRoster />
+      <LobbyRoster {compact} />
 
       <!-- Center Column: Hero 3D Stage -->
-      <HeroPreview />
+      <HeroPreview {compact} />
 
       <!-- Right Column: Match Configuration -->
-      <div id="lobby-settings-mount" class="col-span-12 lg:col-span-4 flex flex-col items-stretch min-h-0 max-h-full">
+      <div id="lobby-settings-mount" role={compact ? 'tabpanel' : undefined} aria-labelledby={compact ? 'btn-mobile-tab-settings' : undefined} class="col-span-12 lg:col-span-4 flex flex-col items-stretch min-h-0 max-h-full">
         <MatchSettingsPanel />
       </div>
     {/if}
   </div>
+  {#if isLobbyRoom && compact}
+    <LobbyPlayArea compact />
+  {/if}
 </div>

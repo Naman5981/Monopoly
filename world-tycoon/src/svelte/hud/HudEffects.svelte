@@ -104,7 +104,7 @@
     const { index: i, duration, startX, startY, endX, endY } = effect;
     let frame;
     bill.style.opacity = '0';
-    const delay = setTimeout(() => {
+    function launch() {
       const startTime = performance.now();
       const vh = window.innerHeight || 720;
       const vw = window.innerWidth || 1280;
@@ -152,7 +152,9 @@
         }
       }
       frame = requestAnimationFrame(stepBill);
-    }, i * 75);
+    }
+    const delay = i === 0 ? undefined : setTimeout(launch, i * 45);
+    if (i === 0) launch();
     return {
       destroy() {
         clearTimeout(delay);

@@ -13,6 +13,7 @@
     ariaDisabled = undefined,
     title = undefined,
     ariaLabel = undefined,
+    ariaDescribedBy = undefined,
     className = '',
     frontClass = '',
     onclick = undefined,
@@ -29,6 +30,7 @@
   aria-disabled={ariaDisabled}
   {title}
   aria-label={ariaLabel}
+  aria-describedby={ariaDescribedBy}
   {onclick}
   class="wt-push-btn wt-push-btn--{variant} {sizeClass} {fullWidth ? 'is-full' : ''} {className} {frontClass}"
 >

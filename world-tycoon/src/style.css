@@ -3835,6 +3835,7 @@ body > canvas {
   }
 
   .mobile-lobby-tab-btn {
+    min-height: 44px;
     padding: 4px 14px;
     border-radius: 9999px;
     font-size: 12px;
@@ -4505,7 +4506,8 @@ body > canvas {
     min-height: 0 !important;
     max-height: 100% !important;
     padding: 0.4rem 0.65rem !important;
-    overflow: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
@@ -4743,7 +4745,8 @@ body > canvas {
 
   /* Inside Settings Panel (Right Top): Zero-Scroll 2-Column Sections */
   .lobby-settings-body {
-    height: 100% !important;
+    height: auto !important;
+    flex: none !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
@@ -4773,7 +4776,7 @@ body > canvas {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 5px !important;
     margin-top: 2px !important;
-    flex: 1 1 0% !important;
+    flex: none !important;
     min-height: 0 !important;
     align-items: stretch !important;
   }
