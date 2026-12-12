@@ -4,6 +4,24 @@
  */
 
 export function playUiSFX(ctx, now, soundOutput, vol, type) {
+  if (type === 'economyBoost') {
+    [523.25, 659.25, 880].forEach((frequency, index) => {
+      const start = now + index * 0.085;
+      const bell = ctx.createOscillator();
+      const envelope = ctx.createGain();
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(frequency, start);
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.linearRampToValueAtTime(0.14 * vol, start + 0.008);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+      bell.connect(envelope);
+      envelope.connect(soundOutput);
+      bell.start(start);
+      bell.stop(start + 0.32);
+    });
+    return true;
+  }
+
   if (type === 'click') {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();

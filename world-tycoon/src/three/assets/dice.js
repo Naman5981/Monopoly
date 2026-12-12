@@ -144,7 +144,6 @@ export function animate3DDiceTumble(d1, d2) {
     }
 
     hideDiceSumBadge();
-    let bounced = false;
 
     // Simulate 3D rigid-body dice physics with real bounce, angular momentum, and rim ricochets
     simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, duration, (progress) => {
@@ -166,18 +165,11 @@ export function animate3DDiceTumble(d1, d2) {
         if (dieMesh2) dieMesh2.scale.set(1, 1, 1);
       }
 
-      // Small shockwave pulse when dice hit the board
-      if (progress > 0.45 && !bounced) {
-        bounced = true;
-        playSFX('diceBounce', 1.0, { x: -0.4, y: 0.4, z: 3.6 });
-        triggerBoardShockwave(-0.4, 3.6, 12, 22);
-      }
       if (progress >= 1) {
         const resultStr = `🎲 ${d1} + ${d2} = ${d1 + d2}${d1 === d2 ? ' (DOUBLES!)' : ''}`;
-        playSFX('hop', 0.8, { x: -0.4, y: 0.4, z: 3.6 });
         showDiceSumBadge(resultStr, 2000);
         setTimeout(resolve, Math.max(100, Math.round(260 / speed)));
       }
-    });
+    }, (x, z) => triggerBoardShockwave(x, z, 12, 22));
   });
 }

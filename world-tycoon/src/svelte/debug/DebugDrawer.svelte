@@ -27,6 +27,7 @@
     debugForceTurn,
     debugAdvanceTurn,
     debugToggleFreezeAI,
+    debugSetEconomyBoost,
     debugStepAI,
     debugTriggerChancePrize,
     debugAdjustFestivalPot,
@@ -214,6 +215,10 @@
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
+      <label class="flex items-center gap-1 text-[10px] font-bold">
+        <input type="checkbox" checked={Boolean($hudStore.economyBoostRounds)} disabled={!$hudStore.hudVisible || ($hudStore.isMultiplayer && !$hudStore.isHost)} onchange={(event) => debugSetEconomyBoost(event.currentTarget.checked)}>
+        Economy Boost
+      </label>
       <button
         type="button"
         onclick={handleStepAI}

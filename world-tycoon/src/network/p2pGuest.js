@@ -215,6 +215,7 @@ function applyGameplayMatchSettings(src) {
   if (typeof src.turnDuration === 'number') matchSettings.turnDuration = src.turnDuration;
   if (typeof src.matchDurationMinutes === 'number') matchSettings.matchDurationMinutes = src.matchDurationMinutes;
   if (typeof src.monopolySetsToWin === 'number') matchSettings.monopolySetsToWin = src.monopolySetsToWin;
+  matchSettings.economyBoostEnabled = Boolean(src.economyBoostEnabled);
   if (typeof src.lineMonopolyEnabled === 'boolean') matchSettings.lineMonopolyEnabled = src.lineMonopolyEnabled;
   if (typeof src.teamMode === 'boolean') matchSettings.teamMode = src.teamMode;
   if (src.lightingTheme && ['day', 'sunset', 'night'].includes(src.lightingTheme)) {

@@ -97,6 +97,9 @@
       frontClass="text-xs sm:text-sm font-black"
     >
       <span>Buy for {formatCurrency(state.priceFormatted)}</span>
+      {#if state.savingsFormatted}
+        <span class="text-xs"><s>{state.originalPriceFormatted}</s> · Save {state.savingsFormatted}</span>
+      {/if}
     </PushButton>
 
     <PushButton

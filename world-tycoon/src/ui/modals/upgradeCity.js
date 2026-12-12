@@ -5,6 +5,7 @@
 
 import { GROUP_META } from '../../game/data.js';
 import { gameState } from '../../game/state.js';
+import { quoteCityPrice } from '../../game/economyBoost.js';
 import { fmtMoney } from '../../game/utils.js';
 import { playSFX } from '../../game/audio.js';
 import { calculateTileRent, getPropertyLevelMetadata, isTeammate } from '../../game/rules.js';
@@ -24,13 +25,13 @@ import { engineCallbacks, isLobbyScreenActive } from './common.js';
 import { animateModalSpringOpen, animateModalSpringClose } from '../anim.js';
 import { playLandmarkCinematicReveal } from '../../three/theatre.js';
 import { setPlayerPortraitMood } from '../portraitRenderer.js';
-import { updateModalSlice } from '../../svelte/stores/modalStore.js';
+import { getModalSlice, updateModalSlice } from '../../svelte/stores/modalStore.js';
 
 export function openUpgradeCityModal(tile, isDoubles, isAlly = false) {
   if (isLobbyScreenActive()) return;
   const st = tile ? gameState.properties[tile.id] : null;
   const p = gameState.players?.[gameState.currentPlayerIdx];
-  if ((st && st.level >= 4) || (p && tile?.houseCost && p.cash < tile.houseCost)) {
+  if ((st && st.level >= 4) || (p && tile?.houseCost && p.cash < quoteCityPrice(tile, 1).price)) {
     if (engineCallbacks.concludeActionPhase) {
       engineCallbacks.concludeActionPhase(isDoubles);
     }
@@ -65,7 +66,9 @@ export function renderUpgradeModalContent(tile, isAlly = false) {
   const countryName = tile.group ? GROUP_META[tile.group].name : 'ESTATE';
   const curRent = calculateTileRent(tile.id);
   const nextRent = (st.level < 4) ? tile.rent[st.level + 1] : curRent;
-  const remainingCash = Math.max(0, p.cash - tile.houseCost);
+  const one = quoteCityPrice(tile, 1);
+  const two = quoteCityPrice(tile, 2);
+  const remainingCash = Math.max(0, p.cash - one.price);
 
   const tiers = [0, 1, 2, 3, 4].map(idx => ({
     label: getPropertyLevelMetadata(idx).shortLabel,
@@ -74,8 +77,8 @@ export function renderUpgradeModalContent(tile, isAlly = false) {
     isSkyscraper: (idx === 4)
   }));
 
-  const canAfford1 = p.cash >= tile.houseCost && st.level < 4;
-  const canAfford2 = p.cash >= (tile.houseCost * 2) && st.level <= 2;
+  const canAfford1 = p.cash >= one.price && st.level < 4;
+  const canAfford2 = p.cash >= two.price && st.level <= 2;
 
   updateModalSlice('upgradeCity', {
     visible: true,
@@ -88,14 +91,20 @@ export function renderUpgradeModalContent(tile, isAlly = false) {
     colorHex: groupColor,
     currentRentFormatted: fmtMoney(curRent),
     nextRentFormatted: fmtMoney(nextRent),
-    upgradeCostFormatted: fmtMoney(tile.houseCost),
+    upgradeCostFormatted: fmtMoney(one.price),
     playerCashFormatted: fmtMoney(p.cash),
     remainingCashFormatted: fmtMoney(remainingCash),
     canAfford: canAfford1,
     canUpgrade: canAfford1,
     canUpgradeTwo: canAfford2,
-    costOneFormatted: fmtMoney(tile.houseCost),
-    costTwoFormatted: fmtMoney(tile.houseCost * 2),
+    costOneFormatted: fmtMoney(one.price),
+    costTwoFormatted: fmtMoney(two.price),
+    quotedOne: one.price,
+    quotedTwo: two.price,
+    originalOneFormatted: one.savings ? fmtMoney(one.original) : '',
+    originalTwoFormatted: two.savings ? fmtMoney(two.original) : '',
+    savingsOneFormatted: one.savings ? fmtMoney(one.savings) : '',
+    savingsTwoFormatted: two.savings ? fmtMoney(two.savings) : '',
     tiers
   });
 }
@@ -109,7 +118,12 @@ export function confirmUpgradeFromModal() {
   const p = gameState.players[pIdx];
   if (!st || !p) return;
 
-  if (st.level >= 4 || p.cash < tile.houseCost) return;
+  const cost = quoteCityPrice(tile, 1).price;
+  if (cost !== getModalSlice('upgradeCity').quotedOne) {
+    renderUpgradeModalContent(tile);
+    return;
+  }
+  if (st.level >= 4 || p.cash < cost) return;
 
   let upgraded = false;
   try {
@@ -131,7 +145,7 @@ export function confirmUpgradeFromModal() {
   spawnAnimatedReaction('star', window.innerWidth / 2, window.innerHeight * 0.4);
 
   if (networkState.isMultiplayer) {
-    broadcastAction('ACTION_UPGRADE_CITY', { playerIdx: pIdx, tileId: tile.id, count: 1 });
+    broadcastAction('ACTION_UPGRADE_CITY', { playerIdx: pIdx, tileId: tile.id, count: 1, previousLevel: newLevel - 1, quotedPrice: cost, turnNumber: gameState.turnNumber });
     if (networkState.isHost) {
       broadcastFullGameState();
     }
@@ -150,7 +164,11 @@ export function confirmUpgradeTwoLevelsFromModal() {
   const p = gameState.players[pIdx];
   if (!st || !p) return;
 
-  const cost2 = tile.houseCost * 2;
+  const cost2 = quoteCityPrice(tile, 2).price;
+  if (cost2 !== getModalSlice('upgradeCity').quotedTwo) {
+    renderUpgradeModalContent(tile);
+    return;
+  }
   if (st.level > 2 || p.cash < cost2) return;
 
   let upgraded = false;
@@ -173,7 +191,7 @@ export function confirmUpgradeTwoLevelsFromModal() {
   spawnAnimatedReaction('star', window.innerWidth / 2, window.innerHeight * 0.4);
 
   if (networkState.isMultiplayer) {
-    broadcastAction('ACTION_UPGRADE_CITY', { playerIdx: pIdx, tileId: tile.id, count: 2 });
+    broadcastAction('ACTION_UPGRADE_CITY', { playerIdx: pIdx, tileId: tile.id, count: 2, previousLevel: newLevel2 - 2, quotedPrice: cost2, turnNumber: gameState.turnNumber });
     if (networkState.isHost) {
       broadcastFullGameState();
     }

@@ -117,6 +117,7 @@ export const matchSettings = {
   boardStyle: 'wood', // 'wood' | 'cyberpunk' | 'elegant'
   boardEdition: 'world', // 'world' | 'rajasthan'
   monopolySetsToWin: 3, // Complete 3 color groups to win instantly (4 in Team Mode)
+  economyBoostEnabled: false,
   lineMonopolyEnabled: true, // Conquering an entire side of the board wins instantly
   matchDurationMinutes: 15, // Match time limit (richest player by Net Worth wins, 0 for unlimited)
   gameSpeed: 1, // 1 | 2 | 4 (Fast-forward multiplier for animations and bot actions)
@@ -155,6 +156,7 @@ export const gameState = {
   currentPlayerIdx: 0,
   /** Monotonically increasing turn counter to prevent duplicate/skipped turns in multiplayer */
   turnNumber: 1,
+  economyBoost: null,
   /** 'ROLL' | 'MOVING' | 'MODAL' | 'WORLD_TOUR' | 'END' */
   phase: 'ROLL',
   doublesCount: 0,
@@ -199,6 +201,21 @@ const INITIAL_VOL = SAVED_VOLUME !== null ? Math.max(0, Math.min(1, parseFloat(S
 export let soundVolume = isNaN(INITIAL_VOL) ? 0.55 : INITIAL_VOL;
 let lastNonZeroVolume = soundVolume > 0 ? soundVolume : 0.55;
 export let soundEnabled = soundVolume > 0;
+
+const audioChannelKeys = { music: 'WORLD_TYCOON_MUSIC_VOLUME', effects: 'WORLD_TYCOON_EFFECTS_VOLUME' };
+export const audioChannelVolumes = { music: 1, effects: 1 };
+for (const [channel, key] of Object.entries(audioChannelKeys)) {
+  const value = typeof localStorage === 'undefined' ? NaN : parseFloat(localStorage.getItem(key));
+  if (Number.isFinite(value)) audioChannelVolumes[channel] = Math.max(0, Math.min(1, value));
+}
+
+export function setAudioChannelVolume(channel, value) {
+  if (!Object.hasOwn(audioChannelKeys, channel) || !Number.isFinite(value)) return;
+  audioChannelVolumes[channel] = Math.max(0, Math.min(1, value));
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(audioChannelKeys[channel], String(audioChannelVolumes[channel]));
+  }
+}
 
 export function toggleSoundEnabled() {
   soundEnabled = !soundEnabled;
@@ -371,6 +388,7 @@ export function resetGameStateForNewMatch(count) {
   gameState.turnOrder = turnOrder;
   gameState.currentPlayerIdx = turnOrder.length > 0 ? turnOrder[0] : 0;
   gameState.turnNumber = 1;
+  gameState.economyBoost = null;
   gameState.phase = 'ROLL';
   gameState.festivalPot = 0;
   gameState.turnTimeLeft = matchSettings.turnDuration || 15;

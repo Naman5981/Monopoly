@@ -3,7 +3,9 @@
  * Turn cycle progression: dice rolling, step hopping, island bail, turn advancement, and victory triggers.
  */
 
-import { gameState, isHumanTurnActionable, matchSettings, debugState, buildTurnOrder } from '../state.js';
+import { gameState, isHumanTurnActionable, matchSettings, debugState, buildTurnOrder, matchSeconds } from '../state.js';
+import { advanceEconomyBoost } from '../economyBoost.js';
+import { syncEconomyBoostHUD } from '../../ui/hud/economyBoost.js';
 import { playSFX } from '../audio.js';
 import { calculatePlayerNetWorth, checkVictoryConditions } from '../rules.js';
 import {
@@ -320,7 +322,6 @@ export async function hopPlayerSteps3D(playerIdx, steps) {
     const destTileId = p.position;
     const endPos = getTileWorldPosition(destTileId);
 
-    playSFX('hop', 1.0, endPos);
     await hopPlayerStepAnimation(playerIdx, startPos, endPos, s, steps, destTileId);
     if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
 
@@ -542,7 +543,17 @@ export function advanceTurn(isRemote = false, forcedNextIdx = null, targetTurnNu
   // Record net worth snapshot once per full table round (wrap-around in turnOrder)
   const prevOrderPos = order.indexOf(prevIdx);
   const nextOrderPos = order.indexOf(next);
-  if ((prevOrderPos !== -1 && nextOrderPos !== -1) ? (nextOrderPos <= prevOrderPos) : (next <= prevIdx)) {
+  const wrapped = prevOrderPos !== -1 && nextOrderPos !== -1 ? nextOrderPos <= prevOrderPos : next <= prevIdx;
+  if (!networkState.isMultiplayer || networkState.isHost) {
+    const boost = advanceEconomyBoost(gameState.economyBoost, wrapped, matchSeconds, next, gameState.players[next]);
+    syncEconomyBoostHUD(boost);
+    if (boost.granted) {
+      gameState.economyBoost.lastGrant = { playerIdx: next, turn: gameState.turnNumber };
+      spawnFloatingCashOnHUD(next, '+$100K Boost Grant', true);
+      logEvent(`Economy Boost awarded <strong>${gameState.players[next].name}</strong> $100K.`);
+    }
+  }
+  if (wrapped) {
     recordNetWorthSnapshot();
   }
 

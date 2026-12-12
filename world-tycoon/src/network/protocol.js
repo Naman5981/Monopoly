@@ -175,6 +175,7 @@ export function createSafeLobbyStatePacket(matchSettings, setupPlayers, lobbyPla
       boardStyle: matchSettings.boardStyle || 'wood',
       boardEdition: matchSettings.boardEdition || 'world',
       monopolySetsToWin: matchSettings.monopolySetsToWin || 3,
+      economyBoostEnabled: Boolean(matchSettings.economyBoostEnabled),
       lineMonopolyEnabled: Boolean(matchSettings.lineMonopolyEnabled),
       matchDurationMinutes: matchSettings.matchDurationMinutes || 15,
       gameSpeed: 1,

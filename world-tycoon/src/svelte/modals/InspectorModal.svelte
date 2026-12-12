@@ -199,7 +199,11 @@
         </div>
         <div class="stat-cell">
           <span class="stat-lbl">BUILD</span>
-          <span class="stat-val">{state?.houseCostFormatted || '—'}</span>
+          <span class="stat-val">
+            {#if state?.upgradeSavingsFormatted}<s>{state.originalUpgradeFormatted}</s> {/if}
+            {state?.houseCostFormatted || '—'}
+            {#if state?.upgradeSavingsFormatted}<small> · Save {state.upgradeSavingsFormatted}</small>{/if}
+          </span>
         </div>
         <div class="stat-cell">
           <span class="stat-lbl">LEVEL</span>
@@ -229,7 +233,11 @@
         {#if !isPinned}
           <div class="footer-hint">Click tile to pin deed &amp; manage</div>
         {:else if !state?.isOwned}
-          <div class="deed-note">Land here to purchase for {state?.priceFormatted || '—'}</div>
+          <div class="deed-note">
+            Land here to purchase for {#if state?.purchaseSavingsFormatted}<s>{state.priceFormatted}</s> {/if}
+            <strong>{state?.purchasePriceFormatted || state?.priceFormatted || '—'}</strong>
+            {#if state?.purchaseSavingsFormatted} · Save {state.purchaseSavingsFormatted}{/if}
+          </div>
         {:else if state?.isOwner}
           <div class="btn-row">
             {#if !state?.isStandingOnTile}

@@ -50,6 +50,7 @@ globalThis.window.AudioContext = class MockAudioContext {
 };
 
 import {
+  adaptiveMusic,
   startAdaptiveMusic,
   stopAdaptiveMusic,
   updateMasterVolume,
@@ -90,5 +91,25 @@ describe('Audio Engine Consistency & Lifecycle Fixes', () => {
         playSFX('wheelTick', 0.8);
       }
     });
+  });
+
+  it('skips expired music steps after the scheduler stalls', () => {
+    startAdaptiveMusic();
+    clearTimeout(adaptiveMusic.timerId);
+    const originalPlayStep = adaptiveMusic.playStep;
+    const scheduled = [];
+    adaptiveMusic.playStep = (step, time) => scheduled.push({ step, time });
+    try {
+      adaptiveMusic.nextNoteTime = 1;
+      adaptiveMusic.currentStep = 0;
+      adaptiveMusic.ctx.currentTime = 4;
+      adaptiveMusic.scheduleLoop();
+      assert.ok(scheduled.length > 0 && scheduled.length <= 2);
+      assert.ok(scheduled.every(({ time }) => time >= 4 && time < 4.18));
+      assert.equal(scheduled[0].step, Math.ceil(3 / adaptiveMusic.stepDuration));
+    } finally {
+      adaptiveMusic.playStep = originalPlayStep;
+      adaptiveMusic.ctx.currentTime = 0;
+    }
   });
 });

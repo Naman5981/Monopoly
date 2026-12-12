@@ -36,15 +36,9 @@
   function onEventLog() { window.toggleEventLogDrawer?.(); mobileMenuOpen = false; }
   function onCopyRoom() { window.copyRoomInviteLink?.(); }
   function onLight() { window.cycleLightingMode?.(); }
-  function onToggleSound() {
-    if ((!state.soundEnabled || (state.soundVolume ?? 0) <= 0) && (state.soundVolume ?? 0) <= 0) {
-      window.setGameVolume?.(0.7);
-      if (!state.soundEnabled) window.toggleSound?.();
-      return;
-    }
-    window.toggleSound?.();
-  }
+  function onToggleSound() { window.toggleSound?.(); }
   function onVolumeInput(e) { window.setGameVolume?.(e.target.value / 100); }
+  function onChannelInput(channel, e) { window.setGameAudioChannelVolume?.(channel, e.target.value / 100); }
   function onRotateLeft() {
     window.rotateBoardLeft?.();
     window.playSFX?.('click');
@@ -60,6 +54,49 @@
   function onRules() { window.openRulesModal?.(); }
   function onDebug() { window.toggleDebugPanel?.(); }
 </script>
+
+<style>
+  .hud-sound-popover-card {
+    width: 13rem;
+    align-items: stretch;
+    padding: .55rem .7rem;
+    gap: .2rem;
+  }
+
+  .volume-row {
+    display: grid;
+    grid-template-columns: 2.55rem minmax(0, 1fr) 2rem;
+    align-items: center;
+    gap: .35rem;
+    min-height: 1.5rem;
+    font-size: .7rem;
+    font-weight: 700;
+  }
+
+  .volume-row input {
+    width: 100%;
+    accent-color: #0284c7;
+  }
+
+  .volume-row span:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .economy-boost-pill { color: #713f12; background: #fef3c7; border-radius: 999px; padding: .2rem .5rem; font-size: .7rem; font-weight: 800; white-space: nowrap; cursor: pointer; }
+  .economy-boost-details { position: absolute; top: calc(100% + .4rem); left: 50%; transform: translateX(-50%); width: 13rem; padding: .65rem; border: 1px solid #d6a956; border-radius: .75rem; background: #fffbeb; color: #713f12; font-size: .75rem; box-shadow: 0 6px 20px #0003; }
+  .economy-boost-notice { position: absolute; top: calc(100% + .75rem); left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: .5rem .9rem; border: 1px solid #d6a956; border-radius: .8rem; background: #fffbeb; color: #713f12; text-align: center; box-shadow: 0 6px 20px #0003; }
+  .economy-boost-compact { display: none; }
+  @media (max-width: 900px) {
+    .economy-boost-compact { display: inline; }
+    .economy-boost-full { display: none; }
+  }
+
+  #hud-mobile-utility-popover {
+    max-height: calc(100dvh - 3.5rem);
+    overflow-y: auto;
+  }
+</style>
 
 <svelte:window onkeydown={(e) => { if (mobileMenuOpen && e.key === 'Escape') mobileMenuOpen = false; }} />
 
@@ -78,6 +115,16 @@
       <i class="fa-regular fa-clock {state.clockUrgent ? 'text-rose-500 motion-safe:animate-spin' : 'text-slate-500'}"></i>
       <span id="hud-game-clock" class="tabular-nums font-black {state.clockUrgent ? 'text-rose-600 motion-safe:animate-pulse' : 'text-slate-800'}">{state.clock || '00:00'}</span>
     </div>
+
+    {#if state.economyBoostRounds > 0}
+      <details class="relative">
+        <summary class="economy-boost-pill list-none" aria-label={state.economyBoostRounds === 2 ? 'Economy Boost, two rounds left' : 'Economy Boost, final round'}>
+          <span class="economy-boost-full">Economy Boost · {state.economyBoostRounds === 2 ? '2 rounds left' : 'Final round'}</span>
+          <span class="economy-boost-compact">Boost · {state.economyBoostRounds === 2 ? '2R' : '1R'}</span>
+        </summary>
+        <p class="economy-boost-details">20% off city purchases and upgrades. Each active player receives $100K per round.</p>
+      </details>
+    {/if}
 
     {#if !state.isMultiplayer}
       <span class="hud-capsule-divider hud-speed-divider"></span>
@@ -150,17 +197,31 @@
       {/if}
     </button>
 
-    <!-- Compact Sound Button + Hover-Down Volume Slider -->
-    <div id="hud-sound-container" class="hud-sound-wrap flex-shrink-0" title="Click: Mute / Unmute • Hover: Volume">
+    {#snippet audioSliders(desktop)}
+      <label class="volume-row">
+        <span>Master</span>
+        <input id={desktop ? 'sound-volume-slider' : undefined} type="range" min="0" max="100" value={state.soundEnabled ? state.soundVolume : 0} oninput={onVolumeInput}>
+        <span id={desktop ? 'sound-volume-val' : undefined} aria-hidden="true">{state.soundEnabled ? state.soundVolume : 0}%</span>
+      </label>
+      <label class="volume-row">
+        <span>Music</span>
+        <input type="range" min="0" max="100" value={state.musicVolume} oninput={(e) => onChannelInput('music', e)}>
+        <span aria-hidden="true">{state.musicVolume}%</span>
+      </label>
+      <label class="volume-row">
+        <span>Effects</span>
+        <input type="range" min="0" max="100" value={state.effectsVolume} oninput={(e) => onChannelInput('effects', e)}>
+        <span aria-hidden="true">{state.effectsVolume}%</span>
+      </label>
+    {/snippet}
+
+    <div id="hud-sound-container" class="hud-sound-wrap flex-shrink-0">
       <button id="btn-sound" onclick={onToggleSound} class="hud-pill hud-sound-trigger flex items-center justify-center cursor-pointer {(!state.soundEnabled || state.soundVolume === 0) ? 'is-muted' : ''}" title="Mute / Unmute Sound" aria-label="Mute or Unmute Sound">
         <i id="btn-sound-icon" class="fa-solid {state.soundEnabled && state.soundVolume > 0 ? (state.soundVolume >= 50 ? 'fa-volume-high' : 'fa-volume-low') : 'fa-volume-xmark'} text-xs {state.soundEnabled && state.soundVolume > 0 ? 'text-sky-600' : 'text-rose-500'}"></i>
       </button>
       <div class="hud-sound-popover">
-        <div class="hud-sound-popover-card">
-          <div class="hud-v-slider-wrap">
-            <input id="sound-volume-slider" type="range" min="0" max="100" value={state.soundEnabled ? state.soundVolume : 0} oninput={onVolumeInput} class="hud-v-slider" title="Slide to adjust volume" aria-label="Sound volume slider">
-          </div>
-          <span id="sound-volume-val" class="text-[10px] font-black tabular-nums opacity-85">{state.soundEnabled ? state.soundVolume : 0}%</span>
+        <div class="hud-sound-popover-card" role="group" aria-label="Audio levels">
+          {@render audioSliders(true)}
         </div>
       </div>
     </div>
@@ -238,12 +299,10 @@
       </button>
 
       {#if mobileMenuOpen}
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           id="hud-mobile-utility-popover"
-          role="menu"
-          onclick={(e) => e.stopPropagation()}
+          role="group"
+          aria-label="View, audio and rules"
           class="absolute right-0 top-full mt-2 w-52 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-2xl p-2 flex flex-col gap-1.5 z-50 text-slate-800"
         >
           <div class="flex items-center justify-between px-1.5 py-1 rounded-xl bg-slate-100/90">
@@ -282,6 +341,9 @@
             <span class="flex items-center gap-2"><i class="fa-solid {state.soundEnabled && state.soundVolume > 0 ? 'fa-volume-high text-sky-600' : 'fa-volume-xmark text-slate-400'} w-4 text-center"></i> Sound</span>
             <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-extrabold">{state.soundEnabled && state.soundVolume > 0 ? 'ON' : 'MUTED'}</span>
           </button>
+          <div class="flex flex-col gap-1 px-2.5" role="group" aria-label="Audio levels">
+            {@render audioSliders(false)}
+          </div>
 
           <button type="button" onclick={() => { onRules(); mobileMenuOpen = false; }} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">
             <span class="flex items-center gap-2"><i class="fa-regular fa-circle-question text-indigo-600 w-4 text-center"></i> Rules &amp; Guide</span>
@@ -299,4 +361,12 @@
       </button>
     {/if}
   </div>
+  {#if state.economyBoostNotice}
+    <div class="economy-boost-notice" role="status">
+      <strong>{state.economyBoostNotice}</strong>
+      {#if state.economyBoostNotice === 'Economy Boost'}
+        <p class="text-xs">20% off city purchases and upgrades · 2 rounds</p>
+      {/if}
+    </div>
+  {/if}
 </header>

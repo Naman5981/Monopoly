@@ -151,9 +151,10 @@ export function resolveDicePairCollision(dA, dB, minDist = 1.55) {
  * @param {number} d2 - Target face for die 2
  * @param {number} durationMs - Total duration before settle
  * @param {Function} onStep - Per-frame progress callback
+ * @param {Function} onImpact - First visible board contact callback
  * @returns {Promise<void>}
  */
-export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs = 1100, onStep = null) {
+export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs = 1100, onStep = null, onImpact = null) {
   return new Promise(resolve => {
     const startNow = performance.now();
     const finalRot1 = getPhysicsEulerForFace(d1);
@@ -197,6 +198,15 @@ export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs =
     const gravity = -34.0;
     const restitution = 0.58;
     const friction = 0.88;
+    let firstImpact = true;
+
+    function playBoardContact(die, strength) {
+      playSFX('diceBounce', strength, { x: die.pos.x, y: die.floorY, z: die.pos.z });
+      if (firstImpact) {
+        firstImpact = false;
+        onImpact?.(die.pos.x, die.pos.z);
+      }
+    }
 
     function tickPhysics(now) {
       const elapsed = now - startNow;
@@ -218,12 +228,14 @@ export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs =
           if (d.pos.y <= d.floorY) {
             d.pos.y = d.floorY;
             if (Math.abs(d.vel.y) > 0.8) {
+              const impactSpeed = Math.abs(d.vel.y);
               d.vel.y = -d.vel.y * restitution;
               d.vel.x *= friction;
               d.vel.z *= friction;
               d.bounces++;
               if (d.bounces <= 3) {
-                playSFX('diceBounce');
+                const strength = Math.min(1, impactSpeed / 14) * 0.85 ** (d.bounces - 1);
+                playBoardContact(d, strength);
               }
             } else {
               d.vel.y = 0;
@@ -251,6 +263,11 @@ export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs =
           const smooth = settleT * settleT * (3 - 2 * settleT);
 
           d.mesh.position.lerpVectors(d.pos, d.targetPos, smooth);
+          if (progress === 1 && d.bounces === 0) {
+            // Short rolls can reach the settle phase before their first physical bounce.
+            d.pos.copy(d.targetPos);
+            playBoardContact(d, 0.65);
+          }
           d.mesh.rotation.x = THREE.MathUtils.lerp(d.currentRot.x, d.settleRot.x, smooth);
           d.mesh.rotation.y = THREE.MathUtils.lerp(d.currentRot.y, d.settleRot.y, smooth);
           d.mesh.rotation.z = THREE.MathUtils.lerp(d.currentRot.z, d.settleRot.z, smooth);

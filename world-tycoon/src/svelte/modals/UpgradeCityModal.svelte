@@ -97,6 +97,9 @@
       <i class="fa-solid fa-arrow-up-right-dots"></i>
       <span>{state.isAlly ? 'UPGRADE ALLY +1' : 'UPGRADE +1'}</span>
       <span class="text-xs font-bold opacity-90 tabular-nums">({state.costOneFormatted || '$0'})</span>
+      {#if state.savingsOneFormatted}
+        <span class="text-xs"><s>{state.originalOneFormatted}</s> · Save {state.savingsOneFormatted}</span>
+      {/if}
     </PushButton>
 
     {#if state.canUpgradeTwo}
@@ -110,6 +113,9 @@
         <i class="fa-solid fa-angles-up"></i>
         <span>{state.isAlly ? 'ALLY +2 LEVELS' : '+2 LEVELS'}</span>
         <span class="text-xs font-bold opacity-90 tabular-nums">({state.costTwoFormatted || '$0'})</span>
+        {#if state.savingsTwoFormatted}
+          <span class="text-xs"><s>{state.originalTwoFormatted}</s> · Save {state.savingsTwoFormatted}</span>
+        {/if}
       </PushButton>
     {/if}
 

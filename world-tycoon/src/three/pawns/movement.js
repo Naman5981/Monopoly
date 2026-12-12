@@ -9,6 +9,7 @@ import { getTileFacingAngle, getTileWorldPosition, BASE_BUILDING_Y, getPawnTileO
 import { triggerTileButtonPress, setMovingHopDestTileId } from '../board/tilePress.js';
 import { updateSpeechBubbleScreenPosition } from './speech.js';
 import { matchSettings } from '../../game/state.js';
+import { playSFX } from '../../game/audio.js';
 import { triggerBoardShockwave } from '../physics/physicsEngine.js';
 
 /**
@@ -48,9 +49,11 @@ export function hopPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
         triggerTileButtonPress(destTileId, -0.11, 220);
         const landPos = getTileWorldPosition(destTileId);
         triggerBoardShockwave(landPos.x, landPos.z, 14, 24);
+        playSFX('pawnLand', 1, landPos);
       } else if (!isFinalTouchdown && rawT >= 0.88 && !pressedTriggered) {
         pressedTriggered = true;
         triggerTileButtonPress(destTileId, -0.05, 120);
+        playSFX('pawnStep', 0.9 + (step % 3) * 0.1, endPos);
       }
 
       const tilePressOffset = context.activeTileDepressions[destTileId]?.currentOffset ?? 0;

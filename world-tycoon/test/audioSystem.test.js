@@ -21,6 +21,8 @@ describe('Game-Wide Procedural Audio Subsystem & SFX Redesign', () => {
       'dice',
       'diceShuffle',
       'diceBounce',
+      'pawnStep',
+      'pawnLand',
       'doubles',
       'hop',
       'cash',

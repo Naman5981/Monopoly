@@ -21,6 +21,8 @@ const initialHudState = {
   lightingMode: 'Day',
   boardStyle: 'wood',
   soundVolume: 75,
+  musicVolume: 100,
+  effectsVolume: 100,
   soundEnabled: true,
   isCameraOffCenter: false,
   statusPill: {

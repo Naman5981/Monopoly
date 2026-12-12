@@ -4,6 +4,7 @@
    * Declarative match settings panel (Starting Cash, Turn Timer, Duration, Atmosphere, Board Style, Edition).
    */
   import { lobbyStore } from '../stores/lobbyStore.js';
+  import { setEconomyBoostEnabled } from '../../ui/setup/matchSettingsUI.js';
   import LobbyNetworkStatus from './LobbyNetworkStatus.svelte';
 
   let state = $state({});
@@ -172,6 +173,11 @@
           </div>
         </div>
       </div>
+      <label class="flex items-center gap-2 text-sm font-bold text-slate-800">
+        <input type="checkbox" checked={state.economyBoostEnabled} disabled={isGuest} onchange={(event) => setEconomyBoostEnabled(event.currentTarget.checked)}>
+        Economy Boost
+      </label>
+      <p class="text-xs text-slate-600">Two surprise rounds with $100K grants and 20% off city purchases and upgrades.</p>
     </div>
 
     <!-- 2. Section Card: Board & Atmosphere -->

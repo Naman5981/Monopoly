@@ -11,6 +11,7 @@ import { gameState, matchSettings, displayedCash } from '../../state.js';
 import { fmtMoney } from '../../utils.js';
 import { playSFX } from '../../audio.js';
 import { getTileWorldPosition } from '../../../three/board/coords.js';
+import { quoteCityPrice } from '../../economyBoost.js';
 import { calculateTileRent, isTeammate, getTeamMembers } from '../../rules.js';
 import { showBotCallout } from '../../botCallouts.js';
 import {
@@ -110,7 +111,7 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
           showSpeechBubble(`${player.name} is visiting ${partnerName}'s city...`, 2500);
           return;
         }
-        if (player.cash >= tile.houseCost + 300000) {
+        if (player.cash >= quoteCityPrice(tile, 1).price + 300000) {
           const didUpgrade = upgradeCityLevel(tile.id, true, playerIdx, 1);
           if (didUpgrade) {
             showSpeechBubble(`Upgraded ally ${partnerName}'s city! 🏗️`, 2200);
@@ -122,8 +123,8 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
         }
         if (window.concludeActionPhase) window.concludeActionPhase(isDoubles);
       } else {
-        if (player.cash < (tile.houseCost || 0)) {
-          showSpeechBubble(`Need ${fmtMoney(tile.houseCost)} to upgrade ${tile.name} 💸`, 2000);
+        if (player.cash < quoteCityPrice(tile, 1).price) {
+          showSpeechBubble(`Need ${fmtMoney(quoteCityPrice(tile, 1).price)} to upgrade ${tile.name} 💸`, 2000);
           if (window.concludeActionPhase) window.concludeActionPhase(isDoubles);
           return;
         }
@@ -346,8 +347,8 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
         }
         await handleAIOwnedCityLanding(playerIdx, tile, isDoubles);
       } else {
-        if (player.cash < (tile.houseCost || 0)) {
-          showSpeechBubble(`Need ${fmtMoney(tile.houseCost)} to upgrade ${tile.name} 💸`, 2000);
+        if (player.cash < quoteCityPrice(tile, 1).price) {
+          showSpeechBubble(`Need ${fmtMoney(quoteCityPrice(tile, 1).price)} to upgrade ${tile.name} 💸`, 2000);
           logEvent(`🏠 <strong>${player.name}</strong> visited <strong>${tile.name}</strong> (Insufficient funds to upgrade).`);
           if (window.concludeActionPhase) window.concludeActionPhase(isDoubles);
           return;

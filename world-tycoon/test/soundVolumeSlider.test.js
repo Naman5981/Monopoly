@@ -7,6 +7,7 @@ import { setupBrowserMocks } from './setup.js';
 setupBrowserMocks();
 
 const {
+  handleSetAudioChannelVolume,
   handleSetGameVolume,
   handleToggleSound
 } = await import('../src/ui/hud/controls.js');
@@ -39,5 +40,19 @@ describe('Audio Volume Slider & Sound Controls (/clean-code /bug-hunter)', () =>
 
     assert.equal(get(hudStore).soundVolume, 70);
     assert.equal(get(hudStore).soundEnabled, true);
+  });
+
+  it('persists independent channel levels through master mute and unmute', () => {
+    handleSetGameVolume(0.7);
+    handleSetAudioChannelVolume('music', 0.25);
+    handleSetAudioChannelVolume('effects', 0);
+    handleToggleSound();
+    handleToggleSound();
+
+    assert.equal(get(hudStore).soundVolume, 70);
+    assert.equal(get(hudStore).musicVolume, 25);
+    assert.equal(get(hudStore).effectsVolume, 0);
+    assert.equal(localStorage.getItem('WORLD_TYCOON_MUSIC_VOLUME'), '0.25');
+    assert.equal(localStorage.getItem('WORLD_TYCOON_EFFECTS_VOLUME'), '0');
   });
 });

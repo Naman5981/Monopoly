@@ -3,6 +3,7 @@
  * AI heuristic decisions for property purchases, hostile buyouts, estate upgrades, and rent debt liquidation.
  */
 
+import { quoteCityPrice } from '../../economyBoost.js';
 import { BOARD_TILES } from '../../data.js';
 import { gameState, matchSettings } from '../../state.js';
 import { fmtMoney } from '../../utils.js';
@@ -205,13 +206,14 @@ export async function handleAICityDecision(playerIdx, tile, isDoubles) {
   await new Promise(r => setTimeout(r, getGameDelay(650)));
   if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
 
-  if (player.cash >= tile.price + getAICityPurchaseReserve(playerIdx, tile)) {
-    player.cash -= tile.price;
+  const { price } = quoteCityPrice(tile);
+  if (player.cash >= price + getAICityPurchaseReserve(playerIdx, tile)) {
+    player.cash -= price;
     gameState.properties[tile.id].owner = playerIdx;
     playSFX('build', 1.0, getTileWorldPosition(tile.id));
-    spawnFloatingCashOnHUD(playerIdx, `-${fmtMoney(tile.price)}`, false);
+    spawnFloatingCashOnHUD(playerIdx, `-${fmtMoney(price)}`, false);
     showBotCallout('buy', playerIdx, { tile });
-    logEvent(`🤖 <strong>${player.name}</strong> bought <strong>${tile.name}</strong> for <strong>${fmtMoney(tile.price)}</strong>.`);
+    logEvent(`🤖 <strong>${player.name}</strong> bought <strong>${tile.name}</strong> for <strong>${fmtMoney(price)}</strong>.`);
     refreshTileAndGroup(tile.id);
     renderCornerHUDs();
     let monopolyEvent = null;
@@ -338,8 +340,8 @@ export async function handleAIOwnedCityLanding(playerIdx, tile, isDoubles) {
     const hasMonopoly = Boolean(tile.group && ownsFullColorGroup(playerIdx, tile.group));
     const singleReserve = getAIOwnedCityUpgradeReserve(playerIdx, tile);
     const doubleReserve = hasMonopoly ? 150000 : 400000;
-    if (st && st.level < 4 && player.cash >= tile.houseCost + singleReserve) {
-      const canDoTwo = st.level <= 2 && player.cash >= (tile.houseCost * 2) + doubleReserve;
+    if (st && st.level < 4 && player.cash >= quoteCityPrice(tile, 1).price + singleReserve) {
+      const canDoTwo = st.level <= 2 && player.cash >= quoteCityPrice(tile, 2).price + doubleReserve;
       const count = canDoTwo ? 2 : 1;
       upgradeCityLevel(tile.id, true, playerIdx, count);
       reachedMaxLevel = Boolean(st.level >= 4);

@@ -3,15 +3,20 @@
  * Adaptive multi-stem procedural soundtrack engine and match tension evaluation.
  */
 
-import { soundEnabled, soundVolume, gameState } from '../state.js';
+import { audioChannelVolumes, soundEnabled, soundVolume, gameState } from '../state.js';
 import { getCtx, getMasterGainNode } from './context.js';
 
 class AdaptiveMusicEngine {
   constructor() {
     this.ctx = null;
     this.musicGain = null;
+    this.duckGain = null;
     this.ambientGain = null;
     this.suspenseGain = null;
+    this.standardMix = null;
+    this.boostMix = null;
+    this.boostActive = false;
+    this.boostFadeEnd = 0;
     this.isRunning = false;
     this.timerId = null;
     this.nextNoteTime = 0;
@@ -28,16 +33,24 @@ class AdaptiveMusicEngine {
     this.ctx = ctx;
 
     this.musicGain = ctx.createGain();
-    this.musicGain.gain.setValueAtTime(this.baseVolume, ctx.currentTime);
-    this.musicGain.connect(masterGain);
+    this.musicGain.gain.setValueAtTime(this.baseVolume * audioChannelVolumes.music, ctx.currentTime);
+    this.duckGain = ctx.createGain();
+    this.musicGain.connect(this.duckGain);
+    this.duckGain.connect(masterGain);
+
+    this.standardMix = ctx.createGain();
+    this.standardMix.connect(this.musicGain);
+    this.boostMix = ctx.createGain();
+    this.boostMix.gain.setValueAtTime(0, ctx.currentTime);
+    this.boostMix.connect(this.musicGain);
 
     this.ambientGain = ctx.createGain();
     this.ambientGain.gain.setValueAtTime(1.0, ctx.currentTime);
-    this.ambientGain.connect(this.musicGain);
+    this.ambientGain.connect(this.standardMix);
 
     this.suspenseGain = ctx.createGain();
     this.suspenseGain.gain.setValueAtTime(0.0, ctx.currentTime);
-    this.suspenseGain.connect(this.musicGain);
+    this.suspenseGain.connect(this.standardMix);
   }
 
   start() {
@@ -51,9 +64,17 @@ class AdaptiveMusicEngine {
     const now = ctx.currentTime;
     if (this.musicGain) {
       this.musicGain.gain.cancelScheduledValues(now);
-      this.musicGain.gain.setValueAtTime(this.baseVolume, now);
+      this.musicGain.gain.setValueAtTime(this.baseVolume * audioChannelVolumes.music, now);
     }
+    this.duckGain.gain.cancelScheduledValues(now);
+    this.duckGain.gain.setValueAtTime(1, now);
     this.setTension(this.targetTension || 0);
+    this.boostActive = false;
+    this.boostFadeEnd = 0;
+    for (const [node, value] of [[this.standardMix, 1], [this.boostMix, 0]]) {
+      node.gain.cancelScheduledValues(now);
+      node.gain.setValueAtTime(value, now);
+    }
 
     this.isRunning = true;
     this.currentStep = 0;
@@ -69,6 +90,10 @@ class AdaptiveMusicEngine {
     }
     if (this.ambientGain && this.ctx) {
       this.ambientGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.4);
+    }
+    if (this.boostMix && this.ctx) {
+      this.boostMix.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.boostMix.gain.setTargetAtTime(0, this.ctx.currentTime, 0.18);
     }
     if (this.suspenseGain && this.ctx) {
       this.suspenseGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.4);
@@ -94,8 +119,59 @@ class AdaptiveMusicEngine {
 
   setVolume(vol) {
     this.baseVolume = Math.max(0, Math.min(1, vol));
+    this.updateVolume();
+  }
+
+  updateVolume() {
     if (this.musicGain && this.ctx) {
-      this.musicGain.gain.setTargetAtTime(this.baseVolume, this.ctx.currentTime, 0.1);
+      this.musicGain.gain.setTargetAtTime(this.baseVolume * audioChannelVolumes.music, this.ctx.currentTime, 0.1);
+    }
+  }
+
+  duck() {
+    if (!this.isRunning || !this.duckGain) return;
+    const now = this.ctx.currentTime;
+    const gain = this.duckGain.gain;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(0.48, now, 0.025);
+    gain.setTargetAtTime(1, now + 0.55, 0.18);
+  }
+
+  updateBoostMix(now) {
+    const active = Boolean(gameState.gameStarted && gameState.phase !== 'VICTORY' && gameState.economyBoost?.roundsLeft);
+    if (active === this.boostActive) return;
+    this.boostActive = active;
+    this.boostFadeEnd = now + this.stepDuration * 16;
+    for (const [node, target] of [[this.standardMix, active ? 0 : 1], [this.boostMix, active ? 1 : 0]]) {
+      const gain = node.gain;
+      if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+      else {
+        const current = gain.value;
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(current, now);
+      }
+      gain.linearRampToValueAtTime(target, this.boostFadeEnd);
+    }
+  }
+
+  playBoostStep(step, time) {
+    // Plucked chord tones over the same F–Am–Bb–C progression and tempo.
+    const pattern = [
+      [349.23, 440, 523.25, 659.25, 523.25, 440, 392],
+      [440, 523.25, 659.25, 783.99, 659.25, 523.25, 493.88],
+      [466.16, 587.33, 698.46, 880, 698.46, 587.33, 523.25],
+      [392, 523.25, 587.33, 698.46, 587.33, 523.25, 466.16]
+    ];
+    const bar = Math.floor(step / 16);
+    const beat = step % 16;
+    const note = [0, 3, 6, 8, 10, 12, 15].indexOf(beat);
+    if (note !== -1) this.synthWarmBell(pattern[bar][note], time, 0.46, this.boostMix);
+    if ([0, 4, 7, 10, 12, 15].includes(beat)) {
+      const root = [87.31, 55, 58.27, 65.41][bar];
+      this.synthWarmBass(root * (beat === 7 || beat === 15 ? 1.5 : 1), time, 0.38, this.boostMix);
+    }
+    if (beat % 2 === 1 || beat % 4 === 0) {
+      this.synthBrushedHat(time, beat % 4 === 0 ? 0.04 : 0.025, this.boostMix);
     }
   }
 
@@ -109,9 +185,20 @@ class AdaptiveMusicEngine {
 
     const scheduleAheadTime = 0.18;
     const now = this.ctx.currentTime;
+    this.updateBoostMix(now);
+    if (this.nextNoteTime < now) {
+      const expiredSteps = Math.ceil((now - this.nextNoteTime) / this.stepDuration);
+      this.nextNoteTime += expiredSteps * this.stepDuration;
+      this.currentStep = (this.currentStep + expiredSteps) % 64;
+    }
 
     while (this.nextNoteTime < now + scheduleAheadTime) {
-      this.playStep(this.currentStep, this.nextNoteTime);
+      if (!this.boostActive || this.nextNoteTime < this.boostFadeEnd) {
+        this.playStep(this.currentStep, this.nextNoteTime);
+      }
+      if (this.boostActive || this.nextNoteTime < this.boostFadeEnd) {
+        this.playBoostStep(this.currentStep, this.nextNoteTime);
+      }
       this.nextNoteTime += this.stepDuration;
       this.currentStep = (this.currentStep + 1) % 64; // 4-bar phrase (16 beats = 64 16th-note steps)
     }

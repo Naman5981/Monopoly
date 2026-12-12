@@ -10,6 +10,7 @@ import { refreshTileTextureAndBuildings, spawnAllPlayerTokens3D, updatePlayerTok
 import { renderCornerHUDs, updateRollButtonsUI, revealGameHud, logEvent } from '../ui/hud.js';
 import { updateModalSlice } from '../svelte/stores/modalStore.js';
 import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
+import { syncEconomyBoostHUD } from '../ui/hud/economyBoost.js';
 import { playSFX, startAdaptiveMusic } from './audio.js';
 import { resumeActiveTurn } from './engine.js';
 import { recordNetWorthSnapshot } from './engine/turnCycle.js';
@@ -39,6 +40,7 @@ export function saveCurrentMatchToStorage() {
         boardStyle: matchSettings.boardStyle,
         boardEdition: matchSettings.boardEdition,
         monopolySetsToWin: matchSettings.monopolySetsToWin,
+        economyBoostEnabled: Boolean(matchSettings.economyBoostEnabled),
         lineMonopolyEnabled: Boolean(matchSettings.lineMonopolyEnabled),
         matchDurationMinutes: matchSettings.matchDurationMinutes,
         teamMode: Boolean(matchSettings.teamMode),
@@ -53,6 +55,7 @@ export function saveCurrentMatchToStorage() {
           ? [...gameState.turnOrder]
           : buildTurnOrder(gameState.players, Boolean(matchSettings.teamMode)),
         turnNumber: gameState.turnNumber || 1,
+        economyBoost: gameState.economyBoost,
         phase: gameState.phase,
         turnTimeLeft: gameState.turnTimeLeft,
         festivalPot: gameState.festivalPot,
@@ -119,6 +122,7 @@ export function resumeSavedMatch() {
 
   try {
     // 1. Restore match settings
+    matchSettings.economyBoostEnabled = Boolean(data.matchSettings?.economyBoostEnabled);
     if (data.matchSettings) {
       matchSettings.startingCash = data.matchSettings.startingCash;
       matchSettings.turnDuration = data.matchSettings.turnDuration;
@@ -160,6 +164,7 @@ export function resumeSavedMatch() {
     gameState.gameStarted = true;
     gameState.currentPlayerIdx = data.gameState.currentPlayerIdx ?? 0;
     gameState.turnNumber = data.gameState.turnNumber || 1;
+    gameState.economyBoost = data.gameState.economyBoost || null;
     // Always sanitize phase to ROLL so match doesn't hang if previously saved mid-action/mid-hop
     gameState.phase = 'ROLL';
     gameState.turnTimeLeft = data.gameState.turnTimeLeft || 15;
@@ -276,6 +281,7 @@ export function resumeSavedMatch() {
     }
 
     // 8. Kick off the active turn immediately (starts AI dice roll timer or enables human roll)
+    syncEconomyBoostHUD();
     resumeActiveTurn();
 
     return true;

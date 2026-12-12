@@ -3,12 +3,12 @@
  * Roll dice & bail buttons, turn lock toasts, and game speed controls.
  */
 
-import { gameState, matchSettings, soundEnabled, soundVolume, setSoundVolume, toggleSoundEnabled } from '../../game/state.js';
+import { audioChannelVolumes, gameState, matchSettings, setAudioChannelVolume, soundEnabled, soundVolume, setSoundVolume, toggleSoundEnabled } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
 import { networkState } from '../../network/p2p.js';
 import { showSpeechBubble } from '../../three/scene.js';
 import { hideDiceSumBadge } from './statusPill.js';
-import { updateMasterVolume, playSFX, startAdaptiveMusic, stopAdaptiveMusic } from '../../game/audio.js';
+import { adaptiveMusic, updateEffectsVolume, updateMasterVolume, playSFX, startAdaptiveMusic, stopAdaptiveMusic } from '../../game/audio.js';
 import { clearHudEffects } from '../../svelte/stores/hudEffectsStore.js';
 import { dismissBanner } from '../../svelte/stores/bannerStore.js';
 import { updateHudState } from '../../svelte/stores/hudStore.js';
@@ -65,13 +65,22 @@ export function updateSoundUI() {
   const percent = soundEnabled ? Math.round(soundVolume * 100) : 0;
   updateHudState({
     soundVolume: percent,
-    soundEnabled: Boolean(soundEnabled)
+    soundEnabled: Boolean(soundEnabled),
+    musicVolume: Math.round(audioChannelVolumes.music * 100),
+    effectsVolume: Math.round(audioChannelVolumes.effects * 100)
   });
 }
 
 export function handleSetGameVolume(val) {
   setSoundVolume(val);
   updateMasterVolume(soundEnabled ? soundVolume : 0);
+  updateSoundUI();
+}
+
+export function handleSetAudioChannelVolume(channel, value) {
+  setAudioChannelVolume(channel, value);
+  if (channel === 'music') adaptiveMusic.updateVolume();
+  if (channel === 'effects') updateEffectsVolume();
   updateSoundUI();
 }
 
@@ -92,6 +101,7 @@ export function handleToggleSound() {
 if (typeof window !== 'undefined') {
   window.updateRollButtonsUI = updateRollButtonsUI;
   window.setGameVolume = handleSetGameVolume;
+  window.setGameAudioChannelVolume = handleSetAudioChannelVolume;
   window.toggleSound = handleToggleSound;
 }
 

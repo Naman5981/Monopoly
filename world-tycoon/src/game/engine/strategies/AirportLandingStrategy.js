@@ -5,6 +5,7 @@
 
 import { updateHudState } from '../../../svelte/stores/hudStore.js';
 import { ITileLandingStrategy } from './ITileLandingStrategy.js';
+import { quoteCityPrice } from '../../economyBoost.js';
 import { BOARD_TILES } from '../../data.js';
 import { gameState, matchSettings, isHumanTurnActionable } from '../../state.js';
 import { showSpeechBubble, setFlightModeHighlights } from '../../../three/scene.js';
@@ -21,7 +22,7 @@ export function chooseStrategicFlightDestination(playerIdx, playerCash) {
     if (tile.type !== 'city' && tile.type !== 'resort') continue;
     const owner = gameState.properties[tile.id]?.owner ?? null;
     let score = 0;
-    if (owner === null && playerCash >= tile.price + getAICityPurchaseReserve(playerIdx, tile)) {
+    if (owner === null && playerCash >= quoteCityPrice(tile).price + getAICityPurchaseReserve(playerIdx, tile)) {
       const ownSet = checkNearMonopolyGroup(playerIdx, tile.group);
       const blocksOpponent = gameState.players.some((opponent, idx) =>
         idx !== playerIdx && !opponent.bankrupt && !isTeammate(idx, playerIdx) &&
@@ -32,7 +33,7 @@ export function chooseStrategicFlightDestination(playerIdx, playerCash) {
         (owner === playerIdx || isTeammate(owner, playerIdx))) {
       const level = gameState.properties[tile.id].level || 0;
       const reserve = owner === playerIdx ? getAIOwnedCityUpgradeReserve(playerIdx, tile) : 300000;
-      if (level < 4 && playerCash >= tile.houseCost + reserve) {
+      if (level < 4 && playerCash >= quoteCityPrice(tile, 1).price + reserve) {
         score = Math.max(0, (tile.rent[level + 1] || 0) - tile.rent[level]);
       }
     }

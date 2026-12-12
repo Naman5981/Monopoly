@@ -44,19 +44,41 @@ export function playBoardSFX(ctx, now, soundOutput, vol, type) {
     return true;
   }
 
-  if (type === 'diceBounce') {
+  if (type === 'diceBounce' || type === 'pawnStep' || type === 'pawnLand') {
+    const dice = type === 'diceBounce';
+    const landing = type === 'pawnLand';
+    const pitch = (dice ? 340 : landing ? 245 : 355) * (0.9 + Math.random() * 0.2);
+    const strength = vol * (dice ? 1 : landing ? 0.68 : 0.33);
+    const duration = 0.048;
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(390, now);
-    osc.frequency.exponentialRampToValueAtTime(120, now + 0.045);
+    osc.frequency.setValueAtTime(pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.64, now + duration);
     oscGain.gain.setValueAtTime(0.0001, now);
-    oscGain.gain.linearRampToValueAtTime(0.18 * vol, now + 0.003);
-    oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    oscGain.gain.linearRampToValueAtTime(0.15 * strength, now + 0.003);
+    oscGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(oscGain);
     oscGain.connect(soundOutput);
     osc.start(now);
-    osc.stop(now + 0.045);
+    osc.stop(now + duration);
+
+    const buffer = ctx.createBuffer(1, Math.max(1, Math.ceil(ctx.sampleRate * 0.028)), ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = (Math.random() * 2 - 1) * Math.exp(-6 * i / samples.length);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(pitch * 7, now);
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.29 * strength, now);
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(soundOutput);
+    noise.start(now);
     return true;
   }
 

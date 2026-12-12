@@ -6,6 +6,7 @@
 import { BOARD_TILES, GROUP_META, PLAYER_THEMES } from '../../game/data.js';
 import { gameState, localPlayerIdx, matchSettings } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
+import { syncEconomyBoostHUD } from '../hud/economyBoost.js';
 import { playSFX, stopAdaptiveMusic } from '../../game/audio.js';
 import { ownsFullColorGroup, checkNearMonopolyGroup, calculatePlayerNetWorth, calculateBaseTileRent } from '../../game/rules.js';
 import { networkState, broadcastAction, broadcastReturnToLobby, broadcastStartOnlineMatch } from '../../network/p2p.js';
@@ -39,6 +40,7 @@ export function showVictoryModal(winner, victoryDetails = null) {
 
   // Set phase to VICTORY to immediately freeze turn timer, dice rolls, and AI action loops
   gameState.phase = 'VICTORY';
+  syncEconomyBoostHUD();
   stopAdaptiveMusic();
 
   // Cancel all pending timers (AI rolls, auto-end turn, etc.)

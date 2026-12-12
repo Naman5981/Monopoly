@@ -6,7 +6,9 @@
 import { gameState, setupPlayers, matchSettings, lobbyPlayerCount, setLobbyPlayerCount, setLocalPlayerIdx, getSavedPlayerName, matchSeconds } from '../game/state.js';
 import { logEvent, renderCornerHUDs } from '../ui/hud.js';
 import { playSFX } from '../game/audio.js';
-import { PLAYER_THEMES } from '../game/data.js';
+import { quoteCityPrice } from '../game/economyBoost.js';
+import { isTeammate } from '../game/rules.js';
+import { BOARD_TILES, PLAYER_THEMES } from '../game/data.js';
 import { networkState, networkCallbacks, generateRoomCode, formatPeerRoomId, ICE_SERVERS, startHostHeartbeat } from './p2pState.js';
 import { updateMultiplayerUI } from './p2pUI.js';
 import { executeIncomingNetworkAction } from './p2pActions.js';
@@ -25,6 +27,25 @@ export function stopGuestLivenessMonitor() {
     clearInterval(guestLivenessTimer);
     guestLivenessTimer = null;
   }
+}
+
+function validateBoostTransaction(msg) {
+  const player = gameState.players[msg.playerIdx];
+  const tile = BOARD_TILES[msg.tileId];
+  const property = gameState.properties[msg.tileId];
+  if (!player || player.bankrupt || !tile || !property || player.position !== tile.id || msg.turnNumber !== gameState.turnNumber) return false;
+
+  if (msg.type === 'ACTION_BUY_CITY') {
+    const { price } = quoteCityPrice(tile);
+    return property.owner === null && msg.quotedPrice === price && player.cash >= price;
+  }
+
+  const count = msg.count;
+  if (tile.type !== 'city' || ![1, 2].includes(count) || msg.previousLevel !== property.level) return false;
+  const { price } = quoteCityPrice(tile, count);
+  return property.owner !== null && (property.owner === msg.playerIdx || isTeammate(msg.playerIdx, property.owner)) &&
+    property.level + count <= 4 && (gameState.upgradesThisVisit || 0) + count <= 2 &&
+    msg.quotedPrice === price && player.cash >= price;
 }
 
 export function isSlotPeerConnected(playerIdx) {
@@ -628,6 +649,10 @@ export function handleHostReceivedMessage(conn, msg) {
         console.warn(`[P2P Authority] Rejected unauthorized/out-of-turn action ${msg.type} from ${conn.peer}`);
         break;
       }
+      if (gameState.economyBoost && ['ACTION_BUY_CITY', 'ACTION_UPGRADE_CITY'].includes(msg.type) && !validateBoostTransaction(msg)) {
+        broadcastFullGameState();
+        break;
+      }
       networkState.connections.forEach((c) => {
         if (c.peer !== conn.peer && c.open) {
           try { c.send(msg); } catch (e) { console.warn('[P2P Relay Error]', e); }
@@ -716,6 +741,11 @@ export function broadcastFullGameState() {
       currentPlayerIdx: gameState.currentPlayerIdx,
       turnOrder: Array.isArray(gameState.turnOrder) ? [...gameState.turnOrder] : undefined,
       turnNumber: gameState.turnNumber || 1,
+      economyBoost: gameState.economyBoost ? {
+        roundsLeft: gameState.phase === 'VICTORY' ? 0 : gameState.economyBoost.roundsLeft,
+        started: gameState.economyBoost.startedRound !== null,
+        lastGrant: gameState.economyBoost.lastGrant || null
+      } : null,
       phase: gameState.phase,
       doublesCount: gameState.doublesCount || 0,
       turnTimeLeft: gameState.turnTimeLeft || 15,

@@ -53,7 +53,36 @@ import {
   applyChancePrize
 } from '../engine.js';
 import { fireConfettiBurst, spawnAnimatedReaction } from '../../three/effects.js';
+import { advanceEconomyBoost, createEconomyBoost } from '../economyBoost.js';
+import { syncEconomyBoostHUD } from '../../ui/hud/economyBoost.js';
+import { networkState, broadcastFullGameState } from '../../network/p2p.js';
 import { saveCurrentMatchToStorage } from '../persistence.js';
+
+export function debugSetEconomyBoost(enabled) {
+  if (!gameState.gameStarted || gameState.phase === 'VICTORY' || (networkState.isMultiplayer && !networkState.isHost)) return;
+  if (enabled) {
+    const boost = gameState.economyBoost || createEconomyBoost(matchSettings.matchDurationMinutes);
+    boost.startedRound = boost.round;
+    boost.roundsLeft = 2;
+    gameState.economyBoost = boost;
+    const playerIdx = gameState.currentPlayerIdx;
+    const player = gameState.players[playerIdx];
+    const { granted } = advanceEconomyBoost(boost, false, 0, playerIdx, player);
+    syncEconomyBoostHUD({ started: true });
+    if (granted) {
+      boost.lastGrant = { playerIdx, turn: gameState.turnNumber };
+      spawnFloatingCashOnHUD(playerIdx, '+$100K Boost Grant', true);
+      logEvent(`Economy Boost awarded <strong>${player.name}</strong> $100K.`);
+      renderCornerHUDs();
+    }
+  } else if (gameState.economyBoost?.roundsLeft) {
+    gameState.economyBoost.roundsLeft = 0;
+    gameState.economyBoost.startedRound = gameState.economyBoost.round - 2;
+    syncEconomyBoostHUD({ ended: true });
+  }
+  saveCurrentMatchToStorage();
+  if (networkState.isMultiplayer) broadcastFullGameState();
+}
 
 /** Ensure a game match is active, otherwise start one automatically. */
 export function ensureGameStarted() {

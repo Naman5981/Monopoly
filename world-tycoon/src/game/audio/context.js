@@ -3,28 +3,30 @@
  * Web Audio API context management, master gain & compressor, 3D spatial listener, and unlocking.
  */
 
-import { soundEnabled, soundVolume, gameState } from '../state.js';
+import { audioChannelVolumes, soundEnabled, soundVolume, gameState } from '../state.js';
 import { startAdaptiveMusic } from './music.js';
 
 let audioCtx = null;
 let masterGainNode = null;
 let masterCompressorNode = null;
+let effectsGainNode = null;
+let unlocked = false;
 
 export function getCtx() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => {
-        if (!audioCtx) return;
-        if (document.hidden) {
-          if (audioCtx.state === 'running') audioCtx.suspend();
-        } else {
-          if (audioCtx.state === 'suspended') audioCtx.resume();
+      document.addEventListener('visibilitychange', async () => {
+        if (!unlocked) return;
+        try {
+          if (document.hidden) await audioCtx.suspend();
+          else await audioCtx.resume();
+        } catch (_) {
+          // A later gesture can retry playback.
         }
       });
     }
   }
-  if (audioCtx.state === 'suspended' && !document.hidden) audioCtx.resume();
   return audioCtx;
 }
 
@@ -39,32 +41,27 @@ export function getMasterGainNode() {
  */
 export function initAudioUnlock() {
   if (typeof window === 'undefined') return;
-  const unlock = () => {
+  const unlock = async () => {
     try {
       const ctx = getCtx();
-      if (ctx) {
-        if (ctx.state === 'suspended') {
-          ctx.resume();
-        }
+      if (!unlocked || ctx.state !== 'running') {
         // iOS WebKit audio unlock requirement: play 1-sample silent buffer
         const buf = ctx.createBuffer(1, 1, 22050);
         const src = ctx.createBufferSource();
         src.buffer = buf;
         src.connect(ctx.destination);
         src.start(0);
-
+        await ctx.resume();
+        if (ctx.state !== 'running') return;
+        unlocked = true;
         if (gameState && gameState.gameStarted && gameState.phase !== 'VICTORY') {
           startAdaptiveMusic();
         }
       }
     } catch (_) {}
-    window.removeEventListener('pointerdown', unlock);
-    window.removeEventListener('keydown', unlock);
-    window.removeEventListener('touchstart', unlock);
   };
-  window.addEventListener('pointerdown', unlock, { once: true, passive: true });
-  window.addEventListener('keydown', unlock, { once: true, passive: true });
-  window.addEventListener('touchstart', unlock, { once: true, passive: true });
+  window.addEventListener('click', unlock, { capture: true, passive: true });
+  window.addEventListener('keydown', unlock, { capture: true, passive: true });
 }
 
 export function getAudioDestination() {
@@ -82,15 +79,23 @@ export function getAudioDestination() {
     const effectiveVol = soundEnabled ? soundVolume : 0;
     masterGainNode.gain.setValueAtTime(effectiveVol, ctx.currentTime);
 
-    masterCompressorNode.connect(masterGainNode);
+    effectsGainNode = ctx.createGain();
+    effectsGainNode.gain.setValueAtTime(audioChannelVolumes.effects, ctx.currentTime);
+    masterCompressorNode.connect(effectsGainNode);
+    effectsGainNode.connect(masterGainNode);
     masterGainNode.connect(ctx.destination);
   }
   return masterCompressorNode;
 }
 
+export function updateEffectsVolume() {
+  effectsGainNode?.gain.setTargetAtTime(audioChannelVolumes.effects, audioCtx.currentTime, 0.02);
+}
+
 export function updateMasterVolume(vol) {
   try {
-    const ctx = getCtx();
+    const ctx = audioCtx;
+    if (!ctx) return;
     if (!masterGainNode) getAudioDestination();
     const target = soundEnabled ? Math.max(0, Math.min(1, parseFloat(vol))) : 0;
     masterGainNode.gain.cancelScheduledValues(ctx.currentTime);
@@ -120,7 +125,7 @@ function normalizeWorldPosition(worldPos) {
  */
 export function updateAudioListener(cameraPos, lookAtTarget, upVector) {
   try {
-    const ctx = getCtx();
+    const ctx = audioCtx;
     if (!ctx || !ctx.listener) return;
     const l = ctx.listener;
     const now = ctx.currentTime;

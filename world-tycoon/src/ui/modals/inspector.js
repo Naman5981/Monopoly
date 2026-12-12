@@ -5,6 +5,7 @@
 
 import { BOARD_TILES, GROUP_META } from '../../game/data.js';
 import { gameState, isHumanTurnActionable, localPlayerIdx, matchSettings } from '../../game/state.js';
+import { quoteCityPrice } from '../../game/economyBoost.js';
 import { fmtMoney } from '../../game/utils.js';
 import { playSFX } from '../../game/audio.js';
 import { calculateTileRent, getPropertyLevelMetadata, isTeammate, ownsFullColorGroup } from '../../game/rules.js';
@@ -98,7 +99,7 @@ export function buildInspectorSliceData(tileId) {
     isStandingOnTile &&
     isTurnActionable &&
     myPlayer &&
-    myPlayer.cash >= tile.houseCost &&
+    myPlayer.cash >= quoteCityPrice(tile, 1).price &&
     (gameState.upgradesThisVisit || 0) < 2
   );
 
@@ -125,8 +126,12 @@ export function buildInspectorSliceData(tileId) {
     level: curLevel,
     levelLabel: levelMetadata.label,
     priceFormatted: tile.price ? fmtMoney(tile.price) : null,
+    purchasePriceFormatted: tile.price ? fmtMoney(quoteCityPrice(tile).price) : null,
+    purchaseSavingsFormatted: quoteCityPrice(tile).savings ? fmtMoney(quoteCityPrice(tile).savings) : '',
     houseCost: tile.houseCost || 0,
-    houseCostFormatted: tile.houseCost ? fmtMoney(tile.houseCost) : null,
+    houseCostFormatted: tile.houseCost ? fmtMoney(quoteCityPrice(tile, 1).price) : null,
+    upgradeSavingsFormatted: quoteCityPrice(tile, 1).savings ? fmtMoney(quoteCityPrice(tile, 1).savings) : '',
+    originalUpgradeFormatted: tile.houseCost ? fmtMoney(tile.houseCost) : null,
     downgradeRefundFormatted: tile.houseCost ? fmtMoney(tile.houseCost / 2) : null,
     currentRentFormatted: isOwned ? fmtMoney(calculateTileRent(tileId)) : null,
     isMonopolySet: Boolean(isOwned && tile.type === 'city' && curLevel === 0 && tile.group && ownsFullColorGroup(st.owner, tile.group)),
@@ -272,7 +277,7 @@ export function upgradeCityLevel(tileId, isForcedAI = false, payerPlayerIdx = nu
   const actualLevels = Math.min(levelsRequested, 4 - st.level);
   if (actualLevels <= 0) return false;
 
-  const totalCost = tile.houseCost * actualLevels;
+  const totalCost = quoteCityPrice(tile, actualLevels).price;
   if (payer.cash < totalCost) {
     if (!isForcedAI) showTurnLockToast("Insufficient funds to upgrade this city!");
     return false;
@@ -313,7 +318,7 @@ export function upgradeCityLevel(tileId, isForcedAI = false, payerPlayerIdx = nu
   }
 
   if (networkState.isMultiplayer && !isForcedAI) {
-    broadcastAction('ACTION_UPGRADE_CITY', { playerIdx: payerIdx, tileId, count: actualLevels });
+    broadcastAction('ACTION_UPGRADE_CITY', { playerIdx: payerIdx, tileId, count: actualLevels, previousLevel: st.level - actualLevels, quotedPrice: totalCost, turnNumber: gameState.turnNumber });
   }
 
   refreshTileTextureAndBuildings(tileId);

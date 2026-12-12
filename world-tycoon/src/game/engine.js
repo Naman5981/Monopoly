@@ -22,6 +22,8 @@ import {
   displayedCash
 } from './state.js';
 import { fmtMoney } from './utils.js';
+import { createEconomyBoost, quoteCityPrice } from './economyBoost.js';
+import { syncEconomyBoostHUD } from '../ui/hud/economyBoost.js';
 import { playSFX, startAdaptiveMusic, stopAdaptiveMusic } from './audio.js';
 import { getTileWorldPosition } from '../three/board/coords.js';
 import {
@@ -159,12 +161,13 @@ export function initEngine() {
     onBuyCity: (playerIdx, tileId, isDoubles) => {
       const tile = BOARD_TILES[tileId];
       const p = gameState.players[playerIdx];
-      if (tile && p) {
-        p.cash -= tile.price;
+      const { price } = quoteCityPrice(tile);
+      if (tile && p && gameState.properties[tileId]?.owner === null && p.cash >= price) {
+        p.cash -= price;
         gameState.properties[tileId].owner = playerIdx;
         playSFX('build', 1.0, getTileWorldPosition(tileId));
-        spawnFloatingCashOnHUD(playerIdx, `-${fmtMoney(tile.price)}`, false);
-        logEvent(`🏙️ <strong>${p.name}</strong> bought <strong>${tile.name}</strong> for <strong>${fmtMoney(tile.price)}</strong>!`);
+        spawnFloatingCashOnHUD(playerIdx, `-${fmtMoney(price)}`, false);
+        logEvent(`🏙️ <strong>${p.name}</strong> bought <strong>${tile.name}</strong> for <strong>${fmtMoney(price)}</strong>!`);
         refreshTileAndGroup(tileId);
         renderCornerHUDs();
         if (tile.group) {
@@ -213,13 +216,15 @@ export function initEngine() {
       const st = gameState.properties[tileId];
       const tile = BOARD_TILES[tileId];
       const p = gameState.players[playerIdx];
-      if (st && tile && p) {
-        const upgradeTimes = count || 1;
-        p.cash -= tile.houseCost * upgradeTimes;
+      const upgradeTimes = count || 1;
+      const { price } = quoteCityPrice(tile, upgradeTimes);
+      if (st && tile && p && st.level + upgradeTimes <= 4 && p.cash >= price) {
+        p.cash -= price;
+        gameState.upgradesThisVisit = (gameState.upgradesThisVisit || 0) + upgradeTimes;
         st.level += upgradeTimes;
         const tilePos = getTileWorldPosition(tileId);
         playSFX('build', 1.0, tilePos);
-        spawnFloatingCashOnHUD(playerIdx, `-${fmtMoney(tile.houseCost * upgradeTimes)}`, false);
+        spawnFloatingCashOnHUD(playerIdx, `-${fmtMoney(price)}`, false);
         if (tilePos) {
           const coinCount = upgradeTimes > 1 ? 36 : 20;
           spawnGoldCoinShower(tilePos.x, tilePos.z, coinCount);
@@ -447,6 +452,7 @@ export function initEngine() {
     },
     onSyncState: (incomingState, stateSeq = null) => {
       if (!incomingState) return;
+      const wasReconnecting = Boolean(networkState.isReconnecting);
       clearObserverEndTurnWatchdog();
       if (networkState && networkState.isReconnecting) {
         networkState.isReconnecting = false;
@@ -459,6 +465,21 @@ export function initEngine() {
       if (typeof stateSeq === 'number') {
         if (stateSeq < lastProcessedStateSeq) return;
         lastProcessedStateSeq = stateSeq;
+      }
+      if (!networkState.isHost && Object.hasOwn(incomingState, 'economyBoost')) {
+        const previous = gameState.economyBoost;
+        const boost = incomingState.economyBoost;
+        gameState.economyBoost = boost;
+        const live = previous && !wasReconnecting;
+        const started = Boolean(live && !previous.roundsLeft && boost?.roundsLeft);
+        const ended = Boolean(live && previous.roundsLeft && !boost?.roundsLeft && incomingState.phase !== 'VICTORY');
+        syncEconomyBoostHUD({ started, ended });
+        const grant = boost?.lastGrant;
+        if (live && grant && grant.turn !== previous.lastGrant?.turn) {
+          spawnFloatingCashOnHUD(grant.playerIdx, '+$100K Boost Grant', true);
+          const recipient = gameState.players[grant.playerIdx];
+          if (recipient) logEvent(`Economy Boost awarded <strong>${recipient.name}</strong> $100K.`);
+        }
       }
       if (typeof incomingState.teamMode === 'boolean') {
         matchSettings.teamMode = incomingState.teamMode;
@@ -659,6 +680,10 @@ export function startNewMatch() {
   clearSavedMatch();
   resetStateSequenceTracker();
   resetGameStateForNewMatch(lobbyPlayerCount);
+  if (matchSettings.economyBoostEnabled && (!networkState.isMultiplayer || networkState.isHost)) {
+    gameState.economyBoost = createEconomyBoost(matchSettings.matchDurationMinutes);
+  }
+  syncEconomyBoostHUD();
   startAdaptiveMusic();
 
   gameState.netWorthHistory = [];
@@ -701,6 +726,8 @@ export function terminateMatchAndReturnToLobby(isRemote = false) {
   gameState.activeInspectorTile = null;
   gameState.pendingBuyTile = null;
   gameState.auction = null;
+  gameState.economyBoost = null;
+  syncEconomyBoostHUD();
 
   clearSavedMatch();
   cancelActiveCutscene();

@@ -3,7 +3,7 @@
  * Match settings buttons: Starting Cash, Turn Timer, Duration, Atmosphere, Board Styles & Editions, and Color Swatches.
  */
 
-import { matchSettings, lobbyPlayerCount, setupPlayers } from '../../game/state.js';
+import { gameState, matchSettings, lobbyPlayerCount, setupPlayers } from '../../game/state.js';
 import { applyBoardEdition, PLAYER_THEMES } from '../../game/data.js';
 import { playSFX } from '../../game/audio.js';
 import { applyLightingMode } from '../../three/effects.js';
@@ -35,6 +35,13 @@ export function stepDecisionTime(delta) {
   if (networkState.isMultiplayer && networkState.isHost) {
     broadcastLobbySettings();
   }
+}
+
+export function setEconomyBoostEnabled(enabled) {
+  if (gameState.gameStarted || (networkState.isMultiplayer && !networkState.isHost)) return;
+  matchSettings.economyBoostEnabled = Boolean(enabled);
+  renderMatchSettingButtons();
+  if (networkState.isMultiplayer) broadcastLobbySettings();
 }
 
 export function stepMatchDuration(delta) {
@@ -199,6 +206,7 @@ export function renderMatchSettingButtons() {
     startingCash: matchSettings.startingCash || 2000000,
     decisionTime: matchSettings.turnDuration || 20,
     matchDuration: matchSettings.matchDurationMinutes || 15,
+    economyBoostEnabled: matchSettings.economyBoostEnabled,
     boardEdition: matchSettings.boardEdition || 'world',
     boardStyle: matchSettings.boardStyle || 'wood',
     lightingTheme: curAtmo,
