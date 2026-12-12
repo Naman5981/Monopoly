@@ -16,14 +16,13 @@ import { playSFX } from '../../game/audio.js';
 let portraitRenderer = null;
 let portraitCamera = null;
 let portraitScenes = [];
-let lastPortraitRenderTime = 0;
+let lastPortraitRenderTime = -Infinity;
+const PORTRAIT_SIZE = 104;
 
 export function ensure3DPortraitSystemInitialized() {
   if (portraitRenderer) return;
-  const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
   portraitRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  portraitRenderer.setPixelRatio(dpr);
-  portraitRenderer.setSize(136, 136, false);
+  portraitRenderer.setSize(PORTRAIT_SIZE, PORTRAIT_SIZE, false);
   portraitRenderer.outputColorSpace = THREE.SRGBColorSpace;
   portraitRenderer.toneMapping = THREE.ACESFilmicToneMapping;
   portraitRenderer.toneMappingExposure = 1.05;
@@ -33,7 +32,7 @@ export function ensure3DPortraitSystemInitialized() {
     e.preventDefault();
   }, false);
   canvas.addEventListener('webglcontextrestored', () => {
-    if (portraitRenderer) portraitRenderer.setSize(136, 136, false);
+    if (portraitRenderer) portraitRenderer.setSize(PORTRAIT_SIZE, PORTRAIT_SIZE, false);
   }, false);
 
   portraitCamera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
@@ -201,13 +200,12 @@ export function updateAvatarIdleAnimations(t) {
 export function renderLive3DHUDPortraits(t) {
   if (!portraitRenderer || portraitScenes.length === 0) return;
   const now = performance.now();
-  // Render 3D HUD portraits at 60 FPS (~16ms) during active turn or hurt flinch,
-  // and 30 FPS (~33ms) for smooth natural idle breathing across the table.
-  const isAnyHurt = portraitScenes.some(e => e.hurtUntil && e.hurtUntil > now);
-  const minInterval = isAnyHurt ? 16 : 33;
-  if (now - lastPortraitRenderTime < minInterval) return;
+  // The board pawn still animates at the main render rate. Keep the
+  // secondary WebGL-to-canvas copies at 30 Hz even during a hurt reaction.
+  if (now - lastPortraitRenderTime < 1000 / 30 - 0.5) return;
   lastPortraitRenderTime = now;
 
+  let staticPortraitsDrawn = 0;
   gameState.players.forEach((_, idx) => {
     const targetCanvas = document.getElementById(`hud-avatar-canvas-${idx}`);
     const entry = portraitScenes[idx];
@@ -216,8 +214,11 @@ export function renderLive3DHUDPortraits(t) {
     const isTurn = (idx === gameState.currentPlayerIdx);
     const isHurt = Boolean(entry.hurtUntil && entry.hurtUntil > now);
 
-    // If already rendered static portrait and not active turn and not hurt, skip render entirely
-    if (targetCanvas._drawnOnce && !isTurn && !isHurt) return;
+    if (!isTurn && !isHurt) {
+      // Avoid rendering every seat's first portrait in one frame.
+      if (targetCanvas._drawnOnce || staticPortraitsDrawn >= 1) return;
+      staticPortraitsDrawn++;
+    }
 
     const avatar = entry.avatar;
     const ud = avatar.userData;

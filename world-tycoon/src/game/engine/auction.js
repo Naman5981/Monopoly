@@ -17,7 +17,7 @@ import { checkAndTriggerMonopoly } from '../../ui/modals/victory.js';
 import { engineCallbacks } from '../../ui/modals/common.js';
 import { updateModalSlice } from '../../svelte/stores/modalStore.js';
 import { cancelAllGameTimers } from './turnCycle.js';
-import { isTeammate } from '../rules.js';
+import { checkNearMonopolyGroup, isTeammate } from '../rules.js';
 
 let auctionTimerInterval = null;
 let botBidTimeouts = [];
@@ -409,98 +409,25 @@ export function passAuctionBid(playerIdx = null) {
  * @param {number} botIdx
  * @returns {number|null} The chosen new bid amount, or null if passing
  */
-function getBotAuctionContext(bot, botIdx, tile) {
-  let completesOrBlocksMonopoly = false;
-  let teammateNearMonopoly = false;
-  let ownedByBot = 0;
-
-  if (tile.group) {
-    const groupTiles = BOARD_TILES.filter(t => (t.type === 'city' || t.type === 'resort') && t.group === tile.group);
-    ownedByBot = groupTiles.filter(t => gameState.properties[t.id]?.owner === botIdx).length;
-    if (groupTiles.length > 1 && ownedByBot === groupTiles.length - 1) {
-      completesOrBlocksMonopoly = true;
-    } else {
-      const players = gameState.players || [];
-      teammateNearMonopoly = players.some((ally, allyIdx) => {
-        if (!ally || ally.bankrupt || allyIdx === botIdx || !isTeammate(allyIdx, botIdx)) return false;
-        const allyOwned = groupTiles.filter(t => gameState.properties[t.id]?.owner === allyIdx).length;
-        return groupTiles.length > 1 && allyOwned === groupTiles.length - 1;
-      });
-      const opponentNearMonopoly = players.some((opp, oppIdx) => {
-        if (!opp || opp.bankrupt || oppIdx === botIdx || isTeammate(oppIdx, botIdx)) return false;
-        const oppOwned = groupTiles.filter(t => gameState.properties[t.id]?.owner === oppIdx).length;
-        return groupTiles.length > 1 && oppOwned === groupTiles.length - 1;
-      });
-      if (opponentNearMonopoly) {
-        completesOrBlocksMonopoly = true;
-      }
-    }
-  }
-
-  return { completesOrBlocksMonopoly, teammateNearMonopoly, ownedByBot };
-}
-
-function calculateBotMaxWillingPrice(bot, botIdx, tile) {
-  const basePrice = tile.price || 120000;
-  let valuationMultiplier = 1.0;
-  const ctx = getBotAuctionContext(bot, botIdx, tile);
-
-  if (tile.group) {
-    const groupTiles = BOARD_TILES.filter(t => (t.type === 'city' || t.type === 'resort') && t.group === tile.group);
-    if (groupTiles.length > 1 && ctx.ownedByBot === groupTiles.length - 1) {
-      valuationMultiplier = 1.75;
-    } else if (ctx.teammateNearMonopoly) {
-      valuationMultiplier = 1.55;
-    } else if (ctx.completesOrBlocksMonopoly) {
-      valuationMultiplier = 1.50;
-    } else if (ctx.ownedByBot > 0) {
-      valuationMultiplier = 1.32;
-    }
-  }
-
-  if (gameState.properties[tile.id]?.festivalBoost) {
-    valuationMultiplier += 0.40;
-  }
-
-  // Surplus cash liquidity scaling: ultra-wealthy bots ($6M–$12M+) deploy surplus aggressively
-  const surplusCash = Math.max(0, bot.cash - 1200000);
-  const liquidityBonus = Math.min(5.0, (surplusCash / 1000000) * 0.55);
-  const highTierBonus = (basePrice >= 350000 && bot.cash >= 2500000) ? 0.35 : 0;
-  return Math.round(basePrice * (valuationMultiplier + liquidityBonus + highTierBonus));
-}
-
 export function evaluateBotAuctionBid(bot, botIdx) {
   const a = gameState.auction;
-  if (!a || !a.active || !a.tile) return null;
-  if (bot.bankrupt || botIdx === a.sellerIdx) return null;
-  if (botIdx === a.highBidderIdx) return null;
+  if (!a?.active || !a.tile || bot.bankrupt || botIdx === a.sellerIdx ||
+      botIdx === a.highBidderIdx || a.passedPlayerIndices?.has(botIdx)) return null;
 
-  const ctx = getBotAuctionContext(bot, botIdx, a.tile);
-  const maxWillingPrice = calculateBotMaxWillingPrice(bot, botIdx, a.tile);
-  const reserveCashFloor = (ctx.completesOrBlocksMonopoly || ctx.teammateNearMonopoly) ? 100000 : 300000;
-  const maxAffordable = Math.max(0, bot.cash - reserveCashFloor);
-  const maxCeiling = Math.min(maxWillingPrice, maxAffordable);
-
-  const options = [
-    a.currentBid + a.increments[0],
-    a.currentBid + a.increments[1],
-    a.currentBid + a.increments[2]
-  ];
-
-  const validOptions = options.filter(opt => opt <= maxCeiling && opt <= bot.cash);
-  if (validOptions.length === 0) return null;
-
-  const basePrice = a.tile.price || 120000;
-  // Wealthy bots with wide headroom jump aggressively using the top increment
-  if (bot.cash >= 2500000 && maxCeiling - a.currentBid >= basePrice * 1.1 && validOptions.length >= 3) {
-    return validOptions[2];
-  }
-  // Use middle increment when well below ceiling so bots stay competitive across rounds
-  if (maxCeiling - a.currentBid >= basePrice * 0.65 && validOptions.length >= 2) {
-    return validOptions[1];
-  }
-
-  return validOptions[0];
+  const tile = a.tile;
+  const ownSet = checkNearMonopolyGroup(botIdx, tile.group);
+  const completesSet = ownSet.missingTile?.id === tile.id;
+  const blocksSet = gameState.players.some((opponent, idx) =>
+    opponent && !opponent.bankrupt && idx !== botIdx && idx !== a.sellerIdx &&
+    !isTeammate(botIdx, idx) && checkNearMonopolyGroup(idx, tile.group).missingTile?.id === tile.id);
+  const strategic = completesSet || blocksSet;
+  const multiple = completesSet ? 1.75 : blocksSet ? 1.50 : ownSet.ownedCount > 0 ? 1.32 : 1;
+  const liquidityBonus = Math.min(0.35, Math.max(0, bot.cash - 1200000) / 5000000);
+  const festivalBonus = gameState.properties[tile.id]?.festivalBoost ? 0.40 : 0;
+  const valuation = Math.round((tile.price || 120000) * (multiple + liquidityBonus + festivalBonus));
+  const reserve = strategic ? 100000 : 300000;
+  const bid = a.currentBid + a.increments[0];
+  return bid <= Math.min(valuation, bot.cash - reserve) ? bid : null;
 }
 
 /**

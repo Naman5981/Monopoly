@@ -9,7 +9,7 @@ import { BOARD_TILES, GROUP_META } from '../../data.js';
 import { gameState, matchSettings } from '../../state.js';
 import { fmtMoney } from '../../utils.js';
 import { playSFX } from '../../audio.js';
-import { calculateTileRent, calculateBaseTileRent } from '../../rules.js';
+import { calculateTileRent, calculateBaseTileRent, isTeammate } from '../../rules.js';
 import { getTileWorldPosition } from '../../../three/board/coords.js';
 import {
   refreshTileTextureAndBuildings,
@@ -30,6 +30,31 @@ import { openFestivalBoostModal, showFestivalNoPropertiesModal } from '../../../
 import { networkState, broadcastAction, broadcastFullGameState } from '../../../network/p2p.js';
 import { triggerBanner } from '../../../svelte/stores/bannerStore.js';
 import { showBotCallout } from '../../botCallouts.js';
+
+export function chooseAIFestivalProperty(properties, playerIdx) {
+  const opponents = gameState.players.filter((player, idx) =>
+    idx !== playerIdx && !player.bankrupt && !player.inIsland &&
+    Number.isInteger(player.position) && !isTeammate(idx, playerIdx));
+
+  let best = null;
+  let bestValue = -1;
+  let bestRent = -1;
+  for (const tile of properties) {
+    const rent = calculateBaseTileRent(tile.id);
+    const landingWeight = opponents.reduce((sum, opponent) => {
+      const distance = (tile.id - opponent.position + BOARD_TILES.length) % BOARD_TILES.length;
+      // The weights are counts of two-dice outcomes out of 36.
+      return sum + Math.max(0, 6 - Math.abs(7 - distance));
+    }, 0);
+    const value = rent * landingWeight;
+    if (value > bestValue || (value === bestValue && rent > bestRent)) {
+      best = tile;
+      bestValue = value;
+      bestRent = rent;
+    }
+  }
+  return best;
+}
 
 export class FestivalLandingStrategy extends ITileLandingStrategy {
   async execute(context) {
@@ -83,9 +108,7 @@ export class FestivalLandingStrategy extends ITileLandingStrategy {
       setStatusPill(`🤔 <strong>${player.name}</strong> is selecting a city to host the Festival...`, { isThinking: true, playerIdx });
       await new Promise(r => setTimeout(r, Math.max(300, Math.round(850 / (matchSettings?.gameSpeed || 1)))));
 
-      // Sort properties by highest base earning potential
-      const pool = [...myProperties].sort((a, b) => calculateBaseTileRent(b.id) - calculateBaseTileRent(a.id));
-      const target = pool[0];
+      const target = chooseAIFestivalProperty(myProperties, playerIdx);
 
       // Restore any previous city's festival boost across the board (no player constraint)
       let prevHostTile = null;

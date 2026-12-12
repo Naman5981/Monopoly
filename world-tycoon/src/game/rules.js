@@ -269,7 +269,7 @@ export function countCompletedColorGroups(playerIdx) {
 }
 
 /** Check if player (or their team) owns all purchasable cities along an entire side of the board (Side 1..4). */
-export function checkLineMonopoly(playerIdx) {
+export function checkLineMonopoly(playerIdx, prospectiveTileId = null) {
   if (playerIdx === null || playerIdx === undefined || !gameState.players || !gameState.players[playerIdx]) return 0;
   const p = gameState.players[playerIdx];
   const teamId = matchSettings.teamMode ? p.teamId : null;
@@ -283,6 +283,7 @@ export function checkLineMonopoly(playerIdx) {
   for (let s = 0; s < sides.length; s++) {
     const sideTiles = sides[s];
     const ownsAll = sideTiles.every(id => {
+      if (id === prospectiveTileId) return true;
       const st = gameState.properties[id];
       if (!st || st.owner === null) return false;
       if (teamId !== null && teamId !== undefined) {

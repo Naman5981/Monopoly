@@ -1,6 +1,6 @@
 /**
  * three/core/loop.js
- * Main 60FPS animation and rendering loop coordinating subsystems:
+ * Main animation and rendering loop coordinating subsystems:
  * camera damping, traffic, weather, character idle animations, building popups, lighting, and stage rendering.
  */
 
@@ -20,32 +20,25 @@ import { updateRegisteredShaders } from './shaders.js';
 import { updateSpeechBubbleScreenPosition } from '../pawns/speech.js';
 import { renderLobbyHeroStage } from '../stages/lobbyStage.js';
 import { gameState, displayedCash } from '../../game/state.js';
-import { fmtMoney } from '../../game/utils.js';
+import { createFramePacer } from './framePacer.js';
 import { updatePhysicsSimulation } from '../physics/physicsEngine.js';
 import { updateAudioListener, updateAdaptiveMusicTension, evaluateMatchTension } from '../../game/audio.js';
 
 let isLoopRunning = false;
 let lastFrameTime = performance.now();
-let lastRenderTime = 0;
-let shadowTick = 0;
+const shouldRender = createFramePacer();
+let lastShadowTime = -Infinity;
+let lastMusicTime = -Infinity;
+let lastEnvironmentTime = -Infinity;
 let cachedLandingScreenEl = null;
 
 /**
  * Main animation loop driven by requestAnimationFrame.
  */
-export function animateThreeLoop() {
+export function animateThreeLoop(now = performance.now()) {
   requestAnimationFrame(animateThreeLoop);
 
-  // 1. Power-save: Pause rendering entirely if tab is minimized or hidden in background, or WebGL context lost
-  if (document.hidden || context.isContextLost) return;
-
-  const now = performance.now();
-
-  // 2. High-Refresh Frame Pacing Limiter: Cleanly caps 120Hz/144Hz/240Hz monitors while guaranteeing
-  // zero dropped frames or micro-stutters on standard 60Hz displays (where VSync frame delta fluctuates between 15-17ms).
-  const minInterval = 1000 / 75; // ~13.33ms
-  if (now - lastRenderTime < minInterval) return;
-  lastRenderTime = now;
+  if (document.hidden || context.isContextLost || !shouldRender(now)) return;
 
   const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) * 0.001));
   lastFrameTime = now;
@@ -61,25 +54,16 @@ export function animateThreeLoop() {
     return;
   }
 
-  // 4. Motion-Driven Shadow Map Updates:
-  // Render shadow maps dynamically when tokens move, buildings pop up, or camera rotates.
-  // Throttled to 30Hz (every 2 frames) during movement to cut shadow draw calls by 50% without visible difference.
-  // When the scene is completely static/idle, throttle to ~2Hz (every 30 frames) to save GPU passes.
-  if (context.renderer && context.renderer.shadowMap) {
-    shadowTick++;
-    const isMoving = (gameState && gameState.phase === 'MOVING');
-    const hasPopups = (animatedBuildingPopups && animatedBuildingPopups.length > 0);
-    const isCameraActive = cameraState && (
-      Math.abs(cameraState.cameraAzimuth - cameraState.targetCameraAzimuth) > 0.002 ||
-      cameraState.isIntroAnimating
-    );
-
-    if (isMoving || hasPopups || isCameraActive) {
-      if (shadowTick % 2 === 0) {
-        context.renderer.shadowMap.needsUpdate = true;
-      }
-    } else if (shadowTick % 30 === 0) {
-      context.renderer.shadowMap.needsUpdate = true;
+  const shadowMap = context.renderer?.shadowMap;
+  if (shadowMap) {
+    // The shadow camera belongs to the fixed sun. Orbiting the view does
+    // not require another shadow pass.
+    const castersMoving = gameState.phase === 'MOVING' || animatedBuildingPopups.length > 0;
+    const movingInterval = context.gpuTier === 'low' ? 50 : 1000 / 30;
+    const shadowInterval = castersMoving ? movingInterval : 500;
+    if (shadowMap.needsUpdate || now - lastShadowTime >= shadowInterval - 0.5) {
+      shadowMap.needsUpdate = true;
+      lastShadowTime = now;
     }
   }
 
@@ -92,13 +76,14 @@ export function animateThreeLoop() {
     updateAudioListener(context.camera.position, cameraState.cameraTarget, context.camera.up);
   }
 
-  // Update adaptive soundtrack tension every ~20 frames (~330ms)
-  if (shadowTick % 20 === 0 && gameState && gameState.gameStarted && gameState.phase !== 'VICTORY') {
+  if (now - lastMusicTime >= 330 && gameState.gameStarted && gameState.phase !== 'VICTORY') {
+    lastMusicTime = now;
     updateAdaptiveMusicTension(evaluateMatchTension());
   }
 
-  // 2. Roadway traffic simulation & clouds (Interleaved to balance CPU load)
-  if (shadowTick % 2 === 0) {
+  // Keep environmental updates independent of the display refresh rate.
+  if (now - lastEnvironmentTime >= 1000 / 30 - 0.5) {
+    lastEnvironmentTime = now;
     updateCloudsAndBalloons(t);
   }
 
@@ -108,7 +93,7 @@ export function animateThreeLoop() {
   // 4. Character head tracking, breathing, and blinking
   updateAvatarIdleAnimations(t);
 
-  // 5. Live 3D HUD character portraits (Throttled internally to eliminate GPU readback stalls)
+  // 5. Live HUD portraits are rendered at a lower cadence than the board.
   renderLive3DHUDPortraits(t);
 
   // 6. Modal 3D property inspector rotating diorama

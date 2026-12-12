@@ -10,42 +10,38 @@ import { gameState, matchSettings, isHumanTurnActionable } from '../../state.js'
 import { showSpeechBubble, setFlightModeHighlights } from '../../../three/scene.js';
 import { updateRollButtonsUI, setStatusPill } from '../../../ui/hud.js';
 import { networkState, broadcastFullGameState } from '../../../network/p2p.js';
+import { checkNearMonopolyGroup, isTeammate } from '../../rules.js';
+import { getAICityPurchaseReserve, getAIOwnedCityUpgradeReserve } from './aiPropertyDecisions.js';
 import { executeWorldTourFlight } from '../flight.js';
 
 export function chooseStrategicFlightDestination(playerIdx, playerCash) {
-  const unowned = BOARD_TILES.filter(t => (t.type === 'city' || t.type === 'resort') && gameState.properties[t.id]?.owner === null);
-  const affordable = unowned.filter(t => playerCash >= (t.price || 0) + 120000);
-
-  if (affordable.length > 0) {
-    let bestTile = affordable[0];
-    let bestScore = -1;
-    for (const tile of affordable) {
-      let score = tile.price || 0;
-      if (tile.group) {
-        const grp = BOARD_TILES.filter(t => (t.type === 'city' || t.type === 'resort') && t.group === tile.group);
-        const ownedByBot = grp.filter(t => gameState.properties[t.id]?.owner === playerIdx).length;
-        if (grp.length > 1 && ownedByBot === grp.length - 1) score += 2000000;
-        else if (ownedByBot > 0) score += 400000;
-        const opponentNear = (gameState.players || []).some((opp, oppIdx) => {
-          if (!opp || opp.bankrupt || oppIdx === playerIdx) return false;
-          return grp.length > 1 && grp.filter(t => gameState.properties[t.id]?.owner === oppIdx).length === grp.length - 1;
-        });
-        if (opponentNear) score += 1200000;
-      }
-      if (score > bestScore) {
-        bestScore = score;
-        bestTile = tile;
+  let destination = 0;
+  let bestScore = 0;
+  for (const tile of BOARD_TILES) {
+    if (tile.type !== 'city' && tile.type !== 'resort') continue;
+    const owner = gameState.properties[tile.id]?.owner ?? null;
+    let score = 0;
+    if (owner === null && playerCash >= tile.price + getAICityPurchaseReserve(playerIdx, tile)) {
+      const ownSet = checkNearMonopolyGroup(playerIdx, tile.group);
+      const blocksOpponent = gameState.players.some((opponent, idx) =>
+        idx !== playerIdx && !opponent.bankrupt && !isTeammate(idx, playerIdx) &&
+        checkNearMonopolyGroup(idx, tile.group).missingTile?.id === tile.id);
+      const priority = ownSet.missingTile?.id === tile.id ? 3 : blocksOpponent ? 2 : 1;
+      score = priority * 1000000 + tile.rent[0] + ownSet.ownedCount * 25000;
+    } else if (tile.type === 'city' && tile.houseCost > 0 &&
+        (owner === playerIdx || isTeammate(owner, playerIdx))) {
+      const level = gameState.properties[tile.id].level || 0;
+      const reserve = owner === playerIdx ? getAIOwnedCityUpgradeReserve(playerIdx, tile) : 300000;
+      if (level < 4 && playerCash >= tile.houseCost + reserve) {
+        score = Math.max(0, (tile.rent[level + 1] || 0) - tile.rent[level]);
       }
     }
-    return bestTile.id;
+    if (score > bestScore) {
+      bestScore = score;
+      destination = tile.id;
+    }
   }
-
-  const upgradeableOwned = BOARD_TILES.find(t =>
-    (t.type === 'city' || t.type === 'resort') &&
-    gameState.properties[t.id]?.owner === playerIdx &&
-    (gameState.properties[t.id]?.level || 0) < 4
-  );
-  return upgradeableOwned ? upgradeableOwned.id : 0;
+  return destination;
 }
 
 export class AirportLandingStrategy extends ITileLandingStrategy {

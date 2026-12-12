@@ -13,6 +13,7 @@ import { BOARD_TILES } from '../src/game/data.js';
 import { gameState, matchSettings } from '../src/game/state.js';
 import { evaluateBotAuctionBid } from '../src/game/engine/auction.js';
 import { chooseStrategicFlightDestination } from '../src/game/engine/strategies/AirportLandingStrategy.js';
+import { chooseAIFestivalProperty } from '../src/game/engine/strategies/FestivalLandingStrategy.js';
 import { shouldAIPayIslandBail } from '../src/game/engine/turnCycle.js';
 import { shouldAIBuyoutTile, handleAICityDecision } from '../src/game/engine/strategies/aiPropertyDecisions.js';
 import { calculateBuyoutCost } from '../src/ui/modals/buyoutCity.js';
@@ -47,10 +48,10 @@ describe('AI & Multiplayer Balance Fixes', () => {
     };
 
     const bid = evaluateBotAuctionBid(gameState.players[1], 1);
-    assert.ok(bid !== null && bid > city.price, 'Rich bot with $4.5M cash should bid above 1.0x base price');
+    assert.equal(bid, city.price + 20000);
   });
 
-  it('ultra-wealthy bot ($6M+ cash) continues bidding above 2.5x base price on high-tier city', () => {
+  it('wealth alone does not justify bidding 2.5x for an ordinary city', () => {
     const highTierCity = BOARD_TILES.find(t => t.type === 'city' && t.price >= 350000);
     gameState.players[1].cash = 6500000;
     gameState.auction = {
@@ -65,7 +66,7 @@ describe('AI & Multiplayer Balance Fixes', () => {
     };
 
     const bid = evaluateBotAuctionBid(gameState.players[1], 1);
-    assert.ok(bid !== null && bid > gameState.auction.currentBid, 'Ultra-wealthy bot should bid above 2.5x base price');
+    assert.equal(bid, null);
   });
 
   it('bot bids aggressively to block an opponent one city away from a monopoly', () => {
@@ -94,6 +95,34 @@ describe('AI & Multiplayer Balance Fixes', () => {
     assert.equal(dest, brown[1].id, 'Bot should fly to complete its Brown monopoly');
   });
 
+  it('flies to START when no purchase or upgrade is actionable', () => {
+    const resort = BOARD_TILES.find(tile => tile.type === 'resort');
+    gameState.properties[resort.id].owner = 1;
+    assert.equal(chooseStrategicFlightDestination(1, 1), 0);
+  });
+
+  it('spends the buyout reserve when a teammate’s holding makes the takeover win the game', () => {
+    matchSettings.teamMode = true;
+    matchSettings.monopolySetsToWin = 1;
+    gameState.players.push({ id: 2, teamId: 1, bankrupt: false });
+    const [allyCity, target] = BOARD_TILES.filter(tile => tile.type === 'city' && tile.group === 'brown');
+    gameState.properties[allyCity.id].owner = 2;
+    const state = gameState.properties[target.id];
+    state.owner = 0;
+    const cost = calculateBuyoutCost(target, state);
+    gameState.players[1].cash = cost;
+    assert.equal(shouldAIBuyoutTile(1, target, state, cost), true);
+  });
+
+  it('boosts the Festival city reachable on the opponent’s next roll', () => {
+    const candidate = BOARD_TILES.find(tile => tile.id === 1 && tile.type === 'city');
+    const other = BOARD_TILES.find(tile => tile.id > 13 && tile.id < 26 && tile.type === 'city');
+    gameState.properties[candidate.id].owner = 1;
+    gameState.properties[other.id].owner = 1;
+    gameState.players[0].position = BOARD_TILES.length - 6;
+    assert.equal(chooseAIFestivalProperty([other, candidate], 1), candidate);
+  });
+
   it('pays Island bail automatically when rich and unowned properties remain', () => {
     const bot = gameState.players[1];
     bot.inIsland = true;
@@ -104,7 +133,7 @@ describe('AI & Multiplayer Balance Fixes', () => {
     assert.equal(shouldAIPayIslandBail(bot), false);
   });
 
-  it('ultra-rich bot ($10M+ cash) bids aggressively past 4.0x base price with top increment', () => {
+  it('even a very rich bot passes on an ordinary property at 4x list price', () => {
     const city = BOARD_TILES.find(t => t.type === 'city' && t.price >= 200000);
     gameState.players[1].cash = 10500000;
     gameState.auction = {
@@ -119,7 +148,7 @@ describe('AI & Multiplayer Balance Fixes', () => {
     };
 
     const bid = evaluateBotAuctionBid(gameState.players[1], 1);
-    assert.ok(bid !== null && bid > gameState.auction.currentBid, 'Ultra-rich bot should bid past 4.0x base price');
+    assert.equal(bid, null);
   });
 
   it('takes calculated risk to buy a monopoly-completing city with only $25K leftover cash', async () => {

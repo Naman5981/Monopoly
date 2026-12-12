@@ -9,7 +9,7 @@ import { fmtMoney } from '../../utils.js';
 import { playSFX } from '../../audio.js';
 import { showBotCallout } from '../../botCallouts.js';
 import { getTileWorldPosition } from '../../../three/board/coords.js';
-import { isTeammate, ownsFullColorGroup } from '../../rules.js';
+import { isTeammate, ownsFullColorGroup, checkNearMonopolyGroup, countCompletedColorGroups, checkLineMonopoly } from '../../rules.js';
 import {
   refreshTileTextureAndBuildings,
   refreshTileAndGroup,
@@ -28,6 +28,7 @@ import {
 } from '../../../ui/hud.js';
 import {
   calculatePropertySaleValue,
+  calculateBuyoutCost,
   upgradeCityLevel,
   checkAndTriggerMonopoly
 } from '../../../ui/modals.js';
@@ -55,7 +56,16 @@ export function shouldAIBuyoutTile(playerIdx, tile, st, buyoutCost) {
   if (!tile || !st || st.owner === playerIdx || st.owner === null || isTeammate(st.owner, playerIdx)) return false;
   if (tile.type === 'resort' || buyoutCost <= 0) return false;
 
-  if ((st.level || 0) >= 4) return false;
+  if (!calculateBuyoutCost(tile, st)) return false;
+
+  const set = checkNearMonopolyGroup(playerIdx, tile.group);
+  const completesSet = set.missingTile?.id === tile.id;
+  const setsToWin = matchSettings.monopolySetsToWin || (matchSettings.teamMode ? 4 : 3);
+  const winsBySets = completesSet && countCompletedColorGroups(playerIdx) + 1 >= setsToWin;
+  const winsByLine = matchSettings.lineMonopolyEnabled !== false && checkLineMonopoly(playerIdx, tile.id) > 0;
+  if (winsBySets || winsByLine) {
+    return player.cash >= buyoutCost;
+  }
   if (player.cash < buyoutCost + 600000) return false;
 
   const currentTurn = Math.max(gameState.turnNumber || 0, gameState.netWorthHistory?.length || 0);
@@ -68,14 +78,13 @@ export function shouldAIBuyoutTile(playerIdx, tile, st, buyoutCost) {
     const grpTiles = BOARD_TILES.filter(t => t.type === 'city' && t.group === tile.group);
     const otherTiles = grpTiles.filter(t => t.id !== tile.id);
 
-    const otherOwnedByBot = otherTiles.filter(t => gameState.properties[t.id]?.owner === playerIdx).length;
-    if (otherOwnedByBot === otherTiles.length && otherTiles.length > 0) {
-      return true;
-    }
+    if (completesSet) return true;
 
-    const prevOwner = st.owner;
-    const otherOwnedByPrevOwner = otherTiles.filter(t => gameState.properties[t.id]?.owner === prevOwner).length;
-    if (otherOwnedByPrevOwner === otherTiles.length && otherTiles.length > 0 && player.cash >= buyoutCost + 800000) {
+    const otherOwnedByBot = otherTiles.filter(t => {
+      const owner = gameState.properties[t.id]?.owner;
+      return owner === playerIdx || isTeammate(owner, playerIdx);
+    }).length;
+    if (ownsFullColorGroup(st.owner, tile.group) && player.cash >= buyoutCost + 800000) {
       return true;
     }
 
@@ -172,21 +181,19 @@ export async function handleAIDebtorLiquidation(playerIdx, player, owner, rent, 
 }
 
 function isStrategicMonopolyTile(playerIdx, tile) {
-  if (!tile?.group) return false;
-  const grpTiles = BOARD_TILES.filter(t => (t.type === 'city' || t.type === 'resort') && t.group === tile.group);
-  if (grpTiles.length <= 1) return false;
-  const otherTiles = grpTiles.filter(t => t.id !== tile.id);
-  const ownedByBotOrAlly = otherTiles.filter(t => {
-    const owner = gameState.properties[t.id]?.owner;
-    return owner === playerIdx || (owner !== null && owner !== undefined && isTeammate(owner, playerIdx));
-  }).length;
-  if (ownedByBotOrAlly === otherTiles.length) return true;
+  if (checkNearMonopolyGroup(playerIdx, tile.group).missingTile?.id === tile.id) return true;
+  return gameState.players.some((opponent, idx) =>
+    opponent && !opponent.bankrupt && idx !== playerIdx && !isTeammate(idx, playerIdx) &&
+    checkNearMonopolyGroup(idx, tile.group).missingTile?.id === tile.id);
+}
 
-  return (gameState.players || []).some((opp, oppIdx) => {
-    if (!opp || opp.bankrupt || oppIdx === playerIdx || isTeammate(oppIdx, playerIdx)) return false;
-    const oppOwned = otherTiles.filter(t => gameState.properties[t.id]?.owner === oppIdx).length;
-    return oppOwned === otherTiles.length;
-  });
+export function getAICityPurchaseReserve(playerIdx, tile) {
+  if (isStrategicMonopolyTile(playerIdx, tile)) return 20000;
+  return BOARD_TILES.some(t => gameState.properties[t.id]?.owner === playerIdx) ? 50000 : 100000;
+}
+
+export function getAIOwnedCityUpgradeReserve(playerIdx, tile) {
+  return ownsFullColorGroup(playerIdx, tile.group) ? 75000 : 200000;
 }
 
 export async function handleAICityDecision(playerIdx, tile, isDoubles) {
@@ -198,10 +205,7 @@ export async function handleAICityDecision(playerIdx, tile, isDoubles) {
   await new Promise(r => setTimeout(r, getGameDelay(650)));
   if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
 
-  const hasCollateral = BOARD_TILES.some(t => gameState.properties[t.id]?.owner === playerIdx);
-  const safetyBuffer = isStrategicMonopolyTile(playerIdx, tile) ? 20000 : (hasCollateral ? 50000 : 100000);
-
-  if (player.cash >= tile.price + safetyBuffer) {
+  if (player.cash >= tile.price + getAICityPurchaseReserve(playerIdx, tile)) {
     player.cash -= tile.price;
     gameState.properties[tile.id].owner = playerIdx;
     playSFX('build', 1.0, getTileWorldPosition(tile.id));
@@ -243,14 +247,19 @@ export async function handleAIBuyoutDecision(playerIdx, tile, st, buyoutCost, is
   const player = gameState.players[playerIdx];
   if (!player) return;
 
+  const turn = gameState.turnNumber;
+  const originalOwner = st.owner;
   setStatusPill(`🤔 <strong>${player.name}</strong> is weighing hostile buyout of <strong>${tile.name}</strong>...`, { isThinking: true, playerIdx });
   await new Promise(r => setTimeout(r, getGameDelay(700)));
   if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
 
-  const previousOwnerIdx = st.owner;
+  if (gameState.players[playerIdx] !== player || gameState.turnNumber !== turn) return;
+  st = gameState.properties[tile.id];
+  buyoutCost = calculateBuyoutCost(tile, st);
+  const previousOwnerIdx = st?.owner;
   const prevOwner = gameState.players[previousOwnerIdx];
 
-  if (player.cash >= buyoutCost + 600000) {
+  if (previousOwnerIdx === originalOwner && shouldAIBuyoutTile(playerIdx, tile, st, buyoutCost)) {
     const currentTurn = Math.max(gameState.turnNumber || 0, gameState.netWorthHistory?.length || 0);
     lastBotBuyoutTurn[playerIdx] = currentTurn;
     const housesCost = (st.level || 0) * (tile.houseCost || 0);
@@ -327,7 +336,7 @@ export async function handleAIOwnedCityLanding(playerIdx, tile, isDoubles) {
   let reachedMaxLevel = false;
   try {
     const hasMonopoly = Boolean(tile.group && ownsFullColorGroup(playerIdx, tile.group));
-    const singleReserve = hasMonopoly ? 75000 : 200000;
+    const singleReserve = getAIOwnedCityUpgradeReserve(playerIdx, tile);
     const doubleReserve = hasMonopoly ? 150000 : 400000;
     if (st && st.level < 4 && player.cash >= tile.houseCost + singleReserve) {
       const canDoTwo = st.level <= 2 && player.cash >= (tile.houseCost * 2) + doubleReserve;
