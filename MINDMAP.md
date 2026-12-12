@@ -29,6 +29,7 @@ flowchart TD
         GState["state.js (Central State)"]
         GData["data.js (Tiles, Themes, Constants)"]
         GRules["rules.js (Rent, Monopolies, Bankruptcy)"]
+        Economy["economyBoost.js (Match Event, Grants, City Quotes)"]
         GPersist["persistence.js (Storage & Profiles)"]
     end
 
@@ -37,12 +38,12 @@ flowchart TD
         TurnCycle["turnCycle.js (Turn Lifecycle & Watchdogs)"]
         Controllers["controllers/ (Human, AI, Remote)"]
         Strategies["strategies/ (Tile Landings: Property, Tax, Chance, Flight, Festival)"]
-        Trading["trading.js (Bot & Human Negotiation)"]
+        Auctions["auction.js (Bank Auctions and Resort Transfers)"]
     end
 
     subgraph Graphics ["Three.js 3D Engine"]
         Scene["scene.js & theatre.js"]
-        ThreeCore["three/core/ (Camera, Lighting, Input, Loop)"]
+        ThreeCore["three/core/ (Camera, Lighting, Input, Frame Pacing)"]
         Board["three/board/ (Tiles, Coordinates, Diorama, Rajasthan)"]
         Pawns["three/pawns/ (Tokens, Movement, Speech)"]
         Assets["three/assets/ (Dice, Buildings, Landmarks, Avatars)"]
@@ -59,16 +60,16 @@ flowchart TD
 
     subgraph UI ["User Interface & Modals"]
         UIHUD["ui/hud/ (Cards, Controls, Status Pills)"]
-        UIModals["ui/modals/ (Buy, Upgrade, Auction, Trade, Chance, Victory)"]
+        UIModals["ui/modals/ (Buy, Upgrade, Auction, Chance, Victory)"]
         UISetup["ui/setup/ (Lobby, Match Settings, Customizer)"]
         UIAnim["ui/anim/ (GSAP Transitions & Modal Unfolds)"]
         SvelteLayer["svelte/ (Svelte 5 Reactive Overlays & Stores)"]
     end
 
     subgraph Audio ["Audio Engine"]
-        AudioCtx["audio/context.js (Web Audio Master & Spatial Panning)"]
-- `SFX` ([`audio/sfx.js`](world-tycoon/src/game/audio/sfx.js) -> [`sfx/uiSfx.js`](world-tycoon/src/game/audio/sfx/uiSfx.js), [`sfx/boardSfx.js`](world-tycoon/src/game/audio/sfx/boardSfx.js), [`sfx/eventSfx.js`](world-tycoon/src/game/audio/sfx/eventSfx.js)): Synthesized & Positional SFX dispatcher facade.
-        Music["audio/music.js (Interactive Synthesized Soundtracks)"]
+        AudioCtx["audio/context.js (Master, Effects and Spatial Audio)"]
+        SFX["audio/sfx.js (UI, Board and Event Sounds)"]
+        Music["audio/music.js (Adaptive Music and Boost Arrangement)"]
     end
 
     App --> Core
@@ -85,6 +86,10 @@ flowchart TD
     Engine --> UI
     Network --> State
     Network --> Engine
+    TurnCycle --> Economy
+    Economy --> GPersist
+    Economy --> Music
+    Economy --> SvelteLayer
 ```
 
 ---
@@ -111,9 +116,9 @@ flowchart TD
   - **2-Takeover Hard Cap (Protected Landmarks)**: Each property tracks `takeoverCount`. On the 2nd buyout, the property converts into a permanent Protected Landmark (`takeoverCount >= 2`) with buyout immunity, preventing endless cycling.
   - **Multi-House Construction (+2 Levels)**: Players and AI bots can upgrade up to 2 levels in a single visit if cash permits, accelerating properties to Level 4 (Skyscrapers) for natural immunity.
   - **Tuned Match Economy**: 4–5 player starting cash defaults to $1.5M (2–3 players keep $2M); passing START salary tuned to $250k and landing super bonus to $350k.
-- **Team Mode (2v2 & 3v3 Alliance Engine)**:
+- **Team Mode (2v2, 3v3 and 4v4)**:
   - [`world-tycoon/src/game/data.js`](world-tycoon/src/game/data.js): `TEAM_META` metadata defining Team Red (`#ef4444`) and Team Blue (`#3b82f6`).
-  - [`world-tycoon/src/game/rules.js`](world-tycoon/src/game/rules.js): `isTeammate`, `getTeamMembers`, `calculateTeamNetWorth`, `validateTeamModeBalance` (strict 2v2 / 3v3 pre-start balance validator), team-aware `ownsFullColorGroup` (shared color groups across allies), `calculateTileRent` ($0 partner rent immunity), and victory evaluator (`quad_monopoly` with 4 required color groups, team line monopoly, team bankruptcy elimination).
+  - [`world-tycoon/src/game/rules.js`](world-tycoon/src/game/rules.js): `isTeammate`, `getTeamMembers`, `calculateTeamNetWorth`, `validateTeamModeBalance` (balanced 2v2, 3v3, or 4v4 pre-start validation), team-aware `ownsFullColorGroup` (shared color groups across allies), `calculateTileRent` ($0 partner rent immunity), and victory evaluator (`quad_monopoly` with 4 required color groups, team line monopoly, team bankruptcy elimination).
   - [`world-tycoon/src/game/engine/strategies/PropertyLandingStrategy.js`](world-tycoon/src/game/engine/strategies/PropertyLandingStrategy.js): Teammate property handling ($0 rent, partner house building, hostile buyout immunity) and ally rent debt bailout support.
   - [`world-tycoon/src/game/state.js`](world-tycoon/src/game/state.js): `matchSettings.teamMode`, `player.teamId`, automatic assignment of team colors (`#ef4444` / `0xef4444` and `#3b82f6` / `0x3b82f6`) in `resetGameStateForNewMatch`, and syncing `PLAYER_THEMES` so tile flags and houses reflect team colors.
   - [`world-tycoon/src/ui/setup/matchSettingsUI.js`](world-tycoon/src/ui/setup/matchSettingsUI.js) & [`world-tycoon/src/svelte/lobby/MatchSettingsPanel.svelte`](world-tycoon/src/svelte/lobby/MatchSettingsPanel.svelte): `[ 👑 Solo FFA ]` vs `[ 🤝 Team Mode ]` match configuration selector with automatic team color propagation.
@@ -122,12 +127,22 @@ flowchart TD
   - [`world-tycoon/src/three/assets/avatars.js`](world-tycoon/src/three/assets/avatars.js): Strict Red and Blue 3D figurine generation in Team Mode (`charColor` 0xef4444 vs 0x3b82f6 on suit, lapels, sleeves, night aura, and pedestal glow ring), while preserving distinct archetype headwear and glasses for individual player identification.
   - [`world-tycoon/src/ui/hud/cards.js`](world-tycoon/src/ui/hud/cards.js) & [`world-tycoon/src/svelte/hud/PlayerCards.svelte`](world-tycoon/src/svelte/hud/PlayerCards.svelte): Spatial team HUD grouping local team players strictly on left column and opponent team players on right column, uniform Red (`#ef4444`) card theme for Team Red and Blue (`#3b82f6`) card theme for Team Blue, `🤝 ALLY` partner badge, and dynamic Team Net Worth pills with unclipped numeric metrics.
   - [`world-tycoon/test/teamMode.test.js`](world-tycoon/test/teamMode.test.js): Comprehensive unit test suite covering team detection, net worth, rent immunity, shared monopolies, quad monopoly win, 5-player balancing, unbalanced distribution rejection, uniform HUD team colors, color select locking, and 3D pawn team materials.
-- [`world-tycoon/src/game/trading.js`](world-tycoon/src/game/trading.js): Trade evaluations, cash valuations, and AI bot counter-offers.
+- **Resort sets** pair Bali with Riviera and Mount Abu with Sam Dunes. Owned resorts transfer through public auctions and are immune to hostile buyouts. Completing the pair enables the higher resort rent tier, including shared ownership in Team Mode.
+
+#### Economy Boost
+
+- [`economyBoost.js`](world-tycoon/src/game/economyBoost.js) schedules a single optional event per match. The 15-, 30-, 45-, 60-, and 75-minute modes draw a hidden trigger from 35% to 55% elapsed and start at the first eligible round boundary. Untimed engine configurations use round 4, 5, or 6.
+- During the two active rounds, each scheduled player turn receives a $100K grant once per player per round. `quoteCityPrice` applies an unlimited 20% discount to direct city purchases and all city upgrade levels. Rent, deed valuation, resorts, auctions, and buyouts use their usual rules.
+- [`turnCycle.js`](world-tycoon/src/game/engine/turnCycle.js) advances the boost on the host or in local play. [`persistence.js`](world-tycoon/src/game/persistence.js) saves the trigger and grant record. [`p2pHost.js`](world-tycoon/src/network/p2pHost.js) shares the active phase and validates guest quotes during boost-enabled matches.
+- [`MatchSettingsPanel.svelte`](world-tycoon/src/svelte/lobby/MatchSettingsPanel.svelte) offers the lobby toggle, off by default. [`TopBar.svelte`](world-tycoon/src/svelte/hud/TopBar.svelte) shows the announcement and countdown beside the clock, and the buy, upgrade, and inspector views show the savings. [`DebugDrawer.svelte`](world-tycoon/src/svelte/debug/DebugDrawer.svelte) can start or end the boost in a test match.
+- [`economyBoost.test.js`](world-tycoon/test/economyBoost.test.js) checks the trigger windows, grant deduplication after reload, expiry, and quoted prices.
 
 ---
 
 ### 2.2 Turn Cycle & Landing Strategies
 The turn cycle and tile interactions follow the Strategy and Factory patterns:
+
+Normal rolls use independent dice. Island rolls use a 20% doubles chance. Bot property decisions use [`aiPropertyDecisions.js`](world-tycoon/src/game/engine/strategies/aiPropertyDecisions.js) for cash reserves, color-set opportunities, and shared Economy Boost pricing.
 
 ```mermaid
 flowchart LR
@@ -172,7 +187,7 @@ flowchart LR
 ### 2.3 Player Controllers (Polymorphic Design)
 - [`world-tycoon/src/game/controllers/IPlayerController.js`](world-tycoon/src/game/controllers/IPlayerController.js): Base contract for turn action dispatch.
 - [`world-tycoon/src/game/controllers/HumanPlayerController.js`](world-tycoon/src/game/controllers/HumanPlayerController.js): Hooks into DOM HUD buttons and touch inputs.
-- [`world-tycoon/src/game/controllers/AIPlayerController.js`](world-tycoon/src/game/controllers/AIPlayerController.js): Heuristic decisions for buying, upgrading, and trading.
+- [`world-tycoon/src/game/controllers/AIPlayerController.js`](world-tycoon/src/game/controllers/AIPlayerController.js): Bot turn orchestration. Property purchase, upgrade, and buyout decisions use cash reserves and color-set opportunities.
 - [`world-tycoon/src/game/controllers/RemotePlayerController.js`](world-tycoon/src/game/controllers/RemotePlayerController.js): Proxies actions over WebRTC from remote players.
 - [`world-tycoon/src/game/controllers/PlayerControllerFactory.js`](world-tycoon/src/game/controllers/PlayerControllerFactory.js): Instantiates correct controller based on slot config.
 
@@ -256,7 +271,7 @@ sequenceDiagram
     
     Note over Host,Guest: Gameplay Begins
     
-    Guest->>Host: Send ACTION (ROLL, BUY, TRADE)
+    Guest->>Host: Send ACTION (ROLL, BUY, UPGRADE)
     Host->>Host: Validate Action against Game Rules
     Host->>Host: Mutate State & Update Turn Cycle
     Host-->>Guest: Broadcast Action & State Diff
@@ -274,6 +289,8 @@ sequenceDiagram
 ---
 
 ### 2.6 User Interface, Modals & HUD
+
+[`LobbyPlayArea.svelte`](world-tycoon/src/svelte/lobby/LobbyPlayArea.svelte) renders the match summary, host and guest start states, and room-code copy action. The lobby and match HUD draw from their Svelte stores across desktop and mobile landscape layouts.
 - **Svelte 5 Declarative Architecture (`src/svelte/`) (MANDATORY STANDARD: Always code in Svelte, minimize JS to non-DOM core logic, code in least code)**:
   - **Rule**: Every screen, card, modal, button, and banner is authored in `.svelte`. Zero innerHTML strings, zero direct DOM creation in JS. Svelte reactive stores (`modalStore`, `hudStore`, `lobbyStore`, `bannerStore`) hold the state; Svelte components handle the rendering with minimum code.
   - `stores/hudStore.js`: Central reactive store for turn phases, timer, roll states, game speed, toasts, and audio volume.
@@ -284,11 +301,11 @@ sequenceDiagram
   - `hud/`: Svelte HUD components (`TopBar.svelte` with dynamic countdown match clock counting down remaining match time when timed or elapsed time when unlimited, with rose pulse urgency when <= 60s, always-visible `#hud-camera-controls-pill` for Turn Left / Reset Compass / Turn Right, conditional game speed button automatically hidden during multiplayer, `StatusPill.svelte` with reactive `<svelte:window>` Space-to-roll hotkey listener, `PlayerCards.svelte`, `GameHud.svelte`, `GameBanners.svelte`, `FloatingOverlays.svelte`, `EventLogDrawer.svelte`) mounted at `#svelte-hud-mount` with single-source-of-truth declarative DOM, bottom-left live event log drawer and trigger pill (`#hud-bottom-left-container` / `#btn-hud-event-log` leaving player cards and 3D diorama unobstructed when kept permanently open), speech bubbles, tile tooltips, flight/festival banners, and top offset positioning.
   - `debug/`: Pure Svelte 5 Developer & QA Suite (`DebugDrawer.svelte`) mounted at `#svelte-debug-mount`, completely retiring and deleting the 35KB legacy `debugPanelTemplate.js` string template generator.
   - `components/`: Reusable Svelte 5 UI primitives (`ActionChipShell.svelte` encapsulating bottom-center floating chip styling and transitions; `NetWorthChart.svelte` renders the smooth-spline interactive timeline chart with turn scrubber crosshair, area glow, accessible marker shapes, X-axis milestones, and player spotlighting shared by Victory and Leaderboard).
-  - `modals/`: Declarative modal views (`ResumeMatchModal.svelte`, `DisconnectNoticeModal.svelte`, `ConfirmExitLobbyModal.svelte`, `ReconnectGraceModal.svelte`, `BuyCityModal.svelte`, `UpgradeCityModal.svelte`, `SellCitiesModal.svelte`, `AuctionModal.svelte`, `RulesModal.svelte`, `VictoryModal.svelte` with compact Option A bento stats & ranked match leaderboard standings, `TradeModal.svelte`, `BuyoutModal.svelte`, `InspectorModal.svelte`, `ChanceWheelModal.svelte`, `FestivalBoostModal.svelte`, `LeaderboardModal.svelte`, `MonopolyCelebrationModal.svelte`, `EditNameModal.svelte`, `ModalsRoot.svelte`) mounted at `#svelte-modals-mount`.
+  - `modals/`: Declarative modal views (`ResumeMatchModal.svelte`, `DisconnectNoticeModal.svelte`, `ConfirmExitLobbyModal.svelte`, `ReconnectGraceModal.svelte`, `BuyCityModal.svelte`, `UpgradeCityModal.svelte`, `SellCitiesModal.svelte`, `AuctionModal.svelte`, `RulesModal.svelte`, `VictoryModal.svelte` with compact Option A bento stats & ranked match leaderboard standings, `BuyoutModal.svelte`, `InspectorModal.svelte`, `ChanceWheelModal.svelte`, `FestivalBoostModal.svelte`, `LeaderboardModal.svelte`, `MonopolyCelebrationModal.svelte`, `EditNameModal.svelte`, `ModalsRoot.svelte`) mounted at `#svelte-modals-mount`.
   - `App.svelte`: Root Svelte shell uniting GameHud, ModalsRoot, and DebugDrawer under a single declarative top-level mount.
     - **Session & Network Modals**: Modern spatial glassmorphic modals (`ResumeMatchModal.svelte`, `DisconnectNoticeModal.svelte`, `ConfirmExitLobbyModal.svelte`, `ReconnectGraceModal.svelte`) with dynamic radial halos, zero text truncation, reactive timer chips, and instant solo AI takeover fallbacks.
     - **Competitive & Celebration Modals**: Declarative presentations (`LeaderboardModal.svelte`, `MonopolyCelebrationModal.svelte`) with reactive standings, momentum velocity pills, row-hover trajectory spotlighting, shared Svelte SVG smooth-spline net worth chart (1 snapshot per full round via `next <= prevIdx` + transient live tip, synced over P2P `FULL_STATE_SYNC`), and deed cards. `LeaderboardModal.svelte` is anchored as a bottom-left drawer (`pb-[56px] sm:pb-[64px] items-start justify-end max-h-[calc(100vh-76px)]`) above the `#btn-hud-leaderboard` local standing pill (`#Rank of N • NetWorth` in `EventLogDrawer.svelte`), mutually exclusive with `#event-log-drawer`. `MonopolyCelebrationModal.svelte` is redesigned as a non-blocking Option C Bottom Action Dock (`fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2`) featuring 0% background dimming (3D board and glowing tile rings 100% visible), dual-hue semantic palette (District Accent Hue + Gold Currency Pop over Obsidian glass), zero duplicate microcopy (purged "conquered the set", repeated `/ visit` on deed cards, and redundant dismiss controls), authoritative rule-engine rent calculation (`calculateBaseTileRent`), direct `✕` close button with ESC key listener, and a smooth 4.5s depleting timer bar. Legacy paper ribbon CSS and 85% blackout scrims completely purged.
-    - **In-Flow Playfield Action Chips**: Fast-paced routine decisions (`UpgradeCityModal.svelte`, `BuyCityModal.svelte`, `BuyoutModal.svelte`, `TradeModal.svelte` incoming trade proposal dock) built on top of the reusable `<ActionChipShell />` component anchored at bottom-center (`fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[1000]`) with zero full-screen screen dimmers, allowing uninterrupted 3D board visibility, instant 1-click upgrades without redundant prompts, and dedicated high-contrast glowing emerald rent progression capsules (`bg-emerald-950/80 border-emerald-400/60`).
+    - **In-Flow Playfield Action Chips**: Fast-paced routine decisions (`UpgradeCityModal.svelte`, `BuyCityModal.svelte`, `BuyoutModal.svelte`) built on top of the reusable `<ActionChipShell />` component anchored at bottom-center (`fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[1000]`) with zero full-screen screen dimmers, allowing uninterrupted 3D board visibility, instant 1-click upgrades without redundant prompts, and dedicated high-contrast glowing emerald rent progression capsules (`bg-emerald-950/80 border-emerald-400/60`).
     - **Executive Property Dossier (`InspectorModal.svelte`)**: Sleek dark glassmorphic card (`bg-slate-950/95`) with dynamic atmospheric district gradient glow, spinning 3D diorama canvas, high-contrast ownership strip with owner color tags, telemetry-styled rent progression table with glowing active tier ring, and financial intel (Build Cost; mortgage permanently removed).
     - **Property Level Metadata (`rules.js`)**: Clean Code single-source-of-truth helper (`getPropertyLevelMetadata`) delivering unified labels, icons, and tier badges across inspector cards, portfolios, and HUD dialogs.
     - **Chance Result Toast**: Celebratory fortune wheel payout (`modal-chance-result` in `ChanceWheelModal.svelte`) renders as a compact Option A arcade pill (`fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-[1100]`) with instant hero reward recognition, single concise flavor line, and zero boilerplate text slop.
@@ -302,11 +319,10 @@ sequenceDiagram
   - [`world-tycoon/src/ui/modals/buyoutCity.js`](world-tycoon/src/ui/modals/buyoutCity.js): Acquisition buyout of opponent property (driven by Svelte `BuyoutModal.svelte`; features synchronized multi-peer takeover banner, dramatic Web Audio takeover brass/impact SFX, and 1.5s Three.js cinematic camera panning zoom).
   - [`world-tycoon/src/ui/modals/upgradeCity.js`](world-tycoon/src/ui/modals/upgradeCity.js): Constructing villas, hotels, and landmarks (driven by Svelte `UpgradeCityModal.svelte`); features defensive `try...catch` error guarding, affordability gating (skips modal and concludes turn when `player.cash < tile.houseCost`), level 4 Landmark Skyscraper cheer portraits, reliable multi-peer `ACTION_UPGRADE_CITY` packet broadcasting, ally property investment in Team Mode (deducts upgrade funds from the visiting player's bank while preserving ally ownership, displaying `🤝 Ally's City` pill), strict success guarding preventing false animations when funds are insufficient, and real-time synchronized 3D gold coin showers, board shockwaves, and Landmark cinematic reveals across all multiplayer peers via `engine.js`'s `onUpgradeCity`.
   - [`world-tycoon/src/ui/modals/sellRent.js`](world-tycoon/src/ui/modals/sellRent.js): Liquidating cities to satisfy rent debts or tax/fine deficits, with multi-peer debt phase synchronizer, bank debtor support, timer freeze locks (`cancelAllGameTimers`, `clearAuctionTimers`), and non-blackout spatial bottom liquidation dock leaving 3D board 100% visible (driven by Svelte `SellCitiesModal.svelte`).
-  - [`world-tycoon/src/ui/modals/auction.js`](world-tycoon/src/ui/modals/auction.js): Sold property public auction engine with dynamic 3-option bidding increments, 5-second countdown timer reset on bid, sequential queue management for liquidated properties, AI bot valuation, and P2P synchronization (driven by Svelte `AuctionModal.svelte` floating action chip with amber gradient `from-amber-500 to-amber-700`).
+  - [`world-tycoon/src/game/engine/auction.js`](world-tycoon/src/game/engine/auction.js): Sold property public auction engine with dynamic 3-option bidding increments, 5-second countdown timer reset on bid, sequential queue management for liquidated properties, AI bot valuation, and P2P synchronization (driven by Svelte `AuctionModal.svelte` floating action chip with amber gradient `from-amber-500 to-amber-700`).
   - [`world-tycoon/src/ui/modals/inspector.js`](world-tycoon/src/ui/modals/inspector.js): Property inspection view (driven by Svelte `InspectorModal.svelte` with dynamic district ambient glow, 3D rotating diorama preview, structured rent progression schedule, real-time upgrade/downgrade actions, and declarative dataflow via `buildInspectorSliceData`; Level 4 Skyscraper Landmark upgrade logs landmark milestones).
   - [`world-tycoon/src/ui/modals/system.js`](world-tycoon/src/ui/modals/system.js): Official game rules and help guide (driven by Svelte `RulesModal.svelte`).
   - [`world-tycoon/src/ui/modals/victory.js`](world-tycoon/src/ui/modals/victory.js): Match outcome and reward data, rematch actions, and monopoly celebration timing; Svelte owns victory and celebration rendering (`MonopolyCelebrationModal.svelte`). Color group monopoly completion (`checkAndTriggerMonopoly`) and near-monopoly threat detection (`checkAndTriggerMonopolyThreat`) with synchronized multi-peer broadcasts (`ACTION_MONOPOLY`, `ACTION_MONOPOLY_THREAT`), defensive error guarding against gameplay stalls, and 3.5s turn-cycle pacing delays in `turnCycle.js` and `PropertyLandingStrategy.js` ensuring human and bot celebrations play out cleanly across Host and Guest peers before turn advancement.
-  - [`world-tycoon/src/ui/modals/trade.js`](world-tycoon/src/ui/modals/trade.js): Trade validation, transfer rules, bot proposals, and multiplayer actions; `TradeModal.svelte` renders partners, property lists, and incoming offers from store data.
 - **Center Board Diorama**:
   - Centerpiece architecture implemented in [`world-tycoon/src/three/board/centerpiece.js`](world-tycoon/src/three/board/centerpiece.js) with Grand Cascading Central Park Fountain active as primary centerpiece (featuring tiered Carrara marble basins, pulsing water dome, and animated ripple rings), animated 60 FPS water/ripple pulses in `loop.js`, and console switcher `window.setCenterpieceConcept`. Duplicate off-center fountain removed in favor of balanced 4-quadrant pine tree clusters.
   - Dice resting and tumble runway offset to `z: 3.6` in [`world-tycoon/src/three/assets/dice.js`](world-tycoon/src/three/assets/dice.js) and [`world-tycoon/src/three/physics/physicsEngine.js`](world-tycoon/src/three/physics/physicsEngine.js), maintaining wide open green lawn space and zero visual overlap with the fountain.
@@ -325,16 +341,17 @@ sequenceDiagram
   - [`world-tycoon/src/ui/anim/lobby.js`](world-tycoon/src/ui/anim/lobby.js): Staggered arcade entrance choreography (`animateLobbyEntrance`), team pill toggle spring animation (`animateTeamPillToggle`), and player slot radar insertion ping (`animatePlayerJoinRadarPing`).
   - [`world-tycoon/src/ui/anim/celebrations.js`](world-tycoon/src/ui/anim/celebrations.js): Victory tally breakdown, festival pot golden rain fountain, and GO salary bill streams.
   - [`world-tycoon/src/ui/anim/jail.js`](world-tycoon/src/ui/anim/jail.js): Island detention iron bars slam and jailbreak scatter animations.
-  - [`world-tycoon/src/ui/anim/interactions.js`](world-tycoon/src/ui/anim/interactions.js): Active turn switch spring punch, chance deck FLIP draw, HUD card spring absorb, bankruptcy quake, building upgrade bounce, trade handshake pop, and dice slingshot pullback.
+  - [`world-tycoon/src/ui/anim/interactions.js`](world-tycoon/src/ui/anim/interactions.js): Active turn switch spring punch, chance deck FLIP draw, HUD card spring absorb, bankruptcy quake, building upgrade bounce, and dice slingshot pullback.
 - **Debug Suite**:
-  - [`world-tycoon/src/game/debug/ui.js`](world-tycoon/src/game/debug/ui.js): Debug drawer controller and shortcuts (rendered by [`DebugDrawer.svelte`](world-tycoon/src/svelte/debug/DebugDrawer.svelte)).
+  - [`world-tycoon/src/game/debug.js`](world-tycoon/src/game/debug.js): Debug drawer controller and shortcuts (rendered by [`DebugDrawer.svelte`](world-tycoon/src/svelte/debug/DebugDrawer.svelte)).
 
 ---
 
 ### 2.7 Audio Subsystem
-- [`world-tycoon/src/game/audio/context.js`](world-tycoon/src/game/audio/context.js): Shared Web Audio `AudioContext`, master volume slider state, and 3D panner nodes.
-- [`world-tycoon/src/game/audio/sfx.js`](world-tycoon/src/game/audio/sfx.js): Procedural Web Audio synthesis for dice rolls, cash counts, modern UI glass taps (`uiTap`), error chirps, hostile takeover brass impacts, World Festival 2× rent carnival fanfare (`festivalBoost`), dramatic player elimination motifs, heavy iron island detention gate slam with tropical slide whistle (`island`), triumphant doubles jailbreak flourish (`jailbreak`), failed escape bar rattle (`jailRattle`), cascading chance arcade jackpot bells (`jackpot`), reluctant financial rent payment deduction thud (`payRent`), executive cash register income double-ring (`receiveRent`), double gavel strike auction victory (`auctionWon`), twin star doubles chime (`doubles`), and mechanical chance wheel needle locks (`wheelLock`).
-- [`world-tycoon/src/game/audio/music.js`](world-tycoon/src/game/audio/music.js): Algorithmic background music arrangements that adapt to match tension.
+
+- [`context.js`](world-tycoon/src/game/audio/context.js) manages the shared Web Audio context, retryable gesture unlock, and camera-relative spatial audio. Master, Music, and Effects have independent controls in the match HUD, with saved channel levels.
+- [`sfx.js`](world-tycoon/src/game/audio/sfx.js) routes procedural board, UI, and event effects. Dice clacks track physical board contact and soften on weaker rebounds. Pawn steps vary in pitch and level, with a distinct final landing. The Economy Boost opening chime plays through Effects.
+- [`music.js`](world-tycoon/src/game/audio/music.js) adapts the regular score to match tension, ducks under the auction-win cue, and skips expired notes after a scheduler stall. Economy Boost crossfades to a plucked arrangement at the same tempo over one bar. The arrangement follows the synced boost state, while reconnecting can restore it without replaying the opening chime. Economy Boost leaves board lighting steady.
 
 ---
 
@@ -348,8 +365,8 @@ sequenceDiagram
 ---
 
 ### 2.9 Visual Polish, Performance Standards & Svelte 5 Architecture (v2.0.0)
-- **Constant 60 FPS Performance Architecture (`fixing-motion-performance`, `web-games`)**:
-  - **VSync-Safe High-Refresh Frame Pacing**: Adjusted frame limiter threshold from 15.16ms to 13.33ms (`1000 / 75`), eliminating dropped VSync frames and micro-stutters on standard 60Hz displays while keeping 120Hz/144Hz monitors cleanly capped.
+- **Rendering performance**:
+  - **Display-aware frame pacing**. [`framePacer.js`](world-tycoon/src/three/core/framePacer.js) samples animation-frame intervals and uses a consistent render stride on high-refresh displays. [`loop.js`](world-tycoon/src/three/core/loop.js) passes elapsed time through the camera, tile, building, and physics updates.
   - **Motion-Driven Shadow Map Throttling**: Throttled shadow map passes to 30Hz during token movement, cutting shadow render passes by 50% without perceptual quality loss.
   - **GPU Texture Readback Elimination**: Throttled offscreen WebGL 3D avatar portrait passes from 14 FPS to ~5.5 FPS (180ms idle / 90ms hurt), eliminating synchronous GPU-to-CPU `ctx2d.drawImage` pipeline flushes.
   - **Forward Lighting Optimization**: Reduced dynamic `PointLight` instances from 14 down to 4 (relying on additive bloom sprites, volumetric beams, and ground light pools for ambient streetlamps), slashing WebGL fragment shader lighting calculations by >70%.
@@ -366,16 +383,15 @@ sequenceDiagram
 ---
 
 ### 2.10 In-Flow Action Chips, Chance Wheel Retina Physics & Hotkey Hardening (v2.0.1)
-- **Reusable Action Chip Shell (`src/svelte/components/ActionChipShell.svelte`, `src/style.css`)**: Built lightweight bottom-center floating chip shell (`fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[1000]`) with enforced dark slate background (`bg-slate-950/95` and explicit `#modal-*-card` CSS rules) to prevent intrusive white modal overlays and board-blocking dimmers during routine decisions (Buy City, Upgrade City, Buyout City, and Diplomatic Incoming Trade Dock); includes property group color dots and high-contrast title typography.
+- **Reusable Action Chip Shell (`src/svelte/components/ActionChipShell.svelte`, `src/style.css`)**: Built lightweight bottom-center floating chip shell (`fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[1000]`) with enforced dark slate background (`bg-slate-950/95` and explicit `#modal-*-card` CSS rules) to prevent intrusive white modal overlays and board-blocking dimmers during routine decisions (Buy City, Upgrade City, and Buyout City); includes property group color dots and high-contrast title typography.
 - **Space to Roll Hotkey Architecture (`src/svelte/hud/StatusPill.svelte`, `src/main.js`, `src/svelte/stores/modalStore.js`)**: Added global modal state introspection (`isAnyModalOpen()`) and direct window keydown listener in `StatusPill.svelte` to ensure the Space key reliably rolls the dice when the green action button is active, without hotkey dropouts.
 - **Chance Wheel 640x640 Retina Resolution & Reactive Multi-Stage Redraw (`src/svelte/modals/ChanceWheelModal.svelte`, `src/ui/modals/chanceCanvas.js`, `src/ui/modals/chanceWheel.js`)**: Aligned canvas element IDs and ticker pins, upgraded internal resolution to native 640x640 Retina canvas with `$effect` multi-stage redraw hook (`bind:this={canvasEl}`, RAF, 40ms, 120ms, 250ms), and unified needle deflection animation to prevent blank unrendered canvases.
 - **Option A Punchy Arcade Reward Toast (`src/svelte/modals/ChanceWheelModal.svelte`)**: Streamlined chance card outcomes into a compact top-center arcade pill with high-contrast icon badges, prominent reward values, and clean subtitle descriptions.
-- **Dark Luxury Diplomacy & Group Color Dots (`src/svelte/modals/TradeModal.svelte`, `src/ui/modals/trade.js`)**: Eliminated legacy board-blocking white panels in `#modal-trade` in favor of a sleek dark glassmorphic dialog (`bg-slate-950/95 border-emerald-500/80`) with softened backdrop (`backdrop-blur-xs`), real-time live value balance telemetry (`+$110K Advantage / Deficit`), authentic property group dot colors (`GROUP_META[group].hex`), generous `pb-6` bottom scrolling clearance to prevent list clipping, and automatic counter-proposal pre-population so counter-offers open with terms pre-selected instead of blank forms.
 - **Compact Bento Victory Screen (`src/svelte/modals/VictoryModal.svelte`)**: Refactored winner celebration into an Option A bento grid with ranked match standings, star reward pill, and SVG net worth timeline.
 
 ---
 
-### 2.11 Svelte 5 Store Migration & Multiplayer Resilience (v2.0.2)
+### 2.11 Svelte 5 Store Migration & Multiplayer Resilience
 - **Store-Only Network & Setup UI (`src/network/p2pUI.js`, `p2pGuest.js`, `p2pActions.js`, `p2pReconnect.js`, `src/ui/setup/*`, `src/ui/hud/*`, `src/ui/modals/*`)**: Eliminated imperative DOM queries and legacy `innerHTML` fallbacks across network, lobby, HUD, and modal controllers in favor of `lobbyStore.visible`, `hudStore.hudVisible`, `modalStore.victory`, `modalStore.reconnectGrace`, and `modalStore.festivalBoost`.
 - **Team Mode Host-Refresh Persistence (`src/game/persistence.js`, `src/network/p2pHost.js`, `src/game/engine.js`, `src/three/core/lighting/*`)**: Persisted `teamMode`, `teamCount`, `monopolySetsToWin`, `lineMonopolyEnabled`, `matchDurationMinutes`, and `lobbyPlayerCount`; preserved `setupPlayers === matchSettings.customPlayers` in-place via `splice`; synced Team Red/Blue colors across `PLAYER_THEMES`, `GUEST_JOIN`, `FULL_STATE_SYNC`, and 3D `resolveOwnerTheme()`.
 - **Pushkar Fair / World Festival Chance Sync (`src/game/engine/strategies/FestivalLandingStrategy.js`, `src/game/engine.js`, `src/game/engine/tileClick.js`, `src/three/core/input.js`)**: Set `gameState.phase = 'FESTIVAL_SELECT'` on Host/observers for remote human players, guarded `FESTIVAL_SELECT` against `FULL_STATE_SYNC` clobbering in `onSyncState()`, and added `#festival-select-banner` click/hover failsafes.
