@@ -13,6 +13,7 @@ const WORLD_GROUP_META = {
   yellow:    { hex: '#eab308', name: 'Yellow Set' },
   green:     { hex: '#16a34a', name: 'Green Set' },
   darkblue:  { hex: '#4338ca', name: 'Dark Blue Set' },
+  resorts:   { hex: '#0f766e', name: 'Resort Set' },
 };
 
 const RAJASTHAN_GROUP_META = {
@@ -24,6 +25,7 @@ const RAJASTHAN_GROUP_META = {
   yellow:    { hex: '#eab308', name: 'Yellow Set' },
   green:     { hex: '#16a34a', name: 'Green Set' },
   darkblue:  { hex: '#4338ca', name: 'Dark Blue Set' },
+  resorts:   { hex: '#0f766e', name: 'Resort Set' },
 };
 
 const WORLD_BOARD_TILES = [
@@ -37,7 +39,7 @@ const WORLD_BOARD_TILES = [
   { id: 4,  name: 'BENGALURU',  price: 180000, rent: [40000, 110000, 260000, 440000, 650000], houseCost: 100000, type: 'city',   group: 'lightblue' },
   { id: 5,  name: 'BANGKOK',    price: 190000, rent: [45000, 120000, 280000, 470000, 700000], houseCost: 100000, type: 'city',   group: 'lightblue' },
   { id: 6,  name: 'ATHENS',     price: 200000, rent: [50000, 130000, 300000, 500000, 750000], houseCost: 100000, type: 'city',   group: 'lightblue' },
-  { id: 7,  name: 'BALI',       price: 200000, rent: [60000, 140000, 280000, 500000, 500000], type: 'resort' },
+  { id: 7,  name: 'BALI',       price: 200000, rent: [60000, 140000, 280000, 500000, 500000], type: 'resort', group: 'resorts' },
 
   // Left Corner (8)
   { id: 8,  name: 'ISLAND',     subtitle: 'Roll double to leave', type: 'island' },
@@ -69,7 +71,7 @@ const WORLD_BOARD_TILES = [
   // Side 4: Bottom-Right (25..31)
   { id: 25, name: 'ZURICH',     price: 450000, rent: [125000, 330000, 720000, 1180000, 1720000], houseCost: 250000, type: 'city', group: 'green'    },
   { id: 26, name: 'NEW YORK',   price: 460000, rent: [130000, 340000, 750000, 1220000, 1780000], houseCost: 250000, type: 'city', group: 'green'    },
-  { id: 27, name: 'RIVIERA',    price: 400000, rent: [100000, 220000, 400000, 700000, 700000],   type: 'resort' },
+  { id: 27, name: 'RIVIERA',    price: 400000, rent: [100000, 220000, 400000, 700000, 700000],   type: 'resort', group: 'resorts' },
   { id: 28, name: 'TOKYO',      price: 480000, rent: [140000, 360000, 800000, 1300000, 1900000], houseCost: 250000, type: 'city', group: 'green'    },
   { id: 29, name: 'TAX',        amount: 250000, type: 'tax' },
   { id: 30, name: 'MONACO',     price: 540000, rent: [165000, 420000, 920000, 1500000, 2150000], houseCost: 300000, type: 'city', group: 'darkblue' },
@@ -87,7 +89,7 @@ const RAJASTHAN_BOARD_TILES = [
   { id: 4,  name: 'BUNDI',         subtitle: 'City of Stepwells & Taragarh',  price: 180000, rent: [40000, 110000, 260000, 440000, 650000], houseCost: 100000, type: 'city',   group: 'lightblue' },
   { id: 5,  name: 'RAWATBHATA',    subtitle: 'Atomic Power Hub & Rana Pratap Sagar', price: 190000, rent: [45000, 120000, 280000, 470000, 700000], houseCost: 100000, type: 'city', group: 'lightblue' },
   { id: 6,  name: 'BARMER',        subtitle: 'Thar Borderland & Marwar Crafts',price: 200000, rent: [50000, 130000, 300000, 500000, 750000], houseCost: 100000, type: 'city',   group: 'lightblue' },
-  { id: 7,  name: 'MOUNT ABU',     subtitle: 'Hill Station Oasis & Dilwara',   price: 200000, rent: [60000, 140000, 280000, 500000, 500000], type: 'resort' },
+  { id: 7,  name: 'MOUNT ABU',     subtitle: 'Hill Station Oasis & Dilwara',   price: 200000, rent: [60000, 140000, 280000, 500000, 500000], type: 'resort', group: 'resorts' },
 
   // Left Corner (8)
   { id: 8,  name: 'DESERT JAIL',   subtitle: 'Roll double to leave',           type: 'island' },
@@ -119,7 +121,7 @@ const RAJASTHAN_BOARD_TILES = [
   // Side 4: Bottom-Right (25..31)
   { id: 25, name: 'NEEMRANA',      subtitle: '15th-Century Grand Fort Palace', price: 450000, rent: [125000, 330000, 720000, 1180000, 1720000], houseCost: 250000, type: 'city', group: 'green'    },
   { id: 26, name: 'AMER',          subtitle: 'Sheesh Mahal & Royal Citadel',   price: 460000, rent: [130000, 340000, 750000, 1220000, 1780000], houseCost: 250000, type: 'city', group: 'green'    },
-  { id: 27, name: 'SAM DUNES',     subtitle: 'Thar Desert Luxury Glamping',    price: 400000, rent: [100000, 220000, 400000, 700000, 700000],   type: 'resort' },
+  { id: 27, name: 'SAM DUNES',     subtitle: 'Thar Desert Luxury Glamping',    price: 400000, rent: [100000, 220000, 400000, 700000, 700000],   type: 'resort', group: 'resorts' },
   { id: 28, name: 'JODHPUR',       subtitle: 'The Blue City & Mehrangarh',     price: 480000, rent: [140000, 360000, 800000, 1300000, 1900000], houseCost: 250000, type: 'city', group: 'green'    },
   { id: 29, name: 'ROYAL TAX',     subtitle: 'Heritage Cess Funds Festival',   amount: 250000, type: 'tax' },
   { id: 30, name: 'UDAIPUR',       subtitle: 'City of Lakes & Royal Palaces',  price: 540000, rent: [165000, 420000, 920000, 1500000, 2150000], houseCost: 300000, type: 'city', group: 'darkblue' },

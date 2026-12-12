@@ -78,7 +78,7 @@
               </span>
             </div>
             <p id="monopoly-ribbon-subtitle" class="text-xs font-bold mt-0.5 {isDarkTheme ? 'text-slate-200' : 'text-slate-600'}">
-              <span id="monopoly-winner-name" class="font-black {isDarkTheme ? 'text-white' : 'text-slate-900'}">{state.winnerName || 'Player'}</span> &bull; <span class="font-extrabold uppercase tracking-wide {isDarkTheme ? 'text-amber-300' : 'text-amber-700'}">All District Rents Doubled (2×)</span>
+              <span id="monopoly-winner-name" class="font-black {isDarkTheme ? 'text-white' : 'text-slate-900'}">{state.winnerName || 'Player'}</span> &bull; <span class="font-extrabold uppercase tracking-wide {isDarkTheme ? 'text-amber-300' : 'text-amber-700'}">{state.isResortSet ? 'Resort Rents Increased' : 'All District Rents Doubled (2×)'}</span>
             </p>
           </div>
         </div>

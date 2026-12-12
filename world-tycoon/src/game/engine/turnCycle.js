@@ -125,36 +125,16 @@ export function shouldAIPayIslandBail(player) {
   return unownedCount >= 2 && player.cash >= 350000;
 }
 
-/**
- * Rolls 2d6 with a light anti-drought guard so players are not trapped in extreme cold streaks.
- * @param {object} [player]
- * @param {Function} [rng=Math.random]
- * @returns {{ d1: number, d2: number }}
- */
+/** Normal rolls use independent dice. Island rolls have a 20% chance of doubles. */
 export function rollFairDicePair(player, rng = Math.random) {
-  const rollOne = () => Math.floor(rng() * 6) + 1;
-  let d1 = rollOne();
-  let d2 = rollOne();
+  const d1 = Math.floor(rng() * 6) + 1;
+  if (!player?.inIsland) return { d1, d2: Math.floor(rng() * 6) + 1 };
 
-  if (player && !player.inIsland) {
-    const lowStreak = player.lowRollStreak || 0;
-    const drought = player.doublesDrought || 0;
-
-    // Prevent 4th consecutive low roll (<= 4)
-    if (lowStreak >= 3 && (d1 + d2) <= 4) {
-      d2 = Math.max(d2, Math.floor(rng() * 4) + 3); // 3..6
-    }
-
-    // Gentle doubles drought relief after 12+ non-doubles turns
-    if (drought >= 12 && d1 !== d2 && rng() < 0.25) {
-      d2 = d1;
-    }
-
-    player.lowRollStreak = (d1 + d2) <= 4 ? lowStreak + 1 : 0;
-    player.doublesDrought = (d1 === d2) ? 0 : drought + 1;
-  }
-
-  return { d1, d2 };
+  const secondRoll = rng();
+  if (secondRoll < 0.2) return { d1, d2: d1 };
+  // Divide the remaining 80% evenly between the five different faces.
+  const face = Math.min(5, Math.floor((secondRoll - 0.2) * 6.25) + 1);
+  return { d1, d2: face >= d1 ? face + 1 : face };
 }
 
 export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
@@ -209,7 +189,6 @@ export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
     p.position = 8;
     p.inIsland = true;
     p.islandTurns = 0;
-    p.doublesDrought = 0;
     updatePlayerTokenPositions3D();
     playSFX('jailRattle', 1.0, getTileWorldPosition(8));
     triggerTokenHurtAnimation(pIdx);

@@ -11,7 +11,7 @@ import { initEngine } from '../src/game/engine.js';
 import { rollFairDicePair, executePlayerRoll, cancelAllGameTimers } from '../src/game/engine/turnCycle.js';
 import { nearestAngleTarget, resolveDicePairCollision } from '../src/three/physics/physicsEngine.js';
 
-describe('Dice Balance, Anti-Drought, 3-Doubles & Settle Physics', () => {
+describe('Dice Balance, Island Odds, 3-Doubles & Settle Physics', () => {
   beforeEach(() => {
     initEngine();
     matchSettings.gameSpeed = 20;
@@ -43,12 +43,32 @@ describe('Dice Balance, Anti-Drought, 3-Doubles & Settle Physics', () => {
     assert.ok(mean > 6.7 && mean < 7.4, `Expected 2d6 mean near 7.0, got ${mean}`);
   });
 
-  it('anti-drought guard prevents 4th consecutive low roll (<= 4)', () => {
-    const p = { inIsland: false, lowRollStreak: 3, doublesDrought: 0 };
-    // Mock rng returning 0.0 -> would roll 1 + 1 = 2 without guard
-    const { d1, d2 } = rollFairDicePair(p, () => 0.0);
-    assert.ok(d1 + d2 >= 4, 'Should boost d2 to prevent 4th consecutive <=4 roll');
-    assert.equal(d2, 3);
+  it('normal dice have all 36 outcomes regardless of streak', () => {
+    const pairs = new Set();
+    for (let a = 0; a < 6; a++) {
+      for (let b = 0; b < 6; b++) {
+        const samples = [(a + 0.5) / 6, (b + 0.5) / 6];
+        const { d1, d2 } = rollFairDicePair({ lowRollStreak: 9, doublesDrought: 99 }, () => samples.shift());
+        assert.deepEqual([d1, d2], [a + 1, b + 1]);
+        pairs.add(`${d1},${d2}`);
+      }
+    }
+    assert.equal(pairs.size, 36);
+  });
+
+  it('Island dice produce exactly 20% doubles with balanced face frequencies', () => {
+    let doubles = 0;
+    const faces = [0, 0, 0, 0, 0, 0];
+    for (let a = 0; a < 6; a++) {
+      for (let b = 0; b < 100; b++) {
+        const samples = [(a + 0.5) / 6, (b + 0.5) / 100];
+        const { d1, d2 } = rollFairDicePair({ inIsland: true }, () => samples.shift());
+        doubles += Number(d1 === d2);
+        faces[d2 - 1]++;
+      }
+    }
+    assert.equal(doubles, 120);
+    assert.deepEqual(faces, Array(6).fill(100));
   });
 
   it('3rd consecutive doubles sends player straight to Island (position 8)', async () => {

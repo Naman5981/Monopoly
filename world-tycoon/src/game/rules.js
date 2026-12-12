@@ -68,7 +68,7 @@ export function getTeamMembers(teamId) {
 /** Check whether a player or their team owns every city in a colour group. */
 export function ownsFullColorGroup(playerIdx, groupKey) {
   if (!groupKey) return false;
-  const tiles = BOARD_TILES.filter(t => t.type === 'city' && t.group === groupKey);
+  const tiles = BOARD_TILES.filter(t => t.group === groupKey);
   if (tiles.length === 0) return false;
 
   if (matchSettings.teamMode) {
@@ -100,7 +100,7 @@ export function checkNearMonopolyGroup(playerIdx, groupKey) {
   if (!groupKey || playerIdx === null || playerIdx === undefined) {
     return { isNear: false, missingTile: null, ownedCount: 0, totalCount: 0 };
   }
-  const cities = BOARD_TILES.filter(t => t.type === 'city' && t.group === groupKey);
+  const cities = BOARD_TILES.filter(t => t.group === groupKey);
   if (cities.length <= 1) {
     return { isNear: false, missingTile: null, ownedCount: 0, totalCount: cities.length };
   }
@@ -151,10 +151,7 @@ export function calculateBaseTileRent(tileId) {
   if (!tile || !st || st.owner === null) return 0;
 
   if (tile.type === 'resort') {
-    const ownedResorts = BOARD_TILES.filter(
-      t => t.type === 'resort' && gameState.properties[t.id]?.owner === st.owner
-    ).length;
-    return tile.rent[Math.min(ownedResorts - 1, tile.rent.length - 1)] || tile.rent[0];
+    return tile.rent[ownsFullColorGroup(st.owner, tile.group) ? 1 : 0];
   }
 
   let base = tile.rent[st.level || 0] || tile.rent[0];
@@ -257,7 +254,7 @@ export function countCompletedColorGroups(playerIdx) {
   if (playerIdx === null || playerIdx === undefined || !gameState.players || !gameState.players[playerIdx]) return 0;
   const groups = new Set();
   BOARD_TILES.forEach(t => {
-    if (t.type === 'city' && t.group) groups.add(t.group);
+    if (t.group) groups.add(t.group);
   });
   let count = 0;
   for (const grp of groups) {

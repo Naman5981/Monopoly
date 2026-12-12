@@ -1193,6 +1193,9 @@ video {
 .resize{
   resize: both;
 }
+.list-none{
+  list-style-type: none;
+}
 .grid-cols-1{
   grid-template-columns: repeat(1, minmax(0, 1fr));
 }
@@ -2766,9 +2769,6 @@ video {
 }
 .opacity-80{
   opacity: 0.8;
-}
-.opacity-85{
-  opacity: 0.85;
 }
 .opacity-90{
   opacity: 0.9;

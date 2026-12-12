@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Tycoon · Lobby Play Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  font: 500 15px/1.45 "Plus Jakarta Sans", system-ui, sans-serif;
+  color: #edf7ff;
+  background: #071529;
+  --muted: #abc2d9;
+  --line: #284863;
+  --panel: #102941;
+  --green: #61efbd;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: radial-gradient(ellipse at 50% 9%, #245786, #0c233f 55%, #071529); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #fcd178; outline-offset: 3px; }
+button:disabled { cursor: not-allowed; }
+[hidden] { display: none !important; }
+header, main { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 18px; }
+.brand { font: 700 clamp(21px, 2.7vw, 33px)/1 Fredoka, system-ui, sans-serif; }
+.brand strong { color: #ffc160; }
+.preview { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.preview-label { color: var(--muted); margin-right: 4px; font-size: .8rem; }
+.choice, .tab, .secondary { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #102941; padding: 0 12px; font-weight: 750; }
+.choice[aria-pressed="true"], .tab[aria-selected="true"] { background: #deefff; border-color: #deefff; color: #122b44; }
+.choice:hover:not([aria-pressed="true"]), .tab:hover:not([aria-selected="true"]), .secondary:hover { background: #214665; }
+main { display: grid; grid-template-columns: 1fr minmax(350px, 1.18fr) 1fr; grid-template-areas: "players stage settings"; gap: 20px; padding: 16px 0 26px; align-items: start; }
+.panel { padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: #102941; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-family: Fredoka, system-ui, sans-serif; }
+h2 { font-size: 1.32rem; }
+.players { grid-area: players; }
+.settings { grid-area: settings; }
+.stage { grid-area: stage; padding: 12px; border: 1px solid var(--line); border-radius: 22px; background: #0b2037; }
+.seats { display: grid; gap: 8px; padding: 0; list-style: none; }
+.seats li { display: flex; align-items: center; gap: 10px; padding: 9px; border-radius: 10px; background: #183952; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #83c7ff; flex: none; }
+.seats li:nth-child(2) .dot { background: #ffbf69; }
+.seats small { color: var(--muted); margin-left: auto; text-align: right; }
+dl { margin: 12px 0 0; }
+dl div { display: flex; justify-content: space-between; padding: 7px 0; gap: 12px; border-bottom: 1px solid var(--line); }
+dt { color: var(--muted); }
+dd { margin: 0; text-align: right; font-weight: 750; }
+.pawn-stage { display: grid; justify-items: center; align-content: center; height: clamp(190px, 35vh, 300px); isolation: isolate; background: radial-gradient(ellipse, #1c5685, transparent 70%); }
+.pawn { color: #aee4ff; font: 124px/.85 Georgia, serif; text-shadow: 0 4px #2d739a, 0 12px 22px #021022; }
+.pedestal { width: 155px; height: 25px; border-radius: 50%; margin-top: -9px; z-index: -1; background: #ffe5a0; box-shadow: 0 5px #c28e3c, 0 12px #123554, 0 16px 25px #071422; }
+.pawn-name { margin-top: 24px; color: var(--muted); font-weight: 750; }
+.play-area { display: grid; gap: 8px; padding: 12px; background: #132e48; border: 1px solid #355975; border-radius: 14px; box-shadow: 0 8px 22px #040c1b65; }
+.summary { font-size: .9rem; text-align: center; font-weight: 750; }
+.start { width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: var(--green); color: #062c23; font: 600 1.22rem/1 Fredoka, system-ui, sans-serif; box-shadow: 0 3px #28a580; }
+.start:hover:not(:disabled) { background: #8af8d2; }
+.start:disabled { color: #afc2d3; background: #294259; box-shadow: none; }
+.action-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hint { flex: 1; color: #ffdb9a; font-weight: 750; font-size: .875rem; }
+.action-row .secondary { margin-left: auto; }
+.guest-title { font-weight: 800; }
+.room { color: var(--muted); font-size: .9rem; }
+.room code { color: #fff; font-weight: 800; letter-spacing: .1em; }
+.tabs { display: flex; gap: 6px; margin-top: 12px; }
+.result { color: var(--green); font-size: .825rem; }
+@media (min-width: 1001px) {
+  .players[hidden], .settings[hidden] { display: block !important; }
+}
+@media (max-width: 1000px) {
+  body { padding-bottom: 156px; }
+  header, main { width: calc(100% - 30px); }
+  header { padding-block: 8px; flex-wrap: wrap; gap: 6px 12px; }
+  main { grid-template-columns: 1.65fr 1fr; grid-template-areas: "players stage" "settings stage"; gap: 10px; padding-top: 6px; }
+  .stage { align-self: start; }
+  .panel { padding: 12px; }
+  .pawn-stage { height: 140px; }
+  .pawn { font-size: 86px; }
+  .pedestal { width: 105px; height: 15px; }
+  .pawn-name { margin-top: 15px; }
+  .play-area { position: fixed; inset: auto 0 0; z-index: 2; border-radius: 14px 14px 0 0; padding: 8px 15px calc(10px + env(safe-area-inset-bottom)); }
+  .tabs { margin-top: 0; }
+}
+@media (max-width: 550px) {
+  main { grid-template-columns: 1fr; grid-template-areas: "players" "settings" "stage"; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">World <strong>Tycoon</strong></div>
+  <div class="preview" role="group" aria-label="Preview state">
+    <span class="preview-label">Preview state</span>
+    <button class="choice" data-state="ready" aria-pressed="true">Ready</button>
+    <button class="choice" data-state="balance" aria-pressed="false">Team balance</button>
+    <button class="choice" data-state="guest" aria-pressed="false">Guest</button>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Lobby sections">
+    <button class="tab" role="tab" id="players-tab" aria-controls="players" aria-selected="true">Players</button>
+    <button class="tab" role="tab" id="settings-tab" aria-controls="settings" aria-selected="false" tabindex="-1">Match Settings</button>
+  </div>
+</header>
+<main aria-label="Sample World Tycoon lobby">
+  <section class="panel players" id="players" role="tabpanel" aria-labelledby="players-tab" tabindex="0">
+    <h2>Table Players</h2>
+    <ul class="seats">
+      <li><span class="dot" aria-hidden="true"></span><strong>Tycoon</strong><small id="role-one">Host · Human</small></li>
+      <li><span class="dot" aria-hidden="true"></span><strong>Baron</strong><small id="role-two">Bot</small></li>
+      <li id="third-seat" hidden><span class="dot" aria-hidden="true"></span><strong>Astro</strong><small>Red · Bot</small></li>
+    </ul>
+  </section>
+  <section class="stage" aria-label="Pawn and match controls">
+    <div class="pawn-stage">
+      <div class="pawn" aria-hidden="true">♟</div>
+      <div class="pedestal" aria-hidden="true"></div>
+      <p class="pawn-name">Tycoon · Maharaja</p>
+    </div>
+    <section class="play-area" aria-label="Play area">
+      <p class="summary" id="summary">Solo FFA · World Tour · $2M · 15 min</p>
+      <div class="action-row" id="blocked" hidden>
+        <p class="hint" id="blocker">Blue team needs one more player</p>
+        <button class="secondary" id="edit-teams">Edit teams</button>
+      </div>
+      <button class="start" id="start-match">Start Match</button>
+      <div class="action-row" id="waiting" hidden>
+        <div><p class="guest-title">Waiting for host</p><p class="room">Room <code id="room-code">Q4M7</code></p></div>
+        <button class="secondary" id="copy-code">Copy code</button>
+      </div>
+      <p class="result" id="feedback" role="status" hidden></p>
+    </section>
+  </section>
+  <section class="panel settings" id="settings" role="tabpanel" aria-labelledby="settings-tab" tabindex="0" hidden>
+    <h2>Match Settings</h2>
+    <dl>
+      <div><dt>Mode</dt><dd id="mode">Solo FFA</dd></div>
+      <div><dt>Board</dt><dd>World Tour</dd></div>
+      <div><dt>Starting capital</dt><dd>$2M</dd></div>
+      <div><dt>Turn timer</dt><dd>15 sec</dd></div>
+      <div><dt>Match limit</dt><dd>15 min</dd></div>
+    </dl>
+  </section>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const tabs = [byId('players-tab'), byId('settings-tab')];
+  const stateButtons = [...document.querySelectorAll('[data-state]')];
+
+  function selectTab(tab, focus = false) {
+    for (const item of tabs) {
+      const selected = tab === item;
+      item.setAttribute('aria-selected', selected);
+      item.tabIndex = selected ? 0 : -1;
+      byId(item.getAttribute('aria-controls')).hidden = !selected;
+    }
+    if (focus) tab.focus();
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('keydown', event => {
+      const destinations = { ArrowLeft: tabs.find(item => item !== tab), ArrowRight: tabs.find(item => item !== tab), Home: tabs[0], End: tabs[1] };
+      if (!destinations[event.key]) return;
+      event.preventDefault();
+      selectTab(destinations[event.key], true);
+    });
+  }
+
+  function feedback(message) {
+    byId('feedback').hidden = !message;
+    byId('feedback').textContent = message;
+  }
+
+  function showState(state) {
+    const balancing = state === 'balance';
+    const guest = state === 'guest';
+    const mode = balancing ? 'Team Mode' : 'Solo FFA';
+    for (const button of stateButtons) button.setAttribute('aria-pressed', button.dataset.state === state);
+    byId('mode').textContent = mode;
+    byId('summary').textContent = mode + ' · World Tour · $2M · 15 min';
+    byId('role-one').textContent = balancing ? 'Red · Host' : 'Host · Human';
+    byId('role-two').textContent = balancing ? 'Blue · Bot' : guest ? 'You · Human' : 'Bot';
+    byId('third-seat').hidden = !balancing;
+    byId('blocked').hidden = !balancing;
+    byId('waiting').hidden = !guest;
+    const start = byId('start-match');
+    start.hidden = guest;
+    start.disabled = balancing;
+    if (balancing) start.setAttribute('aria-describedby', 'blocker');
+    else start.removeAttribute('aria-describedby');
+    feedback('');
+  }
+
+  for (const button of stateButtons) button.addEventListener('click', () => showState(button.dataset.state));
+  byId('edit-teams').addEventListener('click', () => selectTab(tabs[0], true));
+  byId('start-match').addEventListener('click', () => feedback('Preview complete. In the game, the match would start here.'));
+  byId('copy-code').addEventListener('click', async () => {
+    const code = byId('room-code');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      feedback('Room code copied.');
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      feedback('Room code selected. Press Ctrl+C or Command+C to copy.');
+    }
+  });
+</script>
+</body>
+</html>

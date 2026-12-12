@@ -260,7 +260,7 @@ export function debugToggleFestivalBoost(tileId) {
 export function debugGrantMonopoly(groupKey, playerIdx, level = 0) {
   ensureGameStarted();
 
-  const groupTiles = BOARD_TILES.filter(t => t.type === 'city' && t.group === groupKey);
+  const groupTiles = BOARD_TILES.filter(t => t.group === groupKey);
   if (groupTiles.length === 0) return;
 
   playerIdx = parseInt(playerIdx, 10);
@@ -271,7 +271,7 @@ export function debugGrantMonopoly(groupKey, playerIdx, level = 0) {
     const st = gameState.properties[t.id];
     if (st) {
       st.owner = playerIdx;
-      st.level = Math.max(0, Math.min(4, level));
+      st.level = t.type === 'resort' ? 0 : Math.max(0, Math.min(4, level));
       refreshTileTextureAndBuildings(t.id);
     }
   });
@@ -297,7 +297,7 @@ export function debugGrantMonopoly(groupKey, playerIdx, level = 0) {
 export function debugClearGroup(groupKey) {
   ensureGameStarted();
 
-  const groupTiles = BOARD_TILES.filter(t => t.type === 'city' && t.group === groupKey);
+  const groupTiles = BOARD_TILES.filter(t => t.group === groupKey);
   groupTiles.forEach(t => {
     const st = gameState.properties[t.id];
     if (st) {

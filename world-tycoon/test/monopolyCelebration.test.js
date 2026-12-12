@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { get } from 'svelte/store';
+import { bannerStore, dismissBanner } from '../src/svelte/stores/bannerStore.js';
+import { countCompletedColorGroups, calculateTileRent } from '../src/game/rules.js';
 import { modalStore } from '../src/svelte/stores/modalStore.js';
-import { openMonopolyCelebrationModal, closeMonopolyModal } from '../src/ui/modals/victory.js';
-import { gameState } from '../src/game/state.js';
+import { checkAndTriggerMonopoly, openMonopolyCelebrationModal, closeMonopolyModal } from '../src/ui/modals/victory.js';
+import { gameState, matchSettings } from '../src/game/state.js';
 import { BOARD_TILES, GROUP_META, applyBoardEdition } from '../src/game/data.js';
 
 test('Monopoly Celebration (Option C - Bottom Action Dock)', async (t) => {
@@ -71,4 +74,46 @@ test('Monopoly Celebration (Option C - Bottom Action Dock)', async (t) => {
     closeMonopolyModal();
     applyBoardEdition('world');
   });
+});
+
+test('both editions count the resorts as one set and use the resort rents in alerts', () => {
+  const previous = { properties: gameState.properties, teamMode: matchSettings.teamMode };
+  try {
+    for (const edition of ['world', 'rajasthan']) {
+      applyBoardEdition(edition);
+      const [first, second] = BOARD_TILES.filter(tile => tile.group === 'resorts');
+      assert.equal(first.type, 'resort');
+      assert.equal(second.type, 'resort');
+      gameState.properties = { [first.id]: { owner: 0 }, [second.id]: { owner: null } };
+      gameState.achievedMonopolies = {};
+      gameState.triggeredMonopolyThreats = {};
+      matchSettings.teamMode = false;
+
+      assert.equal(calculateTileRent(first.id), first.rent[0]);
+      assert.equal(countCompletedColorGroups(0), 0);
+      assert.equal(checkAndTriggerMonopoly(0, 'resorts').missingTileId, second.id);
+      assert.equal(get(bannerStore).data.isResortSet, true);
+
+      gameState.properties[second.id].owner = 0;
+      assert.equal(countCompletedColorGroups(0), 1);
+      assert.equal(checkAndTriggerMonopoly(0, 'resorts').monopoly, true);
+      assert.deepEqual(get(modalStore).monopolyCelebration.deedCards.map(card => card.name), [first.name, second.name]);
+      assert.equal(calculateTileRent(first.id), first.rent[1]);
+      assert.equal(calculateTileRent(second.id), second.rent[1]);
+
+      matchSettings.teamMode = true;
+      gameState.players[0].teamId = gameState.players[1].teamId = 0;
+      gameState.properties[second.id].owner = 1;
+      assert.equal(countCompletedColorGroups(0), 1);
+      assert.equal(calculateTileRent(second.id), second.rent[1]);
+      closeMonopolyModal();
+      dismissBanner();
+    }
+  } finally {
+    gameState.properties = previous.properties;
+    matchSettings.teamMode = previous.teamMode;
+    applyBoardEdition('world');
+    closeMonopolyModal();
+    dismissBanner();
+  }
 });

@@ -86,9 +86,9 @@ export function refreshActivePlayerTurnStatus() {
     if (gameState.phase === 'ROLL') {
       if (p.inIsland) {
         if (p.cash >= 150000) {
-          setStatusPill(`🏝️ <strong>Island Detention (${p.islandTurns || 0}/3)</strong> — Pay $150K bail or roll doubles to escape!`, { isThinking: false, playerIdx: curIdx, durationMs: 0 });
+          setStatusPill(`🏝️ <strong>Island Detention (${p.islandTurns || 0}/3)</strong> — Pay $150K bail or roll doubles to escape (20% chance)!`, { isThinking: false, playerIdx: curIdx, durationMs: 0 });
         } else {
-          setStatusPill(`🏝️ <strong>Island Detention (${p.islandTurns || 0}/3)</strong> — Need $150K for bail! Roll doubles to escape!`, { isThinking: false, playerIdx: curIdx, durationMs: 0 });
+          setStatusPill(`🏝️ <strong>Island Detention (${p.islandTurns || 0}/3)</strong> — Need $150K for bail! Roll doubles to escape (20% chance)!`, { isThinking: false, playerIdx: curIdx, durationMs: 0 });
         }
       } else {
         const isDoublesReRoll = (gameState.doublesCount || 0) > 0;

@@ -1,0 +1,3 @@
+[submodule "exported-skills/animata/repo"]
+	path = exported-skills/animata/repo
+	url = https://github.com/codse/animata.git

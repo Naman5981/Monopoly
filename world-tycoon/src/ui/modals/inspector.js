@@ -134,7 +134,7 @@ export function buildInspectorSliceData(tileId) {
     originalUpgradeFormatted: tile.houseCost ? fmtMoney(tile.houseCost) : null,
     downgradeRefundFormatted: tile.houseCost ? fmtMoney(tile.houseCost / 2) : null,
     currentRentFormatted: isOwned ? fmtMoney(calculateTileRent(tileId)) : null,
-    isMonopolySet: Boolean(isOwned && tile.type === 'city' && curLevel === 0 && tile.group && ownsFullColorGroup(st.owner, tile.group)),
+    isMonopolySet: Boolean(isOwned && (tile.type === 'resort' || curLevel === 0) && tile.group && ownsFullColorGroup(st.owner, tile.group)),
     isStandingOnTile,
     isTurnActionable,
     canUpgrade,

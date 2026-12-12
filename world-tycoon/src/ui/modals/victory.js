@@ -245,7 +245,7 @@ export function openMonopolyCelebrationModal(playerIdx, groupKey) {
   const avatarInitial = p.name || 'YOU';
 
   // 2. Authoritative Deed Cards Data for Svelte 5 MonopolyCelebrationModal
-  const groupTiles = BOARD_TILES.filter(t => t.type === 'city' && t.group === groupKey);
+  const groupTiles = BOARD_TILES.filter(t => t.group === groupKey);
   const deedCards = groupTiles.map(t => {
     let effectiveRent = 0;
     if (typeof calculateBaseTileRent === 'function') {
@@ -266,6 +266,7 @@ export function openMonopolyCelebrationModal(playerIdx, groupKey) {
     visible: true,
     winnerName: p.name,
     groupName: group.name,
+    isResortSet: groupKey === 'resorts',
     groupColor: group.hex,
     playerColor: p.colorHex || '#ef4444',
     avatarInitial,
@@ -286,7 +287,7 @@ export function openMonopolyCelebrationModal(playerIdx, groupKey) {
   clearTimeout(monopolyCloseTimer);
   monopolyCloseTimer = setTimeout(closeMonopolyModal, 4800);
 
-  logEvent(`👑 <strong>${p.name}</strong> completed the <strong>${group.name}</strong>! All cities collect <strong>2× Rent</strong>!`);
+  logEvent(`👑 <strong>${p.name}</strong> completed the <strong>${group.name}</strong>!${groupKey === 'resorts' ? ' Resort rents increased!' : ' All cities collect <strong>2× Rent</strong>!'}`);
 }
 
 export function closeMonopolyModal() {
@@ -318,7 +319,8 @@ export async function triggerMonopolyThreatAlert(playerIdx, groupKey, missingTil
 
   // 2. Trigger declarative Svelte banner overlay (high-contrast, Anime.js orchestrated)
   const baseRent = missingTile.rent ? (Array.isArray(missingTile.rent) ? missingTile.rent[0] : missingTile.rent) : (missingTile.price ? Math.round(missingTile.price * 0.1) : 50000);
-  const boostedRent = (baseRent || 50000) * 2;
+  const isResortSet = missingTile.type === 'resort';
+  const boostedRent = isResortSet ? missingTile.rent[1] : (baseRent || 50000) * 2;
 
   triggerBanner('monopolyThreat', {
     playerName: player.name,
@@ -327,13 +329,14 @@ export async function triggerMonopolyThreatAlert(playerIdx, groupKey, missingTil
     groupName: group.name,
     groupColor: group.hex,
     missingTileId,
+    isResortSet,
     priceFormatted: fmtMoney(missingTile.price || 0),
     baseRentFormatted: fmtMoney(baseRent),
     boostedRentFormatted: `${fmtMoney(boostedRent)} / visit`
   }, 5200);
 
   // 3. Log event in HUD
-  logEvent(`⚠️ <strong>MONOPOLY THREAT!</strong> <strong>${player.name}</strong> needs <strong>${missingTile.name}</strong> to complete the <strong>${group.name}</strong>! Rent will DOUBLE (2×)!`);
+  logEvent(`⚠️ <strong>MONOPOLY THREAT!</strong> <strong>${player.name}</strong> needs <strong>${missingTile.name}</strong> to complete the <strong>${group.name}</strong>!${isResortSet ? ' Resort rents will increase!' : ' Rent will DOUBLE (2×)!'}`);
 
   // 4. Smooth 4.2-second 3D camera pan & golden beacon focus
   if (context.camera) {

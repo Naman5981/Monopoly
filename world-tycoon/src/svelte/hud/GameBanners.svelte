@@ -48,7 +48,7 @@
               MONOPOLY THREAT
             </span>
             <span class="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-black uppercase tracking-wider">
-              2× RENT
+              {banner.data.isResortSet ? 'HIGHER RENT' : '2× RENT'}
             </span>
           </div>
           <div class="mt-0.5 text-xs text-slate-200 font-semibold tracking-wide truncate">

@@ -58,7 +58,7 @@
         <div>
           <div class="text-xs font-black uppercase tracking-wider" style="color: var(--wt-accent-emerald);">Starting Capital & Salary</div>
           <div class="wt-muted text-xs font-medium mt-0.5">
-            Start with <strong style="color: var(--wt-text);" class="tabular-nums">2,000K (2M)</strong> (1,500K in 4–5P). Collect <strong style="color: var(--wt-text);" class="tabular-nums">+250K</strong> when passing START, or <strong style="color: var(--wt-text);" class="tabular-nums">+350K Super Bonus</strong> when landing on it!
+            Start with <strong style="color: var(--wt-text);" class="tabular-nums">2,000K (2M)</strong> (1,500K in 4–5P). Collect <strong style="color: var(--wt-text);" class="tabular-nums">+250K</strong> when passing START, or <strong style="color: var(--wt-text);" class="tabular-nums">+350K Super Bonus</strong> when landing on it! On Island, each roll has a 20% chance to land doubles and escape.
           </div>
         </div>
       </div>
@@ -68,7 +68,7 @@
         <div>
           <div class="text-xs font-black uppercase tracking-wider" style="color: var(--wt-accent-sky);">Cities, Houses & Multi-Upgrades</div>
           <div class="wt-muted text-xs font-medium mt-0.5">
-            Buy world cities and erect 3D Houses & Megatowers. Build up to <strong style="color: var(--wt-text);">+2 Levels</strong> in one visit! Owning a full color set doubles district rent!
+            Buy world cities and erect 3D Houses & Megatowers. Build up to <strong style="color: var(--wt-text);">+2 Levels</strong> in one visit! Owning a full city set doubles base district rent. Both resorts count as one set and unlock higher resort rents.
           </div>
         </div>
       </div>
