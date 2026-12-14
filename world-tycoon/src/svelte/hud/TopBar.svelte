@@ -100,9 +100,9 @@
 
 <svelte:window onkeydown={(e) => { if (mobileMenuOpen && e.key === 'Escape') mobileMenuOpen = false; }} />
 
-<header id="main-game-hud-bar" class="fixed top-2.5 sm:top-3 inset-x-3 sm:inset-x-5 z-40 {state.hudVisible ? 'flex' : 'hidden'} items-center justify-between pointer-events-none select-none gap-2 flex-nowrap">
+<header id="main-game-hud-bar" class="fixed top-2.5 sm:top-3 inset-x-3 sm:inset-x-5 z-40 {state.hudVisible ? 'flex md:grid md:grid-cols-[1fr_auto_1fr]' : 'hidden'} items-center justify-between pointer-events-none select-none gap-2 flex-nowrap">
   <!-- Left Pod: Navigation & Primary Actions -->
-  <div class="hud-top-left-pod flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0">
+  <div class="hud-top-left-pod flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0 md:justify-self-start">
     <button id="btn-top-lobby" onclick={onLobby} class="hud-pill text-indigo-950 font-bold cursor-pointer transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Return to Lobby" aria-label="Return to Lobby">
       <i class="fa-solid fa-house text-indigo-600"></i>
       <span class="text-xs">Lobby</span>
@@ -110,7 +110,7 @@
   </div>
 
   <!-- Center Pod: Match Status Capsule -->
-  <div id="hud-match-status-capsule" class="hud-glass-capsule pointer-events-auto md:flex items-center gap-2.5 px-3.5 shadow-sm flex-shrink-0">
+  <div id="hud-match-status-capsule" class="hud-glass-capsule pointer-events-auto md:flex items-center gap-2.5 px-3.5 shadow-sm flex-shrink-0 md:justify-self-center">
     <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700" title={state.isCountdown ? "Match Time Remaining" : "Elapsed Match Time"}>
       <i class="fa-regular fa-clock {state.clockUrgent ? 'text-rose-500 motion-safe:animate-spin' : 'text-slate-500'}"></i>
       <span id="hud-game-clock" class="tabular-nums font-black {state.clockUrgent ? 'text-rose-600 motion-safe:animate-pulse' : 'text-slate-800'}">{state.clock || '00:00'}</span>
@@ -151,7 +151,7 @@
   </div>
 
   <!-- Right Pod: Settings, Atmosphere & Tools -->
-  <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0">
+  <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0 md:justify-self-end">
     {#if state.isMultiplayer && state.roomCode}
       <button onclick={onCopyRoom} class="hud-pill border-indigo-200 text-indigo-900 cursor-pointer" title="Click to copy room invite link" aria-label="Copy Room Invite Link">
         <span class="w-2 h-2 rounded-full bg-emerald-500 motion-safe:animate-pulse"></span>
