@@ -91,6 +91,7 @@ import {
 
 import { executeWorldTourFlight } from './engine/flight.js';
 import { isDetentionPending } from './engine/detention.js';
+import { getChanceAirportArrival } from './engine/chanceAirport.js';
 import { applyChancePrize } from './engine/chance.js';
 import { evaluateTileLanding } from './engine/landings.js';
 import { PlayerControllerFactory } from './controllers/PlayerControllerFactory.js';
@@ -409,7 +410,12 @@ export function initEngine() {
         concludeActionPhase(Boolean(isDoubles));
       }
     },
-    onWorldTour: (playerIdx, destTileId) => {
+    onWorldTour: async (playerIdx, destTileId) => {
+      const arrival = getChanceAirportArrival(playerIdx);
+      if (arrival) {
+        const turnNumber = gameState.turnNumber;
+        if (!await arrival || gameState.turnNumber !== turnNumber || gameState.currentPlayerIdx !== playerIdx) return;
+      }
       executeWorldTourFlight(destTileId, true, playerIdx, evaluateTileLanding);
     },
     onChanceSpin: (playerIdx, prizeIdx, fullSpins, isDoubles, targetTileId) => {
@@ -614,7 +620,8 @@ export function initEngine() {
         }
         if (incomingState.phase && gameState.phase !== 'SETUP' && gameState.phase !== 'VICTORY') {
           // If local player is actively moving (hopping/flight), in modal liquidation, or selecting World Tour flight, protect local phase
-          const isLocalPlayerMoving = isDetentionPending(curIdx) || (gameState.phase === 'MOVING' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
+          const isApproachingAirport = Boolean(getChanceAirportArrival(curIdx));
+          const isLocalPlayerMoving = isApproachingAirport || isDetentionPending(curIdx) || (gameState.phase === 'MOVING' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
           const isLocalPlayerInModal = (gameState.phase === 'MODAL' && (
             (gameState.pendingRentDebt && gameState.pendingRentDebt.debtorIdx === networkState.localPlayerIdx) ||
             gameState.pendingBuyTile ||
@@ -625,6 +632,8 @@ export function initEngine() {
           const isLocalPlayerInFestivalSelect = (gameState.phase === 'FESTIVAL_SELECT' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
           if (isAuctionActive) {
             gameState.phase = 'AUCTION';
+          } else if (isApproachingAirport) {
+            gameState.phase = 'MOVING';
           } else if (incomingState.phase === 'WORLD_TOUR' || isLocalPlayerInWorldTour) {
             gameState.phase = 'WORLD_TOUR';
           } else if (incomingState.phase === 'FESTIVAL_SELECT' || isLocalPlayerInFestivalSelect) {

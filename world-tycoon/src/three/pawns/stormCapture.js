@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { context } from '../core/context.js';
 import { disposeHierarchy } from '../core/dispose.js';
-import { BASE_BUILDING_Y, getPawnTileOffset, getTileFacingAngle, getTileWorldPosition } from '../board/coords.js';
+import { BASE_BUILDING_Y, getPawnTileOffset, getTileFacingAngle } from '../board/coords.js';
+import { routePoints } from '../board/forwardRoute.js';
 import { updateSpeechBubbleScreenPosition } from './speech.js';
 import { flightStepDuration } from './movement.js';
 import { isReducedMotion } from '../../ui/anim/common.js';
@@ -9,12 +10,9 @@ import { isReducedMotion } from '../../ui/anim/common.js';
 export const ISLAND_TILE = 8;
 
 export function detentionRoute(origin, playerIdx) {
-  const steps = (ISLAND_TILE - origin + 32) % 32;
-  return Array.from({ length: steps + 1 }, (_, step) => {
-    const tile = (origin + step) % 32;
-    const center = getTileWorldPosition(tile);
-    const offset = getPawnTileOffset(tile, playerIdx);
-    return { tile, x: center.x + offset.x, z: center.z + offset.z };
+  return routePoints({
+    origin, destination: ISLAND_TILE, tileCount: 32,
+    getOffset: tile => getPawnTileOffset(tile, playerIdx)
   });
 }
 

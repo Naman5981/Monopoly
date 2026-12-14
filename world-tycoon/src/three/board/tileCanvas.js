@@ -9,18 +9,12 @@
  * - High-level texture & emissive map composition: tileCanvas.js (facade)
  */
 
-import * as THREE from 'three';
-import { context } from '../core/context.js';
-import { PLAYER_THEMES } from '../../game/data.js';
-import { gameState, matchSettings } from '../../game/state.js';
-import { fmtMoney } from '../../game/utils.js';
-import { calculateTileRent } from '../../game/rules.js';
+import { matchSettings } from '../../game/state.js';
 import { getTileWorldPosition } from './coords.js';
 import { currentBulbMode } from '../core/lighting.js';
 
 import { drawCityTile, drawResortTile, resolveOwnerTheme } from './tiles/cityTileRenderer.js';
 import { drawChanceTile, drawTaxTile, drawCornerTile } from './tiles/specialTileRenderer.js';
-import { hexToRgb } from './tiles/canvasUtils.js';
 
 export * from './tiles/canvasUtils.js';
 export * from './tiles/cityTileRenderer.js';
@@ -52,14 +46,14 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
   const isNight = bulbMode === 'night';
   const isSunset = bulbMode === 'sunset';
 
-  // 1. Tactile Cardstock / Stone / Obsidian Background (or Royal Marigold wash when Festival 2x is active)
+  // The owner color extends under the frame and district bands.
   const isFestivalBoost = Boolean(propState?.festivalBoost);
-  let bgFill = '#f6f1e6';
-  if (isCyber) bgFill = '#080d1a';
-  else if (isElegant) bgFill = '#f8f7f4';
-  else bgFill = '#f6f1e6';
+  const { isOwned, colorHex: ownerColor } = resolveOwnerTheme(propState);
+  const bgFill = isCyber ? '#080d1a' : (isElegant ? '#f8f7f4' : '#f6f1e6');
 
-  if (isFestivalBoost && typeof ctx.createRadialGradient === 'function') {
+  if (isOwned) {
+    ctx.fillStyle = ownerColor;
+  } else if (isFestivalBoost && typeof ctx.createRadialGradient === 'function') {
     const festGrad = ctx.createRadialGradient(256, 260, 40, 256, 260, 320);
     festGrad.addColorStop(0, '#451a03');
     festGrad.addColorStop(1, '#0f172a');
@@ -69,44 +63,12 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
   }
   ctx.fillRect(0, 0, 512, 512);
 
-  // 2. Outer Border Frame
-  const resolvedOwner = resolveOwnerTheme(propState);
-  const isOwned = resolvedOwner.isOwned;
-  const ownerTheme = isOwned ? resolvedOwner : null;
-
-  if (isOwned && ownerTheme) {
-    ctx.strokeStyle = isFestivalBoost ? '#f59e0b' : ownerTheme.colorHex;
+  // Owned tiles have a matching 3D frame. Festival boosts keep their gold outline.
+  if (isOwned && isFestivalBoost) {
+    ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 26;
     ctx.strokeRect(13, 13, 486, 486);
-
-    ctx.strokeStyle = isFestivalBoost ? '#fef08a' : 'rgba(255, 255, 255, 0.95)';
-    ctx.lineWidth = 3.5;
-    ctx.strokeRect(27, 27, 458, 458);
-
-    ctx.fillStyle = isFestivalBoost ? 'rgba(254, 240, 138, 0.95)' : 'rgba(255, 255, 255, 0.90)';
-    ctx.fillRect(29, 29, 454, 6);
-    ctx.fillRect(29, 29, 6, 454);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-    ctx.fillRect(29, 477, 454, 6);
-    ctx.fillRect(477, 29, 6, 454);
-
-    // 3. Subtle Player Color Wash for Owned Properties (Clearly visible territory tint)
-    if (tile.type === 'city' || tile.type === 'resort') {
-      const rgb = hexToRgb(ownerTheme.colorHex);
-      const tintGrad = ctx.createLinearGradient(0, 76, 0, 480);
-      if (isCyber || isNight) {
-        tintGrad.addColorStop(0, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.16)`);
-        tintGrad.addColorStop(0.5, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.09)`);
-        tintGrad.addColorStop(1, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.04)`);
-      } else {
-        tintGrad.addColorStop(0, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.10)`);
-        tintGrad.addColorStop(0.45, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.05)`);
-        tintGrad.addColorStop(1, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.02)`);
-      }
-      ctx.fillStyle = tintGrad;
-      ctx.fillRect(29, 76, 454, 404);
-    }
-  } else {
+  } else if (!isOwned) {
     if (isCyber) {
       ctx.strokeStyle = '#00f5ff';
       ctx.lineWidth = 10;

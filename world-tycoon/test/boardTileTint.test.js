@@ -2,23 +2,27 @@ import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert';
 import { drawTileToCanvas } from '../src/three/board/tileCanvas.js';
 import { hexToRgb } from '../src/three/board/tiles/canvasUtils.js';
-import { gameState } from '../src/game/state.js';
+import { gameState, matchSettings } from '../src/game/state.js';
+import { BOARD_TILES, GROUP_META } from '../src/game/data.js';
+import { setCurrentBulbMode } from '../src/three/core/lighting/state.js';
 
 function createMockCtx(calls = []) {
   return {
     clearRect: () => {},
-    fillRect: (x, y, w, h) => { calls.push({ type: 'fillRect', x, y, w, h }); },
+    fillRect(x, y, w, h) { calls.push({ type: 'fillRect', color: this.fillStyle, filter: this.filter, x, y, w, h }); },
     strokeRect: (x, y, w, h) => { calls.push({ type: 'strokeRect', x, y, w, h }); },
-    createLinearGradient: (x0, y0, x1, y1) => ({
-      addColorStop: (stop, color) => { calls.push({ type: 'addColorStop', stop, color }); }
-    }),
+    createLinearGradient(x0, y0, x1, y1) {
+      const stops = [];
+      calls.push({ type: 'linearGradient', x0, y0, x1, y1, stops });
+      return { addColorStop: (offset, color) => stops.push({ offset, color }) };
+    },
     save: () => {},
     restore: () => {},
     beginPath: () => {},
     stroke: () => {},
     fill: () => {},
     strokeText: () => {},
-    fillText: () => {},
+    fillText: text => calls.push({ type: 'text', text }),
     translate: () => {},
     rotate: () => {},
     arc: () => {},
@@ -26,12 +30,13 @@ function createMockCtx(calls = []) {
     lineTo: () => {},
     closePath: () => {},
     rect: () => {},
-    roundRect: () => {}
+    roundRect: () => calls.push({ type: 'priceBox' })
   };
 }
 
-describe('Board Tile Subtle Player Color Tint Wash', () => {
+describe('Board Tile Owner Color', () => {
   beforeEach(() => {
+    matchSettings.teamMode = false;
     gameState.players = [
       { id: 0, name: 'Player 1', colorHex: '#ef4444', charColor: 0xef4444 },
       { id: 1, name: 'Player 2', colorHex: '#3b82f6', charColor: 0x3b82f6 }
@@ -45,50 +50,57 @@ describe('Board Tile Subtle Player Color Tint Wash', () => {
     assert.deepStrictEqual(hexToRgb(''), { r: 59, g: 130, b: 246 }); // fallback
   });
 
-  it('verifies drawTileToCanvas applies gradient fill for owned city tile', () => {
-    const calls = [];
-    const mockCtx = createMockCtx(calls);
-    const mockCanvas = { getContext: () => mockCtx };
 
-    const tile = { id: 1, name: 'SEOUL', type: 'city', group: 'brown', price: 120000 };
-    const propState = { owner: 0, level: 1 };
-
-    drawTileToCanvas(mockCanvas, tile, propState);
-
-    // Verify gradient was created with player color stops
-    const colorStops = calls.filter(c => c.type === 'addColorStop');
-    assert.ok(colorStops.length > 0, 'Should create gradient color stops for owned tile');
-    const tintRect = calls.find(c => c.type === 'fillRect' && c.y === 76 && c.h === 404);
-    assert.ok(tintRect, 'Should render player color wash rect (29, 76, 454, 404)');
+  it('preserves the city district bands and resort header with and without ownership', () => {
+    for (const [tileId, district] of [[4, GROUP_META.lightblue.hex], [7, '#0ea5e9']]) {
+      for (const owner of [0, null]) {
+        const calls = [];
+        drawTileToCanvas({ getContext: () => createMockCtx(calls) }, BOARD_TILES[tileId], { owner });
+        const face = calls.find(call => call.type === 'fillRect' && call.w === 512 && call.h === 512);
+        assert.deepEqual([face.x, face.y], [0, 0]);
+        assert.equal(face.color, owner === null ? '#f6f1e6' : '#ef4444');
+        if (owner !== null) assert.ok(!calls.some(call => call.type === 'strokeRect'));
+        const bands = calls.filter(call => call.type === 'fillRect' && call.color === district);
+        assert.equal(bands.length, tileId === 4 ? 2 : 1);
+        assert.ok(bands.every(band => calls.indexOf(band) > calls.indexOf(face)));
+        assert.ok(calls.some(call => call.type === 'text' && call.text === BOARD_TILES[tileId].name));
+        assert.ok(!calls.some(call => call.type === 'text' && ['P1', 'PLAYER 1'].includes(call.text)));
+      }
+    }
   });
 
-  it('verifies drawTileToCanvas does NOT apply player tint on unowned tiles', () => {
-    const calls = [];
-    const mockCtx = createMockCtx(calls);
-    const mockCanvas = { getContext: () => mockCtx };
-
-    const tile = { id: 1, name: 'SEOUL', type: 'city', group: 'brown', price: 120000 };
-    const propState = { owner: null, level: 0 };
-
-    drawTileToCanvas(mockCanvas, tile, propState);
-
-    const tintRect = calls.find(c => c.type === 'fillRect' && c.y === 76 && c.h === 404);
-    assert.strictEqual(tintRect, undefined, 'Unowned tile should not have player tint rect');
+  it('feathers all edges of owned rent and keeps the unowned price box', () => {
+    for (const owner of [0, null]) {
+      const calls = [];
+      drawTileToCanvas({ getContext: () => createMockCtx(calls) }, BOARD_TILES[4], { owner });
+      const fade = calls.find(call => call.type === 'linearGradient');
+      assert.equal(calls.some(call => call.type === 'priceBox'), owner === null);
+      if (owner === null) assert.equal(fade, undefined);
+      else {
+        const { x0, y0, x1, y1, stops } = fade;
+        assert.equal(x0, x1);
+        assert.ok(y0 < y1);
+        assert.equal(stops[0].color, 'rgba(255, 255, 255, 0)');
+        assert.equal(stops.at(-1).color, stops[0].color);
+        assert.ok(calls.some(call => call.type === 'fillRect' && call.x === 60 &&
+          call.y === y0 && call.w === 392 && call.h === y1 - y0 && call.filter === 'blur(14px)'));
+      }
+    }
   });
 
-  it('renders expanded top district band and bottom district footer bar on owned city tiles', () => {
-    const calls = [];
-    const mockCtx = createMockCtx(calls);
-    const mockCanvas = { getContext: () => mockCtx };
-
-    const tile = { id: 1, name: 'SEOUL', type: 'city', group: 'brown', price: 120000 };
-    const propState = { owner: 0, level: 1 };
-
-    drawTileToCanvas(mockCanvas, tile, propState);
-
-    const topBand = calls.find(c => c.type === 'fillRect' && c.x === 28 && c.y === 28 && c.w === 456 && c.h === 80);
-    const bottomFooter = calls.find(c => c.type === 'fillRect' && c.x === 28 && c.y === 464 && c.w === 456 && c.h === 18);
-    assert.ok(topBand, 'Should render expanded top district color band clear of 26px owner border');
-    assert.ok(bottomFooter, 'Should render bottom district color footer bar for 360° visibility');
+  it('renders the same solid owner color in day, sunset, and night, including team colors', () => {
+    matchSettings.teamMode = true;
+    gameState.players[0].teamId = 1;
+    try {
+      for (const mode of ['day', 'sunset', 'night']) {
+        setCurrentBulbMode(mode);
+        const calls = [];
+        drawTileToCanvas({ getContext: () => createMockCtx(calls) }, BOARD_TILES[4], { owner: 0 });
+        assert.ok(calls.some(call => call.type === 'fillRect' && call.w === 512 && call.h === 512 && call.color === '#3b82f6'));
+      }
+    } finally {
+      setCurrentBulbMode('day');
+      matchSettings.teamMode = false;
+    }
   });
 });

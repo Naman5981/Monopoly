@@ -35,7 +35,7 @@
 
   const levelShortText = $derived.by(() => {
     if (!state?.isOwned) return 'Unowned';
-    if (tile?.type === 'resort') return (state?.level || 0) >= 1 ? '2× Resort' : '1 Resort';
+    if (tile?.type === 'resort') return state.resortsOwned === 2 ? '2 Resorts' : '1 Resort';
     const lvl = state?.level || 0;
     return lvl >= 4 ? 'MAX' : `${lvl} / 4`;
   });
@@ -169,7 +169,11 @@
                 class="level-subbadge"
                 style="background: color-mix(in srgb, {accentHex} 16%, transparent); color: {accentHex};"
               >
-                LVL {state?.level ?? 0} · {(state?.levelLabel || 'Owned').toUpperCase()}
+                {#if tile?.type === 'resort'}
+                  {levelShortText.toUpperCase()} OWNED
+                {:else}
+                  LVL {state?.level ?? 0} · {(state?.levelLabel || 'Owned').toUpperCase()}
+                {/if}
               </span>
             {:else}
               <span class="level-subbadge is-unowned">AVAILABLE DEED</span>
@@ -206,7 +210,7 @@
           </span>
         </div>
         <div class="stat-cell">
-          <span class="stat-lbl">LEVEL</span>
+          <span class="stat-lbl">{tile?.type === 'resort' ? 'SET' : 'LEVEL'}</span>
           <span class="stat-val">{levelShortText}</span>
         </div>
       </div>

@@ -46,6 +46,9 @@ export function buildInspectorSliceData(tileId) {
   const ownerName = owner ? owner.name : 'Unowned';
   const ownerColorHex = owner?.colorHex || '#f43f5e';
   const levelMetadata = getPropertyLevelMetadata(curLevel);
+  const isResort = tile.type === 'resort';
+  const isMonopolySet = Boolean(isOwned && (isResort || curLevel === 0) && ownsFullColorGroup(st.owner, tile.group));
+  const resortsOwned = isResort && isOwned ? (isMonopolySet ? 2 : 1) : 0;
 
   const rentTiers = [];
   if (tile.type === 'city' && Array.isArray(tile.rent)) {
@@ -63,12 +66,12 @@ export function buildInspectorSliceData(tileId) {
         badgeText: badgeTexts[idx] || String(idx)
       });
     }
-  } else if (tile.type === 'resort' && Array.isArray(tile.rent)) {
+  } else if (isResort && Array.isArray(tile.rent)) {
     rentTiers.push({
       index: 0,
       label: '1 Resort Owned',
       rent: fmtMoney(tile.rent[0]),
-      isCurrent: isOwned ? curLevel === 0 : true,
+      isCurrent: resortsOwned === 1,
       isMax: false,
       icon: 'fa-umbrella-beach',
       badgeText: '1'
@@ -78,7 +81,7 @@ export function buildInspectorSliceData(tileId) {
         index: 1,
         label: '2 Resorts Owned (2×)',
         rent: fmtMoney(tile.rent[1]),
-        isCurrent: isOwned ? curLevel === 1 : false,
+        isCurrent: resortsOwned === 2,
         isMax: true,
         icon: 'fa-crown',
         badgeText: 'MAX'
@@ -134,7 +137,8 @@ export function buildInspectorSliceData(tileId) {
     originalUpgradeFormatted: tile.houseCost ? fmtMoney(tile.houseCost) : null,
     downgradeRefundFormatted: tile.houseCost ? fmtMoney(tile.houseCost / 2) : null,
     currentRentFormatted: isOwned ? fmtMoney(calculateTileRent(tileId)) : null,
-    isMonopolySet: Boolean(isOwned && (tile.type === 'resort' || curLevel === 0) && tile.group && ownsFullColorGroup(st.owner, tile.group)),
+    isMonopolySet,
+    resortsOwned,
     isStandingOnTile,
     isTurnActionable,
     canUpgrade,

@@ -4,6 +4,7 @@
  */
 
 import { detainPlayer } from './detention.js';
+import { flyChanceCardToAirport } from './chanceAirport.js';
 import { BOARD_TILES, CHANCE_WHEEL_PRIZES, BOARD_EDITIONS } from '../data.js';
 import { gameState, matchSettings, displayedCash } from '../state.js';
 import { fmtMoney } from '../utils.js';
@@ -273,7 +274,13 @@ export async function applyChancePrize(playerIdx, prize, isDoubles, isRemote = f
 
     const isRajasthan = matchSettings?.boardEdition === 'rajasthan';
 
-    if (dest === 0) {
+    if (prize.type === 'move' && !isRajasthan && BOARD_TILES[dest].type === 'worldtour') {
+      const landed = await flyChanceCardToAirport({
+        playerIdx, destination: dest,
+        evaluateLanding: () => window.evaluateTileLanding?.(playerIdx, isDoubles)
+      });
+      if (landed && networkState.isMultiplayer && networkState.isHost) broadcastFullGameState();
+    } else if (dest === 0) {
       showSpeechBubble(isRajasthan ? '🚂 Palace on Wheels Express to START!' : '🚀 Express Jet to START!', 2500);
       await flyPlayerDirectFlightAnimation(playerIdx, fromPos, 0);
       p.position = 0;

@@ -7,22 +7,32 @@ import { updateHudState } from '../../svelte/stores/hudStore.js';
 import { BOARD_TILES } from '../data.js';
 import { gameState, matchSettings } from '../state.js';
 import { playSFX } from '../audio.js';
+import { animateWorldTourJet } from '../../three/pawns/airportJet.js';
 import {
   resetTokenAfterHop,
   updatePlayerTokenPositions3D,
   showSpeechBubble,
   getTileWorldPosition,
   setTileHighlightRing,
-  setFlightModeHighlights,
-  flyPlayerStepAnimation
+  setFlightModeHighlights
 } from '../../three/scene.js';
 import { renderCornerHUDs, spawnFloatingCashOnHUD, logEvent } from '../../ui/hud.js';
 import { spawnAnimatedReaction } from '../../three/effects.js';
 import { networkState, broadcastAction } from '../../network/p2p.js';
 import { animateBoardingPassZoom, animateGoSalaryStream } from '../../ui/anim.js';
 
+function awardWorldTourStartSalary(player, playerIdx) {
+  player.cash += 250000;
+  playSFX('cash', 1.0, getTileWorldPosition(0));
+  spawnAnimatedReaction('cash');
+  spawnFloatingCashOnHUD(playerIdx, '+250K Passed START', true);
+  animateGoSalaryStream(playerIdx, '+250K');
+  logEvent(`🚩 <strong>${player.name}</strong> passed START on World Tour and collected <strong>250K</strong> salary!`);
+  renderCornerHUDs();
+}
+
 export async function executeWorldTourFlight(destTileId, isRemote = false, explicitPlayerIdx = null, evaluateLandingFn = null) {
-  if (typeof destTileId !== 'number' || destTileId < 0 || destTileId >= BOARD_TILES.length) {
+  if (!Number.isInteger(destTileId) || destTileId < 0 || destTileId >= BOARD_TILES.length) {
     console.warn('[WorldTour] Invalid destination tile:', destTileId);
     return;
   }
@@ -56,36 +66,22 @@ export async function executeWorldTourFlight(destTileId, isRemote = false, expli
   playSFX('flight', 1.0, getTileWorldPosition(startPos));
   setTileHighlightRing(destTileId, true);
 
-  const totalSteps = (destTileId - startPos + 32) % 32;
-
-  try {
-    if (totalSteps > 0) {
-      for (let s = 0; s < totalSteps; s++) {
-        if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
-        const curTileId = (startPos + s) % 32;
-        const nextTileId = (startPos + s + 1) % 32;
-        const curWorldPos = getTileWorldPosition(curTileId);
-        const nextWorldPos = getTileWorldPosition(nextTileId);
-        p.position = nextTileId;
-
-        await flyPlayerStepAnimation(pIdx, curWorldPos, nextWorldPos, s, totalSteps, nextTileId);
-        if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
-
-        // Passing START bonus (+250K) — only on intermediate passing, not final landing on START
-        if (p.position === 0 && s < totalSteps - 1) {
-          p.cash += 250000;
-          playSFX('cash', 1.0, getTileWorldPosition(0));
-          spawnAnimatedReaction('cash');
-          spawnFloatingCashOnHUD(pIdx, '+250K Passed START', true);
-          animateGoSalaryStream(pIdx, '+250K');
-          logEvent(`🚩 <strong>${p.name}</strong> passed START on World Tour and collected <strong>250K</strong> salary!`);
-          renderCornerHUDs();
-        }
-      }
-    }
-  } catch (err) {
-    console.error('[WorldTour] Flight animation error, recovering token position:', err);
+  const turnNumber = gameState.turnNumber;
+  const active = () => gameState.gameStarted && gameState.phase !== 'SETUP' && gameState.phase !== 'VICTORY'
+    && gameState.turnNumber === turnNumber && gameState.players[pIdx] === p;
+  let salaryAwarded = false;
+  function onPassStart() {
+    if (salaryAwarded) return;
+    salaryAwarded = true;
+    awardWorldTourStartSalary(p, pIdx);
   }
+  try {
+    await animateWorldTourJet({ playerIdx: pIdx, origin: startPos, destination: destTileId, active, onPassStart });
+  } catch (error) {
+    console.error('[WorldTour] Flight animation error, recovering token position:', error);
+  }
+  if (!active()) return;
+  if (destTileId > 0 && destTileId < startPos) onPassStart();
 
   p.position = destTileId;
   resetTokenAfterHop(pIdx);
@@ -98,6 +94,7 @@ export async function executeWorldTourFlight(destTileId, isRemote = false, expli
   gameState.upgradesThisVisit = 0;
   await new Promise(r => setTimeout(r, Math.max(120, Math.round(350 / (matchSettings.gameSpeed || 1)))));
 
+  if (!active()) return;
   if (typeof evaluateLandingFn === 'function') {
     await evaluateLandingFn(pIdx, false);
   } else if (window.evaluateTileLanding) {

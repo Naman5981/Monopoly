@@ -9,22 +9,6 @@ import { fmtMoney } from '../../../game/utils.js';
 import { calculateTileRent } from '../../../game/rules.js';
 import { BOARD_FONT_FAMILY, drawCadastralGrid, drawWhiteNeonText, drawCrispNeonPrice, fillRoundRect } from './canvasUtils.js';
 
-const THEME_ICONS = ['🎩', '✈️', '🧭', '⚡', '👑', '💎'];
-
-/**
- * Adjusts color hex brightness by percentage (-1.0 to 1.0).
- */
-function adjustColorBrightness(hex, percent) {
-  const cleanHex = (hex || '#3b82f6').replace('#', '');
-  const num = parseInt(cleanHex.length === 3 ? cleanHex.split('').map(c => c + c).join('') : cleanHex, 16);
-  if (isNaN(num)) return hex;
-  const amt = Math.round(255 * percent);
-  const r = Math.min(255, Math.max(0, (num >> 16) + amt));
-  const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
-  const b = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
-  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
-}
-
 /**
  * Resolves full owner theme metadata (colorHex, charColor, ownerPlayer) for a tile,
  * respecting Team Mode (Red #ef4444 / Blue #3b82f6) and Solo custom colors.
@@ -47,131 +31,12 @@ export function resolveOwnerTheme(propState) {
 }
 
 /**
- * Resolves the owner theme color for ribbons and on-tile rent price text.
+ * Resolves the owner theme color for on-tile rent price text.
  * @param {object|null} propState
  * @returns {string}
  */
 export function getOwnerThemeColor(propState) {
   return resolveOwnerTheme(propState).colorHex;
-}
-
-/**
- * Draws the high-contrast Owner Ribbon directly onto the tile face.
- * Displays owner avatar emoji, bold capitalized name, and slot badge (P1-P4).
- */
-export function drawOwnerRibbon(ctx, propState, isNight, isSunset, isCyber) {
-  const ownerIdx = propState?.owner;
-  if (ownerIdx === null || ownerIdx === undefined) return;
-  const player = gameState?.players?.[ownerIdx];
-  const theme = PLAYER_THEMES[ownerIdx];
-  const isTeam = Boolean(matchSettings?.teamMode);
-  const teamId = player ? (player.teamId !== undefined ? player.teamId : (ownerIdx % 2)) : (ownerIdx % 2);
-  const colorHex = getOwnerThemeColor(propState);
-  const rawName = player?.name || theme?.name || `PLAYER ${ownerIdx + 1}`;
-  const ownerName = rawName.toUpperCase();
-  const icon = player?.icon || theme?.icon || THEME_ICONS[ownerIdx % THEME_ICONS.length] || '👑';
-  const slotBadge = isTeam ? (teamId === 0 ? 'RED' : 'BLUE') : `P${ownerIdx + 1}`;
-
-  const rx = 36;
-  const ry = 154;
-  const rw = 440;
-  const rh = 46;
-  const radius = 12;
-
-  ctx.save();
-
-  // 1. Soft Drop Shadow for separation
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-  ctx.shadowBlur = 6;
-  ctx.shadowOffsetY = 2;
-
-  // 2. Ribbon Background Gradient
-  const ribbonGrad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
-  ribbonGrad.addColorStop(0, colorHex);
-  ribbonGrad.addColorStop(1, adjustColorBrightness(colorHex, -0.18));
-  ctx.fillStyle = ribbonGrad;
-
-  ctx.beginPath();
-  if (ctx.roundRect) {
-    ctx.roundRect(rx, ry, rw, rh, radius);
-  } else {
-    ctx.rect(rx, ry, rw, rh);
-  }
-  ctx.fill();
-
-  // 3. Crisp Inner Border & Skeuomorphic Stitched Plaque Trim
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
-  ctx.lineWidth = 1.4;
-  if (typeof ctx.setLineDash === 'function') ctx.setLineDash([6, 5]);
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(rx + 4, ry + 4, rw - 8, rh - 8, Math.max(4, radius - 3));
-  else ctx.rect(rx + 4, ry + 4, rw - 8, rh - 8);
-  ctx.stroke();
-  if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
-  ctx.restore();
-
-  // 4. Left Slot Badge (P1, P2...)
-  const slotW = 50;
-  const slotH = 30;
-  const slotX = rx + 10;
-  const slotY = ry + (rh - slotH) / 2;
-
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  if (ctx.roundRect) {
-    ctx.roundRect(slotX, slotY, slotW, slotH, 15);
-  } else {
-    ctx.rect(slotX, slotY, slotW, slotH);
-  }
-  ctx.fill();
-
-  ctx.fillStyle = colorHex;
-  ctx.font = `900 18px ${BOARD_FONT_FAMILY}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(slotBadge, slotX + slotW / 2, slotY + slotH / 2);
-
-  // 5. Right Avatar Circle
-  const avatarCenterX = rx + rw - 26;
-  const avatarCenterY = ry + rh / 2;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-  ctx.beginPath();
-  ctx.arc(avatarCenterX, avatarCenterY, 17, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.12)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  ctx.font = '20px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(icon, avatarCenterX, avatarCenterY + 1);
-
-  // 6. Owner Name (Crisp white text with subtle shadow, NO thick muddy black stroke)
-  const textX = (slotX + slotW + avatarCenterX - 17) / 2;
-  const textY = ry + rh / 2;
-  const maxTextW = (avatarCenterX - 24) - (slotX + slotW + 10);
-
-  ctx.font = `900 24px ${BOARD_FONT_FAMILY}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.60)';
-  ctx.shadowBlur = 4;
-  ctx.shadowOffsetY = 1;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(ownerName, textX, textY, maxTextW);
-
-  ctx.restore();
 }
 
 /**
@@ -231,7 +96,26 @@ export function drawUnownedPill(ctx, isCyber) {
   ctx.restore?.();
 }
 
-function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isSunset, isCyber }) {
+function drawRentFade(ctx, centerY) {
+  const top = centerY - 98;
+  const bottom = centerY + 78;
+  const fade = ctx.createLinearGradient(0, top, 0, bottom);
+  fade.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  fade.addColorStop(0.14, 'rgba(255, 255, 255, 0.12)');
+  fade.addColorStop(0.42, 'rgba(255, 255, 255, 0.94)');
+  fade.addColorStop(0.68, 'rgba(255, 255, 255, 0.94)');
+  fade.addColorStop(0.88, 'rgba(255, 255, 255, 0.25)');
+  fade.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  const transform = ctx.getTransform?.();
+  const scale = transform ? Math.hypot(transform.a, transform.b) : 1;
+  ctx.save();
+  ctx.filter = `blur(${14 * scale}px)`;
+  ctx.fillStyle = fade;
+  ctx.fillRect(60, top, 392, bottom - top);
+  ctx.restore();
+}
+
+function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber }) {
   const nameLen = tile.name.length;
   const nameFontSize = nameLen <= 6 ? 88 : (nameLen <= 9 ? 74 : (nameLen <= 11 ? 62 : 52));
   const nameFont = `900 ${nameFontSize}px ${BOARD_FONT_FAMILY}`;
@@ -245,19 +129,11 @@ function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isS
   const isFestivalBoost = Boolean(isOwned && propState?.festivalBoost);
   const nameY = isOwned ? 242 : 210;
   const valY = isFestivalBoost ? 402 : (isOwned ? 378 : 368);
-  const rentColor = isFestivalBoost
-    ? '#fde047'
-    : (isOwned ? getOwnerThemeColor(propState) : '#064e3b');
-
   if (isFestivalBoost) {
     drawFestivalCornerSash(ctx);
     drawFestivalBadge(ctx, 294);
-  }
-
-  if (isFestivalBoost) {
     drawWhiteNeonText(ctx, tile.name, 256, nameY, nameFont, maxTextW);
-    const neonPriceColor = isOwned ? rentColor : (isCyber ? '#38bdf8' : '#34d399');
-    drawCrispNeonPrice(ctx, valStr, 256, valY, valFont, neonPriceColor);
+    drawCrispNeonPrice(ctx, valStr, 256, valY, valFont, '#fde047');
     return;
   }
 
@@ -266,49 +142,32 @@ function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isS
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  if (isOwned) drawRentFade(ctx, valY);
+
   // High-contrast City Name
   ctx.strokeStyle = isCyber ? '#020617' : '#ffffff';
-  ctx.lineWidth = isCyber ? 10 : 10;
+  ctx.lineWidth = 10;
   ctx.font = nameFont;
   ctx.strokeText(tile.name, 256, nameY, maxTextW);
   ctx.fillStyle = isCyber ? '#ffffff' : '#020617';
   ctx.fillText(tile.name, 256, nameY, maxTextW);
 
-  // High-contrast Price / Rent Pill Badge for instant isometric legibility
-  const pillH = isFestivalBoost ? 96 : 112;
-  const pillW = 420;
-  const pillX = 256 - pillW / 2;
-  const pillY = valY - pillH / 2;
+  ctx.font = valFont;
+  if (isOwned) {
+    ctx.fillStyle = '#020617';
+    ctx.fillText(valStr, 256, valY + 2, 360);
+    return;
+  }
 
   ctx.save();
-  if (isCyber) {
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = isOwned ? rentColor : '#38bdf8';
-  } else if (isFestivalBoost) {
-    ctx.fillStyle = '#fef3c7';
-    ctx.strokeStyle = '#d97706';
-  } else if (isOwned) {
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = rentColor;
-  } else {
-    ctx.fillStyle = '#dcfce7';
-    ctx.strokeStyle = '#059669';
-  }
+  ctx.fillStyle = isCyber ? '#0f172a' : '#dcfce7';
+  ctx.strokeStyle = isCyber ? '#38bdf8' : '#059669';
   ctx.lineWidth = 5;
-  fillRoundRect(ctx, pillX, pillY, pillW, pillH, 22, true, true);
+  fillRoundRect(ctx, 46, valY - 56, 420, 112, 22, true, true);
   ctx.restore();
 
-  ctx.font = valFont;
-  if (isCyber) {
-    ctx.fillStyle = isOwned ? '#ffffff' : '#38bdf8';
-  } else if (isFestivalBoost) {
-    ctx.fillStyle = '#78350f';
-  } else if (isOwned) {
-    ctx.fillStyle = adjustColorBrightness(rentColor, -0.26);
-  } else {
-    ctx.fillStyle = '#064e3b';
-  }
-  ctx.fillText(valStr, 256, valY + 2, pillW - 28);
+  ctx.fillStyle = isCyber ? '#38bdf8' : '#064e3b';
+  ctx.fillText(valStr, 256, valY + 2, 392);
 }
 
 export function drawCityTile(ctx, tile, propState, isOwned, isNight, isSunset, isCyber) {
@@ -338,12 +197,7 @@ export function drawCityTile(ctx, tile, propState, isOwned, isNight, isSunset, i
   ctx.fillStyle = dividerColor;
   ctx.fillRect(stripX, footerY - 4, stripW, 4);
 
-  // High-contrast Owner Ribbon (if owned)
-  if (isOwned && propState) {
-    drawOwnerRibbon(ctx, propState, isNight, isSunset, isCyber);
-  }
-
-  drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isSunset, isCyber });
+  drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber });
 }
 
 export function drawResortTile(ctx, tile, propState, isOwned, isNight, isSunset, isCyber) {
@@ -390,10 +244,5 @@ export function drawResortTile(ctx, tile, propState, isOwned, isNight, isSunset,
   ctx.textBaseline = 'middle';
   ctx.fillText('RESORT', 256, stripY + 29);
 
-  // High-contrast Owner Ribbon (if owned)
-  if (isOwned && propState) {
-    drawOwnerRibbon(ctx, propState, isNight, isSunset, isCyber);
-  }
-
-  drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isNight, isSunset, isCyber });
+  drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber });
 }

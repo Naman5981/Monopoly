@@ -1,7 +1,7 @@
 /**
  * test/propertyDistinguishability.test.js
  * Unit test suite verifying:
- * 1. Direct On-Tile Owner Ribbon 2D Canvas rendering (/web-games /game-art /better-ui).
+ * 1. Owned property landmarks and spotlight rendering.
  * 2. Uncluttered tile face without double text ghosting or bulky slabs.
  * 3. 3D Empire Spotlight Service (Architectural border frame & ground pool illumination with contrast dimming).
  */
@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { setupBrowserMocks } from './setup.js';
 setupBrowserMocks();
 
-import { drawOwnerRibbon, drawUnownedPill } from '../src/three/board/tiles/cityTileRenderer.js';
+import { drawUnownedPill } from '../src/three/board/tiles/cityTileRenderer.js';
 import { setEmpireSpotlight } from '../src/three/board/highlights.js';
 import { refreshTileTextureAndBuildings } from '../src/three/board/tiles.js';
 import { context } from '../src/three/core/context.js';
@@ -53,18 +53,7 @@ describe('Property Ownership Visual Distinguishability Suite (/web-games /game-a
     });
   });
 
-  describe('Direct On-Tile Owner Ribbon & Clean Unowned Cards', () => {
-    it('draws a vibrant Owner Ribbon with player icon, name, and slot pill when owned', () => {
-      const propState = { owner: 0, level: 1 };
-      drawOwnerRibbon(mockCtx, propState, false, false, false);
-
-      const fillTexts = drawCalls.filter(c => c.type === 'fillText').map(c => c.text);
-      assert.ok(fillTexts.includes('🎩'), 'Owner ribbon must render owner avatar icon');
-      assert.ok(fillTexts.includes('TYCOON'), 'Owner ribbon must render bold capitalized owner name');
-      assert.ok(fillTexts.includes('P1'), 'Owner ribbon must render player slot badge pill');
-    });
-
-    it('safely handles drawUnownedPill as a backwards-compatible clean no-op', () => {
+  describe('Clean Unowned Cards', () => {    it('safely handles drawUnownedPill as a backwards-compatible clean no-op', () => {
       drawUnownedPill(mockCtx, false);
       const fillTexts = drawCalls.filter(c => c.type === 'fillText').map(c => c.text);
       assert.equal(fillTexts.length, 0, 'Unowned tiles must remain clean without placeholder clutter');

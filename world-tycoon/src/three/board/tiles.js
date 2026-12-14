@@ -37,7 +37,7 @@ export function getTileVisualKey(tile, propState) {
   const isMonopoly = Boolean(
     isOwned && tile.group && ownsFullColorGroup(owner, tile.group)
   );
-  // Tile face typography/cardstock is shared across Day, Sunset, and Night; Festival 2x uses its own Obsidian-Gold face
+  // Tile face typography/cardstock is shared across Day, Sunset, and Night; Festival 2x retains its gold accents
   return `${matchSettings.boardStyle || 'wood'}|${matchSettings.boardEdition || 'world'}|${matchSettings.teamMode ? 1 : 0}|${isOwned ? owner : ''}|${ownerColor}|${level}|${propState?.mortgaged ? 1 : 0}|${propState?.festivalBoost ? 1 : 0}|${propState?.taxBonus ?? 0}|${isMonopoly ? 1 : 0}`;
 }
 
@@ -351,7 +351,7 @@ export function refreshTileTextureAndBuildings(tileId) {
 
   if (lvl === 0) {
     const flagMesh = createDetailedFlagMesh(ownerColor);
-    // Flag placed cleanly at top-left rim so pole plinth never encroaches on owner ribbon
+    // Flag placed cleanly at top-left rim so pole plinth never encroaches on property text
     flagMesh.position.set(-0.48, 0, -1.35);
     flagMesh.scale.set(0.01, 0.01, 0.01);
     bGroup.add(flagMesh);

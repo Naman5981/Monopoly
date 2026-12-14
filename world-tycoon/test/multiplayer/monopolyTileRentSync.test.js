@@ -14,6 +14,7 @@ import { gameState, matchSettings } from '../../src/game/state.js';
 import { fmtMoney } from '../../src/game/utils.js';
 import { calculateTileRent, checkAndHandleNegativeCash } from '../../src/game/rules.js';
 import { initEngine } from '../../src/game/engine.js';
+import { buildInspectorSliceData } from '../../src/ui/modals/inspector.js';
 import { networkState, networkCallbacks } from '../../src/network/p2pState.js';
 import { executeIncomingNetworkAction } from '../../src/network/p2pActions.js';
 import { context } from '../../src/three/core/context.js';
@@ -38,7 +39,7 @@ function createFakeTileMesh(tileId) {
   };
 }
 
-function captureRenderedRentStrings(fn) {
+function captureRenderedRentStrings(fn, ownerFills = {}) {
   const renderedByTile = {};
   const origCreateElement = document.createElement;
   let currentTileName = null;
@@ -50,14 +51,26 @@ function captureRenderedRentStrings(fn) {
       el.getContext = (type) => {
         const ctx = origGetContext(type);
         if (type !== '2d') return ctx;
+        let ownerFill;
         return new Proxy(ctx, {
+          set(target, prop, value) {
+            target[prop] = value;
+            return true;
+          },
           get(target, prop) {
+            if (prop === 'fillRect') {
+              return (x, y, w, h) => {
+                if (x === 0 && y === 0 && w === 512 && h === 512) ownerFill = target.fillStyle;
+                return target.fillRect(x, y, w, h);
+              };
+            }
             if (prop === 'fillText') {
               return (text, x, y, maxW) => {
                 const str = String(text);
                 const matchedTile = BOARD_TILES.find(t => t.name === str);
                 if (matchedTile) {
                   currentTileName = matchedTile.id;
+                  ownerFills[currentTileName] = ownerFill;
                 } else if (currentTileName !== null && /^\d/.test(str)) {
                   renderedByTile[currentTileName] = str;
                 }
@@ -105,6 +118,60 @@ describe('Monopoly 2x Rent Tile Refresh Synchronization (/bug-hunter)', () => {
     }
 
     initEngine();
+  });
+
+  it('draws the same owner face after a guest purchase reaches the host and a peer syncs', () => {
+    const tileId = 4;
+    const hostFills = {};
+    networkState.isHost = true;
+    networkState.localPlayerIdx = 0;
+    gameState.players[1].colorHex = '#a31579';
+    captureRenderedRentStrings(() => executeIncomingNetworkAction({
+      type: 'ACTION_BUY_CITY', senderIdx: 1, playerIdx: 1, tileId, isDoubles: false
+    }), hostFills);
+
+    assert.equal(gameState.properties[tileId].owner, 1);
+    const syncedTile = { ...gameState.properties[tileId] };
+    const syncedPlayers = gameState.players.map(player => ({ ...player }));
+    gameState.properties[tileId].owner = null;
+    context.tilesMeshMap[tileId] = createFakeTileMesh(tileId);
+    networkState.isHost = false;
+    networkState.localPlayerIdx = 1;
+    const guestFills = {};
+    captureRenderedRentStrings(() => networkCallbacks.onSyncState({
+      players: syncedPlayers, properties: { [tileId]: syncedTile }
+    }), guestFills);
+
+    assert.equal(hostFills[tileId], '#a31579');
+    assert.equal(guestFills[tileId], hostFills[tileId]);
+  });
+
+  it('uses live resort ownership for the detail card after host state sync', () => {
+    const [first, second] = BOARD_TILES.filter(tile => tile.type === 'resort');
+    gameState.properties[first.id].owner = 0;
+    const inspect = () => buildInspectorSliceData(first.id);
+    assert.equal(inspect().resortsOwned, 1);
+    assert.equal(inspect().rentTiers.find(tier => tier.isCurrent).index, 0);
+
+    networkCallbacks.onSyncState({
+      properties: { [second.id]: { owner: 0, level: 0 } }
+    });
+    assert.equal(inspect().resortsOwned, 2);
+    assert.equal(inspect().rentTiers.find(tier => tier.isCurrent).index, 1);
+    assert.equal(inspect().currentRentFormatted, fmtMoney(first.rent[1]));
+
+    matchSettings.teamMode = true;
+    gameState.players[0].teamId = 0;
+    gameState.players[1].teamId = 0;
+    networkCallbacks.onSyncState({
+      properties: { [second.id]: { owner: 1, level: 0 } }
+    });
+    assert.equal(inspect().resortsOwned, 2);
+    assert.equal(inspect().rentTiers.find(tier => tier.isCurrent).index, 1);
+
+    gameState.players[1].teamId = 1;
+    assert.equal(inspect().resortsOwned, 1);
+    assert.equal(inspect().rentTiers.find(tier => tier.isCurrent).index, 0);
   });
 
   it('onFullStateSync renders 2x monopoly rent on EVERY city in a newly completed group', () => {
