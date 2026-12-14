@@ -76,13 +76,17 @@
     <span id="buy-modal-balance-preview" class="hidden"></span>
   {/if}
 
-  {#if state.isMonopolyFinisher}
-    <div class="px-3 py-1.5 rounded-xl border flex items-center justify-between text-xs {isDarkTheme ? 'bg-amber-500/15 border-amber-400/40 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'}">
-      <span class="font-black flex items-center gap-1.5 {isDarkTheme ? 'text-amber-300' : 'text-amber-800'}">
-        <i class="fa-solid fa-crown text-amber-500 text-xs" aria-hidden="true"></i>
-        <span>Monopoly Finisher</span>
-      </span>
-      <span class="text-xs font-bold">2× District Rent</span>
+  {#if state.setProgress}
+    {@const progress = state.setProgress}
+    <div class="px-3 py-1.5 rounded-xl border flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold {progress.completesSet
+      ? (isDarkTheme ? 'bg-amber-500/15 border-amber-400/40 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900')
+      : (isDarkTheme ? 'bg-white/5 border-white/10 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700')}">
+      <span>{progress.isTeam ? 'Your team owns' : 'You own'} {progress.ownedCount}/{progress.totalCount} · {progress.name}</span>
+      {#if progress.completesSet}
+        <span class="font-black">Completes set · Base rent {formatCurrency(state.rentFormatted)} → {formatCurrency(progress.completedRentFormatted)}</span>
+      {:else}
+        <span>After buy {progress.afterPurchase}/{progress.totalCount}</span>
+      {/if}
     </div>
   {/if}
 

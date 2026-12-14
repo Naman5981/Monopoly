@@ -144,19 +144,24 @@ export function checkNearMonopolyGroup(playerIdx, groupKey) {
   };
 }
 
+/** Calculate base rent for a property level and set status. */
+export function calculatePropertyRentTier(tile, { level = 0, completeSet = false } = {}) {
+  if (tile.type === 'resort') return tile.rent[completeSet ? 1 : 0];
+  const rent = tile.rent[level] || tile.rent[0];
+  return level === 0 && completeSet ? rent * 2 : rent;
+}
+
 /** Calculate standard base rent without festival multiplier. */
 export function calculateBaseTileRent(tileId) {
   const tile = BOARD_TILES[tileId];
   const st = gameState.properties[tileId];
   if (!tile || !st || st.owner === null) return 0;
 
-  if (tile.type === 'resort') {
-    return tile.rent[ownsFullColorGroup(st.owner, tile.group) ? 1 : 0];
-  }
-
-  let base = tile.rent[st.level || 0] || tile.rent[0];
-  if ((st.level || 0) === 0 && ownsFullColorGroup(st.owner, tile.group)) base *= 2;
-  return base;
+  const level = st.level || 0;
+  return calculatePropertyRentTier(tile, {
+    level,
+    completeSet: (tile.type === 'resort' || level === 0) && ownsFullColorGroup(st.owner, tile.group)
+  });
 }
 
 /** Calculate current rent owed for a tile landing. */

@@ -69,7 +69,7 @@ const initialModalState = {
     buyerColor: '#3b82f6',
     balancePreview: '',
     canAfford: true,
-    maxRentHtml: ''
+    setProgress: null
   },
   upgradeCity: {
     visible: false,

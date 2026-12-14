@@ -4,7 +4,7 @@
  */
 
 import { GROUP_META, PLAYER_THEMES } from '../../game/data.js';
-import { gameState } from '../../game/state.js';
+import { gameState, matchSettings } from '../../game/state.js';
 import { quoteCityPrice } from '../../game/economyBoost.js';
 import { fmtMoney } from '../../game/utils.js';
 import { playSFX } from '../../game/audio.js';
@@ -19,10 +19,27 @@ import {
 import { renderCornerHUDs, logEvent, setStatusPill } from '../hud.js';
 import { fireConfettiBurst, spawnAnimatedReaction } from '../../three/effects.js';
 import { checkAndTriggerMonopoly } from './victory.js';
-import { checkNearMonopolyGroup } from '../../game/rules.js';
+import { calculatePropertyRentTier, checkNearMonopolyGroup } from '../../game/rules.js';
 import { engineCallbacks, isLobbyScreenActive } from './common.js';
 import { animateModalSpringOpen, animateModalSpringClose } from '../anim.js';
 import { getModalSlice, updateModalSlice } from '../../svelte/stores/modalStore.js';
+
+function quoteSetProgress(tile, playerIdx) {
+  const group = GROUP_META[tile.group];
+  if (!group) return null;
+  const { ownedCount, totalCount, missingTile } = checkNearMonopolyGroup(playerIdx, tile.group);
+  if (totalCount < 2) return null;
+  const completesSet = missingTile?.id === tile.id;
+  return {
+    name: group.name,
+    ownedCount,
+    afterPurchase: Math.min(ownedCount + 1, totalCount),
+    totalCount,
+    isTeam: Boolean(matchSettings.teamMode),
+    completesSet,
+    completedRentFormatted: completesSet ? fmtMoney(calculatePropertyRentTier(tile, { completeSet: true })) : ''
+  };
+}
 
 export function openBuyCityModal(tile, isDoubles) {
   if (isLobbyScreenActive()) return;
@@ -44,12 +61,7 @@ export function openBuyCityModal(tile, isDoubles) {
 
   const colorHex = tile.group ? GROUP_META[tile.group].hex : '#0284c7';
   const countryName = tile.group ? GROUP_META[tile.group].name : (tile.subtitle || 'Coastal Resort');
-  const maxRentHtml = (tile.type === 'city')
-    ? `<span class="text-amber-700">${fmtMoney(tile.rent[tile.rent.length - 1] || tile.rent[4])}</span> <span class="text-[10px] text-slate-500 font-bold">(Skyscraper)</span>`
-    : `<span class="text-sky-700">2× Boosted</span> <span class="text-[10px] text-slate-500 font-bold">(Set of 2)</span>`;
-
-  const nearStatus = tile.group ? checkNearMonopolyGroup(pIdx, tile.group) : null;
-  const isMonopolyFinisher = Boolean(nearStatus?.isNear && nearStatus?.missingTile?.id === tile.id);
+  const setProgress = quoteSetProgress(tile, pIdx);
 
   updateModalSlice('buyCity', {
     visible: true,
@@ -61,14 +73,13 @@ export function openBuyCityModal(tile, isDoubles) {
     quotedPrice: price,
     originalPriceFormatted: savings ? fmtMoney(original) : '',
     savingsFormatted: savings ? fmtMoney(savings) : '',
-    rentFormatted: fmtMoney(tile.rent[0]),
+    rentFormatted: fmtMoney(calculatePropertyRentTier(tile)),
     buyerName: p.name,
     buyerBadge: p.isAI ? 'BOT' : (isLocalHuman ? 'YOU' : p.name),
     buyerColor: theme.colorHex,
     canAfford,
     balancePreview: canAfford ? `${fmtMoney(p.cash)} → ${fmtMoney(p.cash - price)}` : `${fmtMoney(p.cash)} (Need ${fmtMoney(price - p.cash)} more)`,
-    maxRentHtml,
-    isMonopolyFinisher
+    setProgress
   });
 
   const origin = getTileScreenPosition(tile.id);
