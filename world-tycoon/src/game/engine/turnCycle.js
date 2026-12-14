@@ -4,6 +4,7 @@
  */
 
 import { gameState, isHumanTurnActionable, matchSettings, debugState, buildTurnOrder, matchSeconds } from '../state.js';
+import { detainPlayer, finishDetention } from './detention.js';
 import { advanceEconomyBoost } from '../economyBoost.js';
 import { syncEconomyBoostHUD } from '../../ui/hud/economyBoost.js';
 import { playSFX } from '../audio.js';
@@ -186,17 +187,7 @@ export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
 
   // 3rd consecutive doubles -> straight to Island (prevents runaway streaks on 32-tile board)
   if (isDoubles && !p.inIsland && (gameState.doublesCount || 0) >= 2) {
-    p.position = 8;
-    p.inIsland = true;
-    p.islandTurns = 0;
-    updatePlayerTokenPositions3D();
-    playSFX('jailRattle', 1.0, getTileWorldPosition(8));
-    triggerTokenHurtAnimation(pIdx);
-    setPlayerPortraitMood(pIdx, 'shocked', 3000);
-    showSpeechBubble('⚡ 3× Doubles! Sent to Island!', 2400);
-    logEvent(`🏝️ <strong>${p.name}</strong> rolled <strong>3 consecutive doubles</strong> and was sent to <strong>Island</strong>!`);
-    renderCornerHUDs();
-    refreshActivePlayerTurnStatus();
+    if (!await detainPlayer(pIdx, '3 consecutive doubles')) return;
     concludeActionPhase(false);
     return;
   }
@@ -466,6 +457,7 @@ export function advanceTurn(isRemote = false, forcedNextIdx = null, targetTurnNu
     return;
   }
 
+  finishDetention(gameState.currentPlayerIdx);
   const victory = checkVictoryConditions();
   if (victory) {
     recordNetWorthSnapshot();

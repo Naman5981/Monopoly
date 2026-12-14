@@ -241,6 +241,11 @@ export function flyPlayerDirectFlightAnimation(playerIdx, startTileId, destTileI
   });
 }
 
+export function flightStepDuration(totalSteps) {
+  const baseDuration = totalSteps > 14 ? 120 : (totalSteps > 7 ? 150 : 190);
+  return Math.max(50, Math.round(baseDuration / (matchSettings.gameSpeed || 1)));
+}
+
 /**
  * Animates high-speed aerial flight across tiles for World Tour (step-by-step fallback).
  * @param {number} playerIdx
@@ -258,9 +263,7 @@ export function flyPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
   return new Promise(resolveFly => {
     const mesh = context.playerMeshes[playerIdx];
     const off = getPawnTileOffset(destTileId, playerIdx);
-    const speed = matchSettings.gameSpeed || 1;
-    const baseDuration = totalSteps > 14 ? 120 : (totalSteps > 7 ? 150 : 190);
-    const flyDuration = Math.max(50, Math.round(baseDuration / speed));
+    const flyDuration = flightStepDuration(totalSteps);
     const flyStart = performance.now();
     let pressedTriggered = false;
 

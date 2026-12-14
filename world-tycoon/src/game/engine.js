@@ -90,6 +90,7 @@ import {
 } from '../ui/modals.js';
 
 import { executeWorldTourFlight } from './engine/flight.js';
+import { isDetentionPending } from './engine/detention.js';
 import { applyChancePrize } from './engine/chance.js';
 import { evaluateTileLanding } from './engine/landings.js';
 import { PlayerControllerFactory } from './controllers/PlayerControllerFactory.js';
@@ -510,8 +511,10 @@ export function initEngine() {
               p.position = srcP.position;
             }
             p.bankrupt = Boolean(srcP.bankrupt);
-            p.inIsland = Boolean(srcP.inIsland);
-            p.islandTurns = srcP.islandTurns || 0;
+            if (!isDetentionPending(idx)) {
+              p.inIsland = Boolean(srcP.inIsland);
+              p.islandTurns = srcP.islandTurns || 0;
+            }
             if (typeof srcP.teamId === 'number') {
               p.teamId = srcP.teamId;
             }
@@ -611,7 +614,7 @@ export function initEngine() {
         }
         if (incomingState.phase && gameState.phase !== 'SETUP' && gameState.phase !== 'VICTORY') {
           // If local player is actively moving (hopping/flight), in modal liquidation, or selecting World Tour flight, protect local phase
-          const isLocalPlayerMoving = (gameState.phase === 'MOVING' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
+          const isLocalPlayerMoving = isDetentionPending(curIdx) || (gameState.phase === 'MOVING' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
           const isLocalPlayerInModal = (gameState.phase === 'MODAL' && (
             (gameState.pendingRentDebt && gameState.pendingRentDebt.debtorIdx === networkState.localPlayerIdx) ||
             gameState.pendingBuyTile ||

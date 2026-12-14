@@ -3,6 +3,7 @@
  * Chance wheel prize resolution: cash rewards, tax deductions, island detention, and express jet flights.
  */
 
+import { detainPlayer } from './detention.js';
 import { BOARD_TILES, CHANCE_WHEEL_PRIZES, BOARD_EDITIONS } from '../data.js';
 import { gameState, matchSettings, displayedCash } from '../state.js';
 import { fmtMoney } from '../utils.js';
@@ -250,22 +251,7 @@ export async function applyChancePrize(playerIdx, prize, isDoubles, isRemote = f
       broadcastFullGameState();
     }
   } else if (prize.type === 'island') {
-    const fromPos = p.position;
-    gameState.phase = 'MOVING';
-    playSFX('island');
-    setTileHighlightRing(8, true);
-    const isRajasthan = matchSettings?.boardEdition === 'rajasthan';
-    showSpeechBubble(isRajasthan ? '🏜️ Detained in Thar Desert Jail!' : '🏝️ Detained on Tropical Island!', 2800);
-    await flyPlayerDirectFlightAnimation(playerIdx, fromPos, 8);
-    p.position = 8;
-    p.inIsland = true;
-    p.islandTurns = 0;
-    resetTokenAfterHop(playerIdx);
-    updatePlayerTokenPositions3D();
-    playSFX('hop');
-    setTimeout(() => setTileHighlightRing(8, false), 900);
-    renderCornerHUDs();
-    setStatusPill(`🏝️ <strong>${p.name}</strong> sent to <strong>${isRajasthan ? 'Desert Jail' : 'Island Detention'}</strong>! Turn ending...`, { isThinking: false, playerIdx });
+    if (!await detainPlayer(playerIdx, 'Chance')) return;
     if (window.concludeActionPhase) {
       window.concludeActionPhase(false);
     }

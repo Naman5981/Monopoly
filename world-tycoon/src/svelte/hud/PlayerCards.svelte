@@ -880,4 +880,15 @@
       animation: none !important;
     }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .player-hud-card.in-island-detention .avatar-frame::after,
+    .team-player-row.is-jail .team-avatar-circle::after {
+      animation: detention-bars 240ms ease-in both;
+    }
+  }
+
+  @keyframes detention-bars {
+    from { clip-path: inset(0 0 100%); }
+    to { clip-path: inset(0); }
+  }
 </style>

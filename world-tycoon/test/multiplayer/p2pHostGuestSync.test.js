@@ -261,6 +261,11 @@ describe('P2P Host-Guest Lifecycle & State Sync', () => {
   });
 
   describe('World Tour & Chance Multiplayer Relay (/bug-hunter)', () => {
+    beforeEach(() => {
+      Object.assign(setupPlayers[1], { peerId: 'guest-1', isAI: false, isOnlinePeer: true });
+      gameState.players[1].isAI = false;
+      gameState.currentPlayerIdx = 1;
+    });
     it('relays ACTION_WORLD_TOUR from guest to other peers and updates player position on host', () => {
       let relayedMsg = null;
       let executedWorldTour = null;
