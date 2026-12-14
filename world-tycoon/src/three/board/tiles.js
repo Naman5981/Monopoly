@@ -11,7 +11,7 @@ import { context } from '../core/context.js';
 import { BOARD_TILES, GROUP_META, PLAYER_THEMES } from '../../game/data.js';
 import { gameState, matchSettings } from '../../game/state.js';
 import { ownsFullColorGroup } from '../../game/rules.js';
-import { getTileWorldPosition, BASE_TILE_Y, BASE_BUILDING_Y } from './coords.js';
+import { getTileWorldPosition, getTileFootprint, BASE_TILE_Y, BASE_BUILDING_Y, TILE_WIDTH, TILE_DEPTH } from './coords.js';
 import { currentBulbMode, getLightPlayerAccent, getGroundPoolTexture, setLightingThemeCallback } from '../core/lighting.js';
 import {
   createDetailedFlagMesh,
@@ -21,6 +21,7 @@ import {
   animatedBuildingPopups
 } from '../assets/buildings.js';
 import { disposeHierarchy } from '../core/dispose.js';
+import { refreshCornerLandmarks3D } from '../assets/landmarks.js';
 import { updateDioramaCenterForEdition } from './diorama.js';
 import { drawTileToCanvas, createTileEmissiveTexture, resolveOwnerTheme } from './tileCanvas.js';
 import { createLinenCardstockBumpTexture, configureCrispTexture } from './skinTextures.js';
@@ -136,7 +137,7 @@ export function createTileTexture(tile, propState, isUpright = false) {
   return configureCrispTexture(tex, { isColor: true });
 }
 
-export function createTileBorderFrame(colorHex, rimW = 2.96, rimD = 3.60) {
+export function createTileBorderFrame(colorHex, rimW = TILE_WIDTH, rimD = TILE_DEPTH) {
   const frameGroup = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(colorHex),
@@ -212,11 +213,7 @@ export function buildAllBoardTiles3D(boardGroup) {
       metalness: isCyber ? 0.15 : (isElegant ? 0.06 : 0.02),
       envMapIntensity: isCyber ? 0.45 : 0.16
     });
-    const isCorner = [0, 8, 16, 24].includes(tile.id);
-    const tileW = isCorner ? 3.60 : 2.96;
-    const tileD = 3.60;
-    const geoW = (pos.side === 1 || pos.side === 3) && !isCorner ? tileD : tileW;
-    const geoD = (pos.side === 1 || pos.side === 3) && !isCorner ? tileW : tileD;
+    const { width: geoW, depth: geoD } = getTileFootprint(tile.id);
 
     const materials = isDistrictTile
       ? [makeSideMat(), makeSideMat(), topMat, sideMat, makeSideMat(), makeSideMat()]
@@ -535,6 +532,7 @@ export function refreshTilesAndGroups(tileIds) {
  */
 export function refreshAllTileTexturesAndMaterials(opts = {}) {
   const edition = matchSettings?.boardEdition || 'world';
+  refreshCornerLandmarks3D(edition);
   if (context.lastDioramaEdition !== edition) {
     context.lastDioramaEdition = edition;
     updateDioramaCenterForEdition(edition);

@@ -10,11 +10,12 @@
  */
 
 import { matchSettings } from '../../game/state.js';
-import { getTileWorldPosition } from './coords.js';
+import { getTileWorldPosition, getWorldCornerArtSide } from './coords.js';
 import { currentBulbMode } from '../core/lighting.js';
 
 import { drawCityTile, drawResortTile, resolveOwnerTheme } from './tiles/cityTileRenderer.js';
 import { drawChanceTile, drawTaxTile, drawCornerTile } from './tiles/specialTileRenderer.js';
+import { drawWorldCornerFace } from './tiles/worldCornerFace.js';
 
 export * from './tiles/canvasUtils.js';
 export * from './tiles/cityTileRenderer.js';
@@ -103,12 +104,14 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
 
   // 3. Tile rotation facing center/street (only on board; screen-facing flyout remains 100% upright)
   if (!isUpright) {
-    const pos = getTileWorldPosition(tile.id);
+    const side = matchSettings.boardEdition !== 'rajasthan' && tile.type === 'worldtour'
+      ? getWorldCornerArtSide(tile.id)
+      : getTileWorldPosition(tile.id).side;
     ctx.save();
     ctx.translate(256, 256);
-    if (pos?.side === 1) ctx.rotate(Math.PI / 2);
-    else if (pos?.side === 2) ctx.rotate(Math.PI);
-    else if (pos?.side === 3) ctx.rotate(-Math.PI / 2);
+    if (side === 1) ctx.rotate(Math.PI / 2);
+    else if (side === 2) ctx.rotate(Math.PI);
+    else if (side === 3) ctx.rotate(-Math.PI / 2);
     ctx.translate(-256, -256);
   }
 
@@ -121,7 +124,7 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
     drawChanceTile(ctx, isCyber);
   } else if (tile.type === 'tax') {
     drawTaxTile(ctx, tile, isCyber);
-  } else {
+  } else if (isUpright || matchSettings.boardEdition === 'rajasthan' || !drawWorldCornerFace(ctx, tile)) {
     drawCornerTile(ctx, tile, isCyber);
   }
 
