@@ -36,6 +36,43 @@ function drawRunway(ctx) {
   ctx.restore();
 }
 
+function drawFestivalPath(ctx) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(381, 92);
+  ctx.lineTo(402, 92);
+  ctx.quadraticCurveTo(438, 92, 451, 143);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#a75a79';
+  ctx.lineWidth = 18;
+  ctx.stroke();
+  ctx.strokeStyle = '#f4ca99';
+  ctx.lineWidth = 12;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCornerRule(ctx, tile) {
+  const subtitle = tile.subtitle || '';
+  const ruleFont = `800 24px ${BOARD_FONT_FAMILY}`;
+  ctx.font = ruleFont;
+  if (tile.type !== 'festival' || !subtitle.startsWith('2x ')) {
+    ctx.fillText(subtitle, 256, 443, 412);
+    return;
+  }
+
+  const multiplier = subtitle.slice(0, 2);
+  const rule = subtitle.slice(2);
+  const ruleWidth = ctx.measureText(rule).width;
+  ctx.font = `900 35px ${BOARD_FONT_FAMILY}`;
+  const multiplierWidth = ctx.measureText(multiplier).width;
+  const start = 256 - (multiplierWidth + ruleWidth) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillText(multiplier, start, 443);
+  ctx.font = ruleFont;
+  ctx.fillText(rule, start + multiplierWidth, 443);
+}
+
 export function drawWorldCornerFace(ctx, tile) {
   const colors = CORNER_COLORS[tile.type];
   if (!colors) return false;
@@ -45,6 +82,7 @@ export function drawWorldCornerFace(ctx, tile) {
   ctx.lineWidth = 3;
   fillRoundRect(ctx, 38, 38, 436, 436, 12, false, true);
   if (tile.type === 'worldtour') drawRunway(ctx);
+  if (tile.type === 'festival') drawFestivalPath(ctx);
 
   ctx.fillStyle = colors.label;
   fillRoundRect(ctx, 38, 352, 436, 122, 12, true, false);
@@ -53,7 +91,6 @@ export function drawWorldCornerFace(ctx, tile) {
   ctx.textBaseline = 'middle';
   ctx.font = `900 54px ${BOARD_FONT_FAMILY}`;
   ctx.fillText(tile.name, 256, 393, 414);
-  ctx.font = `800 24px ${BOARD_FONT_FAMILY}`;
-  ctx.fillText(tile.subtitle || '', 256, 443, 412);
+  drawCornerRule(ctx, tile);
   return true;
 }

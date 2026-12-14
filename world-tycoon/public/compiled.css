@@ -2755,6 +2755,9 @@ video {
 .text-white\/90{
   color: rgb(255 255 255 / 0.9);
 }
+.overline{
+  text-decoration-line: overline;
+}
 .line-through{
   text-decoration-line: line-through;
 }

@@ -81,15 +81,22 @@ test('the world landmarks fit their tiles, leave pawn positions clear, and retai
     const tile = BOARD_TILES[tileId];
     const canvas = document.createElement('canvas');
     const drawing = canvas.getContext('2d');
-    const letters = [];
+    const labels = [];
     const fillText = drawing.fillText;
-    drawing.fillText = text => letters.push(text);
+    drawing.fillText = text => labels.push({ text, font: drawing.font });
     try {
       drawTileToCanvas(canvas, tile);
     } finally {
       drawing.fillText = fillText;
     }
-    assert.deepEqual(letters, [tile.name, tile.subtitle]);
+    const [title, ...ruleLabels] = labels;
+    assert.equal(title.text, tile.name);
+    assert.equal(ruleLabels.map(label => label.text).join(''), tile.subtitle);
+    if (tile.type === 'festival') {
+      assert.equal(ruleLabels[0].text, '2x');
+      assert.match(ruleLabels[0].font, /^900 35px /);
+      assert.match(ruleLabels[1].font, /^800 24px /);
+    }
   }
 });
 

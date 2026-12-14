@@ -244,7 +244,9 @@ function stripedTent(g) {
       m = (a + b) / 2;
     const at = (angle, r, y) => [cx + Math.sin(angle) * r, y, cz + Math.cos(angle) * r];
     const color = i % 2 ? 0xfab96f : 0xda5265;
-    const wall = i === 0 || i === 11 ? 0x6d3d5a : color;
+    // The two entrance panels face the board center and the painted approach.
+    const isEntrance = i === 2 || i === 3;
+    const wall = isEntrance ? 0x54263e : color;
     const roof = [at(a, radius, edge), at(b, radius, edge), at(b, 0.41, 1.53), at(a, 0.41, 1.53), at(m, 0, peak)];
     const wallPoints = [at(a, radius, ground), at(b, radius, ground), at(b, radius, edge), at(a, radius, edge)];
     for (const [verts, indices, paint] of [
@@ -266,7 +268,7 @@ function stripedTent(g) {
   flag.rotation.z = 0.14;
   for (const [x, z] of [
     [-1.2, 0.6],
-    [1.19, 0.6]
+    [0.80, -0.74]
   ]) {
     cone(g, 0x6a405f, x, 0.46, z, 0.15, 0.18, 0.29, 10);
     cone(g, 0xffce81, x, 0.65, z, 0.047, 0.075, 0.1, 8);
