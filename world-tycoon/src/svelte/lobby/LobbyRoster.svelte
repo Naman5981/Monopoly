@@ -117,7 +117,7 @@
               type="button"
               onclick={() => fillSeatsUpTo(emptyIdx + 1)}
               aria-label="Fill seats up to seat {playerCount + emptyIdx + 1}"
-              class="lobby-roster-slot open-solo-seat w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed border-slate-200/90 bg-slate-50/50 hover:border-sky-300 hover:bg-sky-50/70 hover:text-sky-700 flex items-center justify-between text-slate-400 transition cursor-pointer"
+              class="lobby-roster-slot open-solo-seat w-full p-2.5 sm:p-3 rounded-2xl border-2 border-dashed border-slate-300/90 bg-slate-50/70 hover:border-sky-400 hover:bg-sky-50/80 hover:text-sky-800 flex items-center justify-between text-slate-600 transition cursor-pointer"
             >
               <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <div class="open-seat-circle w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center flex-shrink-0">
@@ -128,7 +128,7 @@
                   <span class="text-[10px] font-bold uppercase tracking-wider opacity-75 leading-tight">Available seat</span>
                 </div>
               </div>
-              <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/80 border border-slate-200 flex-shrink-0">+ Add</span>
+              <span class="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 flex-shrink-0">+ Add</span>
             </button>
           {/if}
         {/each}
@@ -143,12 +143,12 @@
         onclick={addBot}
         disabled={playerCount >= 8}
         variant="blue"
-        size="sm"
+        size="md"
         fullWidth={true}
         ariaLabel="Add player or bot"
-        frontClass="font-rounded font-black text-xs sm:text-sm py-2"
+        frontClass="font-rounded font-black text-sm 2xl:text-[15px] tracking-wide"
       >
-        <i class="fa-solid fa-plus text-xs"></i>
+        <i class="fa-solid fa-plus text-xs sm:text-sm"></i>
         <span>Add Player / Bot</span>
       </PushButton>
       <div class="grid grid-cols-2 gap-2">
@@ -161,9 +161,9 @@
           showArrow={false}
           title="Remove last player"
           ariaLabel="Remove last player"
-          frontClass="font-rounded font-extrabold text-xs"
+          frontClass="font-rounded font-extrabold text-xs sm:text-[13px] 2xl:text-sm !min-h-[38px]"
         >
-          <i class="fa-solid fa-minus text-[10px]"></i>
+          <i class="fa-solid fa-minus text-[11px]"></i>
           <span>Remove Seat</span>
         </PushButton>
         <PushButton
@@ -173,9 +173,9 @@
           fullWidth={true}
           showArrow={false}
           title="Randomize names of all AI Bots at the table"
-          frontClass="font-rounded font-extrabold text-xs"
+          frontClass="font-rounded font-extrabold text-xs sm:text-[13px] 2xl:text-sm !min-h-[38px]"
         >
-          <i class="fa-solid fa-dice text-xs"></i>
+          <i class="fa-solid fa-dice text-xs sm:text-sm"></i>
           <span>Randomize</span>
         </PushButton>
       </div>

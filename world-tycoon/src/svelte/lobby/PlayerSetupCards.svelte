@@ -116,20 +116,7 @@
 
       <div class="flex flex-col min-w-0 overflow-hidden">
         <div class="flex items-center gap-1.5">
-          {#if p.canEditName}
-            <input
-              type="text"
-              value={p.name}
-              maxlength="12"
-              aria-label="Player {idx + 1} name"
-              onclick={(e) => e.stopPropagation()}
-              oninput={(e) => onNameChange(idx, e.currentTarget.value)}
-              class="font-black text-xs sm:text-sm text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-sky-500 focus:outline-none transition-colors duration-150 truncate leading-tight py-0"
-              placeholder="Name..."
-            />
-          {:else}
-            <span class="font-black text-xs sm:text-sm text-slate-900 truncate leading-tight">{p.name}</span>
-          {/if}
+          <span class="font-black text-xs sm:text-sm text-slate-900 truncate leading-tight">{p.name}</span>
           {#if p.isHost && p.isSelf}
             <span class="text-[10px] font-black px-1.5 py-0.2 rounded-md bg-amber-200 text-amber-950 border border-amber-300 shadow-2xs leading-none">👑 HOST</span>
           {/if}

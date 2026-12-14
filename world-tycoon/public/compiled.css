@@ -3606,9 +3606,9 @@ body.theme-dark-ui #hud-mobile-utility-popover button:hover {
 }
 
 .wt-push-btn--blue {
-  --wt-hi: #89e5ff;
-  --wt-lo: #5468ff;
-  --wt-lip: #3c4fe0;
+  --wt-hi: #0284c7;
+  --wt-lo: #1d4ed8;
+  --wt-lip: #1e3a8a;
 }
 
 .wt-push-btn--orange {
@@ -3618,9 +3618,9 @@ body.theme-dark-ui #hud-mobile-utility-popover button:hover {
 }
 
 .wt-push-btn--purple {
-  --wt-hi: #e879f9;
-  --wt-lo: #7c3aed;
-  --wt-lip: #5b21b6;
+  --wt-hi: #9333ea;
+  --wt-lo: #6d28d9;
+  --wt-lip: #4c1d95;
 }
 
 .wt-push-btn--red {
@@ -9222,10 +9222,6 @@ body > canvas {
     padding-right: 0.75rem;
   }
 
-  .sm\:pt-1\.5{
-    padding-top: 0.375rem;
-  }
-
   .sm\:text-2xl{
     font-size: 1.5rem;
     line-height: 2rem;
@@ -9293,10 +9289,6 @@ body > canvas {
     grid-column: span 7 / span 7;
   }
 
-  .md\:mt-4{
-    margin-top: 1rem;
-  }
-
   .md\:flex{
     display: flex;
   }
@@ -9323,10 +9315,6 @@ body > canvas {
 
   .md\:flex-row{
     flex-direction: row;
-  }
-
-  .md\:items-start{
-    align-items: flex-start;
   }
 
   .md\:items-center{
@@ -9357,10 +9345,6 @@ body > canvas {
 
   .lg\:col-span-4{
     grid-column: span 4 / span 4;
-  }
-
-  .lg\:mt-5{
-    margin-top: 1.25rem;
   }
 
   .lg\:h-\[300px\]{

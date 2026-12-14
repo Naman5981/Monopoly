@@ -483,9 +483,9 @@ body.theme-dark-ui #hud-mobile-utility-popover button:hover {
 }
 
 .wt-push-btn--blue {
-  --wt-hi: #89e5ff;
-  --wt-lo: #5468ff;
-  --wt-lip: #3c4fe0;
+  --wt-hi: #0284c7;
+  --wt-lo: #1d4ed8;
+  --wt-lip: #1e3a8a;
 }
 
 .wt-push-btn--orange {
@@ -495,9 +495,9 @@ body.theme-dark-ui #hud-mobile-utility-popover button:hover {
 }
 
 .wt-push-btn--purple {
-  --wt-hi: #e879f9;
-  --wt-lo: #7c3aed;
-  --wt-lip: #5b21b6;
+  --wt-hi: #9333ea;
+  --wt-lo: #6d28d9;
+  --wt-lip: #4c1d95;
 }
 
 .wt-push-btn--red {
