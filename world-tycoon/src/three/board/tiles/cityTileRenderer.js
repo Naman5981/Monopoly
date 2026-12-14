@@ -97,21 +97,24 @@ export function drawUnownedPill(ctx, isCyber) {
 }
 
 function drawRentFade(ctx, centerY) {
-  const top = centerY - 98;
-  const bottom = centerY + 78;
-  const fade = ctx.createLinearGradient(0, top, 0, bottom);
-  fade.addColorStop(0, 'rgba(255, 255, 255, 0)');
-  fade.addColorStop(0.14, 'rgba(255, 255, 255, 0.12)');
-  fade.addColorStop(0.42, 'rgba(255, 255, 255, 0.94)');
-  fade.addColorStop(0.68, 'rgba(255, 255, 255, 0.94)');
-  fade.addColorStop(0.88, 'rgba(255, 255, 255, 0.25)');
-  fade.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  const transform = ctx.getTransform?.();
-  const scale = transform ? Math.hypot(transform.a, transform.b) : 1;
+  if (typeof ctx.createRadialGradient !== 'function') return;
   ctx.save();
-  ctx.filter = `blur(${14 * scale}px)`;
+  ctx.translate(256, centerY);
+  ctx.scale(1.48, 0.74);
+  const fade = ctx.createRadialGradient(0, 0, 8, 0, 0, 185);
+  fade.addColorStop(0.00, 'rgba(255, 255, 255, 0.94)');
+  fade.addColorStop(0.15, 'rgba(255, 255, 255, 0.89)');
+  fade.addColorStop(0.28, 'rgba(255, 255, 255, 0.78)');
+  fade.addColorStop(0.40, 'rgba(255, 255, 255, 0.62)');
+  fade.addColorStop(0.52, 'rgba(255, 255, 255, 0.44)');
+  fade.addColorStop(0.64, 'rgba(255, 255, 255, 0.27)');
+  fade.addColorStop(0.76, 'rgba(255, 255, 255, 0.14)');
+  fade.addColorStop(0.88, 'rgba(255, 255, 255, 0.05)');
+  fade.addColorStop(1.00, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = fade;
-  ctx.fillRect(60, top, 392, bottom - top);
+  ctx.beginPath();
+  ctx.arc(0, 0, 185, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 

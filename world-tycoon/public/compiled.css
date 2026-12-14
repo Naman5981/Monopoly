@@ -913,6 +913,9 @@ video {
 .max-h-full{
   max-height: 100%;
 }
+.\!min-h-\[38px\]{
+  min-height: 38px !important;
+}
 .min-h-0{
   min-height: 0px;
 }
@@ -1609,6 +1612,9 @@ video {
   --tw-border-opacity: 1;
   border-color: rgb(203 213 225 / var(--tw-border-opacity, 1));
 }
+.border-slate-300\/90{
+  border-color: rgb(203 213 225 / 0.9);
+}
 .border-slate-400\/30{
   border-color: rgb(148 163 184 / 0.3);
 }
@@ -1618,9 +1624,6 @@ video {
 }
 .border-slate-800\/80{
   border-color: rgb(30 41 59 / 0.8);
-}
-.border-transparent{
-  border-color: transparent;
 }
 .border-white{
   --tw-border-opacity: 1;
@@ -1851,8 +1854,8 @@ video {
 .bg-slate-50\/40{
   background-color: rgb(248 250 252 / 0.4);
 }
-.bg-slate-50\/50{
-  background-color: rgb(248 250 252 / 0.5);
+.bg-slate-50\/70{
+  background-color: rgb(248 250 252 / 0.7);
 }
 .bg-slate-50\/90{
   background-color: rgb(248 250 252 / 0.9);
@@ -2212,10 +2215,6 @@ video {
 .px-8{
   padding-left: 2rem;
   padding-right: 2rem;
-}
-.py-0{
-  padding-top: 0px;
-  padding-bottom: 0px;
 }
 .py-0\.5{
   padding-top: 0.125rem;
@@ -8573,9 +8572,9 @@ body > canvas {
   --tw-border-opacity: 1;
   border-color: rgb(125 211 252 / var(--tw-border-opacity, 1));
 }
-.hover\:border-slate-300:hover{
+.hover\:border-sky-400:hover{
   --tw-border-opacity: 1;
-  border-color: rgb(203 213 225 / var(--tw-border-opacity, 1));
+  border-color: rgb(56 189 248 / var(--tw-border-opacity, 1));
 }
 .hover\:\!bg-amber-300:hover{
   --tw-bg-opacity: 1 !important;
@@ -8645,6 +8644,9 @@ body > canvas {
 .hover\:bg-sky-50\/70:hover{
   background-color: rgb(240 249 255 / 0.7);
 }
+.hover\:bg-sky-50\/80:hover{
+  background-color: rgb(240 249 255 / 0.8);
+}
 .hover\:bg-sky-500\/25:hover{
   background-color: rgb(14 165 233 / 0.25);
 }
@@ -8713,9 +8715,9 @@ body > canvas {
   --tw-text-opacity: 1;
   color: rgb(2 132 199 / var(--tw-text-opacity, 1));
 }
-.hover\:text-sky-700:hover{
+.hover\:text-sky-800:hover{
   --tw-text-opacity: 1;
-  color: rgb(3 105 161 / var(--tw-text-opacity, 1));
+  color: rgb(7 89 133 / var(--tw-text-opacity, 1));
 }
 .hover\:text-slate-700:hover{
   --tw-text-opacity: 1;
@@ -9250,6 +9252,10 @@ body > canvas {
     font-size: 11px;
   }
 
+  .sm\:text-\[13px\]{
+    font-size: 13px;
+  }
+
   .sm\:text-\[28px\]{
     font-size: 28px;
   }
@@ -9468,8 +9474,17 @@ body > canvas {
     padding-right: 3rem;
   }
 
+  .\32xl\:text-\[15px\]{
+    font-size: 15px;
+  }
+
   .\32xl\:text-lg{
     font-size: 1.125rem;
     line-height: 1.75rem;
+  }
+
+  .\32xl\:text-sm{
+    font-size: 0.875rem;
+    line-height: 1.25rem;
   }
 }

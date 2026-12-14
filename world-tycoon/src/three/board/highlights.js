@@ -66,17 +66,17 @@ function createTurnBillboardTexture(name, colorHex) {
   ctx.shadowColor = themeColor;
   ctx.shadowBlur = 24;
 
-  // 2. High-contrast deep obsidian glass container
-  const bgGrad = ctx.createLinearGradient(0, 16, 0, 240);
+  // 2. High-contrast deep obsidian glass capsule (compact, zero overline dead space)
+  const bgGrad = ctx.createLinearGradient(0, 48, 0, 208);
   bgGrad.addColorStop(0, 'rgba(15, 23, 42, 0.96)');
   bgGrad.addColorStop(1, 'rgba(8, 12, 28, 0.98)');
   ctx.fillStyle = bgGrad;
 
   ctx.beginPath();
   if (ctx.roundRect) {
-    ctx.roundRect(24, 20, 976, 216, 64);
+    ctx.roundRect(28, 48, 968, 160, 80);
   } else {
-    ctx.rect(24, 20, 976, 216);
+    ctx.rect(28, 48, 968, 160);
   }
   ctx.fill();
 
@@ -91,32 +91,25 @@ function createTurnBillboardTexture(name, colorHex) {
   ctx.lineWidth = 3;
   ctx.beginPath();
   if (ctx.roundRect) {
-    ctx.roundRect(32, 28, 960, 200, 56);
+    ctx.roundRect(38, 58, 948, 140, 70);
   } else {
-    ctx.rect(32, 28, 960, 200);
+    ctx.rect(38, 58, 948, 140);
   }
   ctx.stroke();
   ctx.restore();
 
-  // 5. Overline Tag (better-typography: role-based hierarchy, uppercase, letter-spaced)
+  // 5. Primary Headline: Optically centered Player's Turn
   ctx.save();
-  ctx.font = `900 24px ${BOARD_FONT_FAMILY}`;
+  const textLen = cleanName.length;
+  const fontSize = textLen <= 7 ? 88 : (textLen <= 11 ? 76 : 64);
+  ctx.font = `900 ${fontSize}px ${BOARD_FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#facc15'; // Vibrant gold star accent
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
-  ctx.shadowBlur = 8;
-  ctx.fillText('✦   A C T I V E   T U R N   ✦', 512, 70);
-
-  // 6. Primary Headline: Player's Turn in bold, punchy, crisp typography
-  const textLen = cleanName.length;
-  const fontSize = textLen <= 7 ? 84 : (textLen <= 11 ? 72 : 60);
-  ctx.font = `900 ${fontSize}px ${BOARD_FONT_FAMILY}`;
   ctx.fillStyle = '#ffffff';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
   ctx.shadowBlur = 16;
   ctx.shadowOffsetY = 4;
-  ctx.fillText(`${cleanName}'S TURN`, 512, 154);
+  ctx.fillText(`${cleanName}'S TURN`, 512, 131, 880);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);

@@ -8,7 +8,7 @@
 
 import * as THREE from 'three';
 import { context } from '../core/context.js';
-import { BOARD_TILES, PLAYER_THEMES } from '../../game/data.js';
+import { BOARD_TILES, GROUP_META, PLAYER_THEMES } from '../../game/data.js';
 import { gameState, matchSettings } from '../../game/state.js';
 import { ownsFullColorGroup } from '../../game/rules.js';
 import { getTileWorldPosition, BASE_TILE_Y, BASE_BUILDING_Y } from './coords.js';
@@ -27,6 +27,82 @@ import { createLinenCardstockBumpTexture, configureCrispTexture } from './skinTe
 
 let cachedFestivalSpriteTex = null;
 let pendingTileRefreshRaf = 0;
+const sideRibbonTexCache = new Map();
+
+function getSideRibbonTexture(districtHex, baseHex, topAtLeft) {
+  const key = `${districtHex}|${baseHex}|${topAtLeft ? 1 : 0}`;
+  if (sideRibbonTexCache.has(key)) return sideRibbonTexCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 16;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 16);
+  ctx.fillStyle = districtHex;
+  if (topAtLeft) {
+    ctx.fillRect(0, 0, 46, 16);
+    ctx.fillRect(236, 0, 20, 16);
+  } else {
+    ctx.fillRect(0, 0, 20, 16);
+    ctx.fillRect(210, 0, 46, 16);
+  }
+  const tex = configureCrispTexture(new THREE.CanvasTexture(c), { isColor: true });
+  sideRibbonTexCache.set(key, tex);
+  return tex;
+}
+
+function getUnownedDistrictHex(tile) {
+  if (tile?.type === 'resort') return '#0ea5e9';
+  if (tile?.type === 'city' && tile.group && GROUP_META[tile.group]) return GROUP_META[tile.group].hex;
+  return null;
+}
+
+function applySideFaceMaterials(materials, { tile, pos, isOwned, sideColor, ownerTheme, isCyber, isElegant, isNight, isSunset }) {
+  const districtHex = !isOwned ? getUnownedDistrictHex(tile) : null;
+  const baseHex = isCyber ? '#0b1220' : (isElegant ? '#fafaf9' : '#e2e8f0');
+  const side = pos?.side ?? 0;
+  const isEW = side === 1 || side === 3;
+  // Face indices in BoxGeometry: 0:+X, 1:-X, 3:-Y, 4:+Z, 5:-Z
+  const railMap = districtHex ? {
+    0: isEW ? null : (side === 2),
+    1: isEW ? null : (side === 0),
+    4: isEW ? (side === 3) : null,
+    5: isEW ? (side === 1) : null
+  } : null;
+
+  [0, 1, 3, 4, 5].forEach(idx => {
+    const mat = materials[idx];
+    if (!mat) return;
+    if (districtHex && idx !== 3) {
+      const topAtLeft = railMap[idx];
+      if (topAtLeft === null) {
+        mat.map = null;
+        mat.color.setStyle(districtHex);
+      } else {
+        mat.map = getSideRibbonTexture(districtHex, baseHex, topAtLeft);
+        mat.color.setHex(0xffffff);
+      }
+    } else {
+      mat.map = null;
+      mat.color?.copy(sideColor);
+    }
+    mat.roughness = isCyber ? 0.28 : (isElegant ? 0.18 : 0.42);
+    mat.metalness = isCyber ? 0.85 : (isElegant ? 0.25 : 0.04);
+    if (mat.emissive) {
+      if (isOwned && isNight && ownerTheme) {
+        mat.emissive.setStyle(ownerTheme.colorHex);
+        mat.emissiveIntensity = 0.50;
+      } else if (isOwned && isSunset && ownerTheme) {
+        mat.emissive.setStyle(ownerTheme.colorHex);
+        mat.emissiveIntensity = 0.25;
+      } else {
+        mat.emissive.setHex(0x000000);
+        mat.emissiveIntensity = 0;
+      }
+    }
+    mat.needsUpdate = true;
+  });
+}
 
 export function getTileVisualKey(tile, propState) {
   const owner = propState?.owner ?? null;
@@ -115,11 +191,13 @@ export function buildAllBoardTiles3D(boardGroup) {
       ? new THREE.Color(ownerTheme.colorHex)
       : (isCyber ? new THREE.Color(0x0b1220) : (isElegant ? new THREE.Color(0xfafaf9) : new THREE.Color(0xe2e8f0)));
 
-    const sideMat = new THREE.MeshStandardMaterial({
-      color: sideColor,
+    const makeSideMat = () => new THREE.MeshStandardMaterial({
+      color: sideColor.clone(),
       roughness: isCyber ? 0.28 : (isElegant ? 0.18 : 0.42),
       metalness: isCyber ? 0.85 : (isElegant ? 0.25 : 0.04)
     });
+    const sideMat = makeSideMat();
+    const isDistrictTile = tile.type === 'city' || tile.type === 'resort';
     const topTex = createTileTexture(tile, propState);
     const emissiveTex = createTileEmissiveTexture(tile, propState);
     const isNight = (currentBulbMode === 'night');
@@ -140,7 +218,20 @@ export function buildAllBoardTiles3D(boardGroup) {
     const geoW = (pos.side === 1 || pos.side === 3) && !isCorner ? tileD : tileW;
     const geoD = (pos.side === 1 || pos.side === 3) && !isCorner ? tileW : tileD;
 
-    const materials = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+    const materials = isDistrictTile
+      ? [makeSideMat(), makeSideMat(), topMat, sideMat, makeSideMat(), makeSideMat()]
+      : [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];
+    applySideFaceMaterials(materials, {
+      tile,
+      pos,
+      isOwned,
+      sideColor,
+      ownerTheme,
+      isCyber,
+      isElegant,
+      isNight,
+      isSunset: currentBulbMode === 'sunset'
+    });
     const tileMesh = new THREE.Mesh(new THREE.BoxGeometry(geoW, 0.24, geoD), materials);
     tileMesh.position.set(pos.x, BASE_TILE_Y, pos.z);
     tileMesh.receiveShadow = true;
@@ -255,27 +346,17 @@ export function refreshTileTextureAndBuildings(tileId) {
     : (isCyber ? new THREE.Color(0x0b1220) : (isElegant ? new THREE.Color(0xfafaf9) : new THREE.Color(0xe2e8f0)));
 
   if (Array.isArray(mesh.material)) {
-    [0, 1, 3, 4, 5].forEach(idx => {
-      if (mesh.material[idx]) {
-        if (mesh.material[idx].color) {
-          mesh.material[idx].color.copy(sideColor);
-        }
-        mesh.material[idx].roughness = isCyber ? 0.28 : (isElegant ? 0.18 : 0.42);
-        mesh.material[idx].metalness = isCyber ? 0.85 : (isElegant ? 0.25 : 0.04);
-        if (mesh.material[idx].emissive) {
-          if (isOwned && isNight && ownerTheme) {
-            mesh.material[idx].emissive.setStyle(ownerTheme.colorHex);
-            mesh.material[idx].emissiveIntensity = 0.50;
-          } else if (isOwned && isSunset && ownerTheme) {
-            mesh.material[idx].emissive.setStyle(ownerTheme.colorHex);
-            mesh.material[idx].emissiveIntensity = 0.25;
-          } else {
-            mesh.material[idx].emissive.setHex(0x000000);
-            mesh.material[idx].emissiveIntensity = 0;
-          }
-        }
-        mesh.material[idx].needsUpdate = true;
-      }
+    const pos = getTileWorldPosition(tileId);
+    applySideFaceMaterials(mesh.material, {
+      tile,
+      pos,
+      isOwned,
+      sideColor,
+      ownerTheme,
+      isCyber,
+      isElegant,
+      isNight,
+      isSunset
     });
   }
 
