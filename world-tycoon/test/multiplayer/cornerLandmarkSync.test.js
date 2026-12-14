@@ -12,6 +12,8 @@ import { BASE_BUILDING_Y, getPawnTileOffset, getTileFootprint, getTileWorldPosit
 import { drawTileToCanvas } from '../../src/three/board/tileCanvas.js';
 import { context } from '../../src/three/core/context.js';
 import { getIntersectedTileId } from '../../src/three/core/input.js';
+import { buildStreetLampsAndBulbs3D } from '../../src/three/core/lighting/lamps.js';
+import { streetLampsGroup } from '../../src/three/core/lighting/state.js';
 
 setupBrowserMocks();
 const cornerIds = [0, 8, 16, 24];
@@ -108,5 +110,18 @@ test('every perimeter gap is even and each corner has more surface area than its
     const corner = footprints[id];
     const side = footprints[id + 1];
     assert.ok(corner.width * corner.depth > side.width * side.depth);
+  }
+});
+
+test('the shared board scene keeps ten street and garden lamps clear of the tile approaches', () => {
+  const board = new Group();
+  buildStreetLampsAndBulbs3D(board);
+
+  assert.equal(streetLampsGroup.parent, board);
+  assert.equal(streetLampsGroup.children.length, 10);
+  assert.equal(streetLampsGroup.getObjectsByProperty('isPointLight', true).length, 4);
+  for (const lamp of streetLampsGroup.children) {
+    const { x, z } = lamp.position;
+    assert.ok(x === 0 || z === 0 || (Math.abs(x) === 8.5 && Math.abs(z) === 8.5));
   }
 });

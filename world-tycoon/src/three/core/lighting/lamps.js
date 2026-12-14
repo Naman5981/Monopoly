@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import { context } from '../context.js';
 import { matchSettings } from '../../../game/state.js';
-import { CORNER_TILE_SIZE, HALF_SPAN } from '../../board/coords.js';
 import { getSoftBloomTexture, getGroundPoolTexture, getBeamGradientTexture } from './textures.js';
 import {
   streetBulbMaterials,
@@ -71,7 +70,6 @@ export function buildStreetLampsAndBulbs3D(boardGroup) {
   const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.38, metalness: 0.62 });
   const socketMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.82 });
   const brassTrimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.22, metalness: 0.88 });
-  const cornerWalkway = HALF_SPAN - CORNER_TILE_SIZE / 2 - 0.45;
 
   const lampPositions = [
     // 2 Elegant Garden Promenade Gateway Lanterns (Primary warm accent point lights)
@@ -88,13 +86,7 @@ export function buildStreetLampsAndBulbs3D(boardGroup) {
     { x: 0, z: -9.0, rot: 0, hasPointLight: false },
     { x: 0, z: 9.0, rot: Math.PI, hasPointLight: false },
     { x: -9.0, z: 0, rot: Math.PI / 2, hasPointLight: false },
-    { x: 9.0, z: 0, rot: -Math.PI / 2, hasPointLight: false },
-
-    // Corner approaches sit inside the loop, clear of the tiles and their labels.
-    { x: -cornerWalkway, z: -cornerWalkway, rot: Math.PI / 4, hasPointLight: false },
-    { x: cornerWalkway, z: -cornerWalkway, rot: -Math.PI / 4, hasPointLight: false },
-    { x: -cornerWalkway, z: cornerWalkway, rot: 3 * Math.PI / 4, hasPointLight: false },
-    { x: cornerWalkway, z: cornerWalkway, rot: -3 * Math.PI / 4, hasPointLight: false }
+    { x: 9.0, z: 0, rot: -Math.PI / 2, hasPointLight: false }
   ];
 
   lampPositions.forEach((pos) => {

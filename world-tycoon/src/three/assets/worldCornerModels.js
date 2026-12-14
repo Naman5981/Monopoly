@@ -178,8 +178,10 @@ function airportTerminal(airport) {
 
 function airportJet(airport) {
   const jet = new Group();
-  jet.position.set(0.16, 1.12, 0.14);
-  jet.rotation.set(0.15, 0.43, -0.10);
+  // Line up with the painted centerline and lift just above the takeoff end.
+  jet.position.set(0.27, 0.38, 0.47);
+  jet.rotation.set(0.06, 0.45, 0);
+  jet.scale.setScalar(0.9);
   airport.add(jet);
   const plane = [
     [-0.08, -0.67],
