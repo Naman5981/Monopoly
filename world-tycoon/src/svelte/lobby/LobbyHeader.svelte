@@ -82,17 +82,38 @@
     </div>
   </div>
 
-  <!-- Center: Original World Tycoon 3D Game Logo -->
-  <div class="flex flex-col items-center flex-shrink-0">
-    <div class="game-logo-3d cursor-default flex items-center gap-1.5 sm:gap-2">
-      <svg class="ui-icon w-5 h-5 sm:w-7 sm:h-7 text-sky-400 logo-globe-icon drop-shadow" aria-hidden="true"><use href="#icon-globe"></use></svg>
-      <span class="logo-brand-world text-sm sm:text-xl lg:text-2xl font-black">WORLD</span>
-      <span class="logo-brand-tycoon text-sm sm:text-xl lg:text-2xl font-black">TYCOON</span>
-    </div>
-    <div class="flex items-center gap-1 sm:gap-1.5 mt-0.5">
-      <div class="logo-edition-pill text-[10px] sm:text-[10px]">
-        GLOBAL EDITION
+  <!-- Center: World Tycoon A2 Royal Navy & Double Dice Logo -->
+  <div class="flex flex-col items-center flex-shrink-0 select-none">
+    <div class="wt-logo-lockup cursor-default inline-flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3.5 py-1 rounded-full bg-[#0f2547] border-2 border-sky-400/80 shadow-[0_4px_0_#06101f,0_8px_18px_rgba(2,6,23,0.35)] transition-transform duration-200 hover:-translate-y-0.5">
+      <svg class="w-6 h-6 sm:w-7 sm:h-7 flex-shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <g transform="translate(3, 6) rotate(-12 12 12)">
+          <rect y="2.5" width="22" height="22" rx="5.5" fill="#9f1239"/>
+          <rect width="22" height="22" rx="5.5" fill="#fb7185" stroke="#091526" stroke-width="2.5"/>
+          <circle cx="7" cy="7" r="2.1" fill="#fff"/>
+          <circle cx="15" cy="15" r="2.1" fill="#fff"/>
+        </g>
+        <g transform="translate(21, 16) rotate(10 12 12)">
+          <rect y="2.5" width="22" height="22" rx="5.5" fill="#b45309"/>
+          <rect width="22" height="22" rx="5.5" fill="#fbbf24" stroke="#091526" stroke-width="2.5"/>
+          <circle cx="7" cy="7" r="2" fill="#451a03"/>
+          <circle cx="11" cy="11" r="2" fill="#451a03"/>
+          <circle cx="15" cy="15" r="2" fill="#451a03"/>
+        </g>
+      </svg>
+      <div class="font-display font-bold text-base sm:text-xl lg:text-2xl leading-none tracking-wide flex items-baseline gap-1 sm:gap-1.5">
+        <span class="text-white drop-shadow-[0_2px_0_#091526]">WORLD</span>
+        <span class="text-amber-400 drop-shadow-[0_2px_0_#451a03]">TYCOON</span>
       </div>
+    </div>
+    <div class="flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full bg-[#091526]/90 border border-sky-400/40 shadow-sm">
+      <span class="inline-flex items-center gap-0.5" aria-hidden="true">
+        <span class="w-1.5 h-1.5 rounded-[2px] bg-sky-400"></span>
+        <span class="w-1.5 h-1.5 rounded-[2px] bg-amber-400"></span>
+        <span class="w-1.5 h-1.5 rounded-[2px] bg-rose-400"></span>
+      </span>
+      <span class="font-ui text-[9px] sm:text-[10px] font-extrabold tracking-[0.14em] uppercase text-sky-200 leading-none">
+        GLOBAL EDITION
+      </span>
     </div>
   </div>
 

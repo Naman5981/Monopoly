@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#1e293b"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#fde047"/>
-      <stop offset="100%" stop-color="#d97706"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
-  <circle cx="32" cy="34" r="18" fill="none" stroke="#38bdf8" stroke-width="3.2"/>
-  <ellipse cx="32" cy="34" rx="9" ry="18" fill="none" stroke="#38bdf8" stroke-width="2.4"/>
-  <line x1="14" y1="34" x2="50" y2="34" stroke="#38bdf8" stroke-width="2.4"/>
-  <path d="M21 18l5-8 6 5 6-5 5 8z" fill="url(#gold)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0f2547"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2.5"/>
+  <g transform="translate(8, 12) rotate(-12 15 15)">
+    <rect y="3" width="28" height="28" rx="7" fill="#9f1239"/>
+    <rect width="28" height="28" rx="7" fill="#fb7185" stroke="#091526" stroke-width="3"/>
+    <circle cx="8.5" cy="8.5" r="2.5" fill="#fff"/>
+    <circle cx="19.5" cy="19.5" r="2.5" fill="#fff"/>
+  </g>
+  <g transform="translate(27, 22) rotate(10 15 15)">
+    <rect y="3" width="28" height="28" rx="7" fill="#b45309"/>
+    <rect width="28" height="28" rx="7" fill="#fbbf24" stroke="#091526" stroke-width="3"/>
+    <circle cx="8.5" cy="8.5" r="2.4" fill="#451a03"/>
+    <circle cx="14" cy="14" r="2.4" fill="#451a03"/>
+    <circle cx="19.5" cy="19.5" r="2.4" fill="#451a03"/>
+  </g>
 </svg>
