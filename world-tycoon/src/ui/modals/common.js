@@ -250,6 +250,7 @@ export function closeAllGameModals() {
     window.closeMonopolyModal();
   }
   closeAllModalsInStore();
+  if (typeof window !== 'undefined') window.clearChanceTimers?.();
   if (gameState.gameStarted && gameState.phase !== 'SETUP') {
     updateLobbyStore({ visible: false });
   }

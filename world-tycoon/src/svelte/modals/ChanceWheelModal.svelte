@@ -3,7 +3,6 @@
   import { CHANCE_WHEEL_PRIZES, BOARD_EDITIONS } from '../../game/data.js';
   import { matchSettings } from '../../game/state.js';
   import { drawChanceWheelCanvas } from '../../ui/modals/chanceCanvas.js';
-  import PushButton from '../components/PushButton.svelte';
 
   let state = $state({});
   let canvasEl = $state(null);
@@ -37,14 +36,6 @@
     }
   });
 
-  function onDraw() {
-    window.spinChanceWheel?.();
-  }
-
-  function onPickCard(idx) {
-    if (state.isSpinning || state.isSpectator || Boolean(state.wonPrize)) return;
-    window.spinChanceWheel?.(idx);
-  }
 </script>
 
 <style>
@@ -64,20 +55,42 @@
 
   .chance-card {
     position: absolute;
-    width: 138px;
-    height: 208px;
-    cursor: pointer;
+    --card-width: 138px;
+    --card-height: 208px;
+    width: var(--card-width);
+    height: var(--card-height);
     transform-origin: center bottom;
     transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.4s ease, filter 0.3s ease;
     user-select: none;
   }
 
-  @media (max-height: 560px) and (orientation: landscape) {
-    :global(#modal-chance-wheel-card) {
-      overflow: visible !important;
-      max-height: none !important;
-    }
+  .perspective-viewport {
+    min-height: 300px;
+  }
 
+  .deck-track.has-winner {
+    height: auto;
+    padding-block: 24px 38px;
+  }
+
+  .chance-card.chance-card-winner {
+    position: relative;
+    height: auto;
+    min-height: var(--card-height);
+  }
+
+  .card-tarot-front .reward-content {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 8px 2px;
+    overflow-wrap: anywhere;
+    z-index: 1;
+  }
+
+  @media (max-height: 560px) and (orientation: landscape) {
     .chance-modal-header-tag {
       padding: 2px 10px !important;
       font-size: 10px !important;
@@ -90,12 +103,12 @@
     }
 
     .perspective-viewport {
-      height: 196px !important;
+      min-height: 196px;
     }
 
     .chance-card {
-      width: 118px;
-      height: 156px;
+      --card-width: 118px;
+      --card-height: 156px;
     }
 
     .chance-card.chance-card-winner {
@@ -132,14 +145,8 @@
       font-size: 28px !important;
     }
 
-    .chance-modal-cta-wrap {
-      margin-top: 6px !important;
-    }
+    .deck-track.has-winner { padding-block: 14px 22px; }
 
-    #btn-spin-wheel {
-      padding: 8px 18px !important;
-      font-size: 12px !important;
-    }
   }
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -180,7 +187,8 @@
 
   .card-surface-front, .card-tarot-front {
     width: 100%;
-    height: 100%;
+    height: auto;
+    min-height: inherit;
     border-radius: 18px;
     background: #090d16;
     box-shadow: 0 22px 50px rgba(0, 0, 0, 0.95);
@@ -188,6 +196,7 @@
     flex-direction: column;
     justify-content: space-between;
     padding: 16px 14px;
+    justify-content: center;
     text-align: center;
     position: relative;
   }
@@ -228,12 +237,12 @@
   role="dialog"
   aria-modal="true"
   aria-label="Chance Card Deck"
-  class="fixed inset-0 z-[1000] flex flex-col items-center justify-center p-3 sm:p-4 overscroll-contain select-none backdrop-blur-none {state.visible ? 'flex pointer-events-auto' : 'hidden pointer-events-none'}"
+  class="fixed inset-0 z-[1000] flex flex-col items-center overflow-y-auto p-3 sm:p-4 overscroll-contain select-none backdrop-blur-none {state.visible ? 'flex pointer-events-auto' : 'hidden pointer-events-none'}"
   style="background: radial-gradient(circle at 50% 48%, rgba(9, 13, 22, 0.92) 0%, rgba(4, 7, 13, 0.96) 75%, rgba(2, 4, 8, 0.98) 100%) !important;"
 >
   <div
     id="modal-chance-wheel-card"
-    class="relative flex flex-col items-center justify-center pointer-events-auto max-w-xl w-full border-amber-400"
+    class="relative my-auto flex shrink-0 flex-col items-center justify-center pointer-events-auto max-w-xl w-full border-amber-400"
   >
     <!-- Radiant Atmospheric Aura Behind Fan (Direct match from drawChanceTile) -->
     <div
@@ -260,13 +269,14 @@
     <div class="chance-modal-title text-lg sm:text-xl font-black text-white tracking-tight mb-2 drop-shadow-md">
       {state.wonPrize
         ? (state.isSpectator ? `${state.playerName || 'Player'}'s Fortune Card` : (matchSettings?.boardEdition === 'rajasthan' ? 'Your Royal Decree' : 'Your Fortune Card'))
-        : (state.isSpectator ? `${state.playerName || 'Player'} is picking a card...` : (matchSettings?.boardEdition === 'rajasthan' ? 'Draw Your Royal Decree' : 'Pick Your Fortune Card'))}
+        : (state.isSpectator ? `Drawing for ${state.playerName || 'Player'}…` : 'Drawing your card…')}
     </div>
 
     <!-- 3D Perspective Card Fan Viewport -->
-    <div class="perspective-viewport relative w-full h-[300px] flex items-center justify-center">
-      <div class="deck-track">
-        {#each activePrizes as prize, idx}
+    <div class="perspective-viewport relative w-full flex items-center justify-center">
+      <div class="deck-track" class:has-winner={state.winnerIdx >= 0}>
+        {#each activePrizes as _, idx}
+          {@const prize = state.wonPrize}
           {@const centerOffset = idx - ((activePrizes.length - 1) / 2)}
           {@const absOffset = Math.abs(centerOffset)}
           {@const angle = centerOffset * 3.5}
@@ -280,12 +290,7 @@
           <!-- Individual Chance Card (Design 3: Depth-Layered Arc) -->
           <div
             id="f-card-{idx}"
-            role="button"
-            tabindex={isDimmed ? -1 : 0}
-            aria-label="Pick Chance Card {idx + 1}"
             class="chance-card {isWinner ? 'chance-card-winner' : ''}"
-            onclick={() => onPickCard(idx)}
-            onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPickCard(idx); } }}
             style="
               transform: {isWinner
                 ? 'translate(0px, 12px) scale(1.22)'
@@ -298,7 +303,7 @@
               filter: {isDrawingHighlight ? 'brightness(1.55) drop-shadow(0 0 25px rgba(245, 158, 11, 0.95))' : 'none'};
             "
           >
-            {#if isWinner}
+            {#if isWinner && prize}
               <!-- ════ CARD FRONT: Tile-Matched Revealed Hero Reward ════ -->
               <div
                 class="card-surface-front card-tarot-front"
@@ -319,33 +324,15 @@
                 <div class="star-dot" style="bottom: 14px; left: 14px; background: {prize.themeColor || '#fde047'};"></div>
                 <div class="star-dot" style="bottom: 14px; right: 14px; background: {prize.themeColor || '#fde047'};"></div>
 
-                <!-- Top Header -->
-                <div class="w-full flex items-center justify-between text-xs font-bold relative z-10" style="color: {prize.themeColor || prize.color || '#f59e0b'};">
-                  <span class="text-base">{prize.icon || '🎁'}</span>
-                  <span class="font-mono text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/10 text-white">
-                    {prize.sub || 'CHANCE'}
-                  </span>
-                </div>
-
-                <!-- Center Reward -->
-                <div class="my-auto flex flex-col items-center w-full px-1 py-1 relative z-10">
-                  <div class="chance-front-icon text-3xl sm:text-4xl leading-none mb-1.5">{prize.icon || '🎁'}</div>
-                  <div class="chance-front-title text-sm sm:text-base font-black text-white leading-tight tracking-tight">
-                    {isWinner && state.wonPrize?.label ? state.wonPrize.label : prize.label}
-                  </div>
-                  <div class="chance-front-desc text-[10.5px] font-bold text-slate-300 mt-1.5 leading-snug">
-                    {isWinner && state.wonPrize?.desc ? state.wonPrize.desc : (prize.desc || prize.title)}
-                  </div>
-                </div>
-
-                <!-- Footer -->
-                <div class="text-[10px] font-mono font-black tracking-widest uppercase relative z-10" style="color: {prize.themeColor || prize.color || '#f59e0b'};">
-                  &bull; UNLOCKED &bull;
+                <div class="reward-content">
+                  <div class="chance-front-icon text-3xl leading-none" aria-hidden="true">{prize.icon}</div>
+                  <div class="chance-front-title text-sm sm:text-base font-black text-white leading-tight">{prize.label}</div>
+                  <div class="chance-front-desc text-xs font-bold text-slate-300 leading-snug">{prize.desc}</div>
                 </div>
               </div>
             {:else}
               <!-- ════ CARD BACK: Tile-Matched Golden Tarot Archway (Zero Front Elements -> Zero Mirroring Bleed) ════ -->
-              <div class="card-surface-back card-tarot-back hover:brightness-110 transition-all">
+              <div class="card-surface-back card-tarot-back">
                 <!-- Inner Arch -->
                 <div class="inner-arch"></div>
 
@@ -377,34 +364,6 @@
         {/each}
       </div>
     </div>
-
-    <!-- Action Area: Disappears on reveal so the card itself is the sole hero (Zero duplication) -->
-    {#if !state.wonPrize}
-      <div class="chance-modal-cta-wrap mt-4 flex flex-col items-center w-full max-w-sm px-2">
-        <PushButton
-          id="btn-spin-wheel"
-          onclick={onDraw}
-          disabled={state.isSpinning || state.isSpectator}
-          variant="purple"
-          fullWidth={true}
-          frontClass="text-sm font-black uppercase tracking-widest py-3 px-6"
-          title="Click or pick a card above!"
-        >
-          <span id="btn-spin-wheel-text" class="flex items-center gap-2 font-black leading-none">
-            {#if state.isSpinning}
-              <i class="fa-solid fa-arrows-rotate animate-spin text-white text-base"></i>
-              <span>REVEALING CARD...</span>
-            {:else if state.isSpectator}
-              <i class="fa-solid fa-eye text-white text-base"></i>
-              <span>WATCHING {state.playerName ? state.playerName.toUpperCase() : 'DRAW'}...</span>
-            {:else}
-              <i class="fa-solid {matchSettings?.boardEdition === 'rajasthan' ? 'fa-crown' : 'fa-wand-magic-sparkles'} text-white text-sm" aria-hidden="true"></i>
-              <span>{matchSettings?.boardEdition === 'rajasthan' ? 'DRAW ROYAL DECREE' : 'DRAW CHANCE CARD'}</span>
-            {/if}
-          </span>
-        </PushButton>
-      </div>
-    {/if}
 
     <!-- Hidden compatibility ticker pin, canvas, and text for existing tests -->
     <div id="chance-wheel-ticker-pin" class="hidden pointer-events-none" aria-hidden="true"></div>

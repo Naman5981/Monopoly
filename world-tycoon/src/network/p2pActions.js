@@ -337,13 +337,13 @@ export function executeIncomingNetworkAction(msg) {
 
     case 'ACTION_CHANCE_SPIN':
       if (networkCallbacks.onChanceSpin) {
-        networkCallbacks.onChanceSpin(msg.playerIdx, msg.prizeIdx, msg.fullSpins, msg.isDoubles, msg.targetTileId ?? null);
+        networkCallbacks.onChanceSpin(msg.playerIdx, msg.prizeIdx, msg.fullSpins, msg.isDoubles, msg.targetTileId ?? null, msg);
       }
       break;
 
     case 'ACTION_CHANCE_PRIZE':
       if (networkCallbacks.onChancePrize) {
-        networkCallbacks.onChancePrize(msg.playerIdx, msg.prize, msg.isDoubles, msg.prizeIdx);
+        networkCallbacks.onChancePrize(msg.playerIdx, msg.prize, msg.isDoubles, msg.prizeIdx, msg);
       }
       break;
 

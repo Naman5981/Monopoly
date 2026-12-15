@@ -3,47 +3,62 @@
  * Chance wheel canvas rendering, rotation physics, audio ticks, and award popups.
  */
 
-import { BOARD_TILES, CHANCE_WHEEL_PRIZES, PLAYER_THEMES } from '../../game/data.js';
+import { BOARD_TILES } from '../../game/data.js';
 import { getActiveChancePrizes } from '../../game/engine/chance.js';
 import { gameState } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
 import { playSFX } from '../../game/audio.js';
 import { setStatusPill } from '../hud.js';
-import { getTileScreenPosition } from '../../three/scene.js';
 import { engineCallbacks, isLobbyScreenActive } from './common.js';
-import { animateChanceDeckDraw, animateModalSpringOpen, animateModalSpringClose } from '../anim.js';
+import { animateModalSpringOpen, animateModalSpringClose } from '../anim.js';
 import { updateModalSlice, getModalSlice } from '../../svelte/stores/modalStore.js';
 import { setPlayerPortraitMood } from '../portraitRenderer.js';
-import { networkState, broadcastAction } from '../../network/p2p.js';
+import { finishRemoteChanceDraw, resetChanceSync, trackRemoteChanceDraw } from '../../game/engine/chanceSync.js';
+import { networkState, networkCallbacks, broadcastAction, broadcastFullGameState } from '../../network/p2p.js';
 
-import { drawChanceWheelCanvas, WHEEL_VECTOR_ICONS } from './chanceCanvas.js';
+import { drawChanceWheelCanvas } from './chanceCanvas.js';
 export { drawChanceWheelCanvas };
 
 /* ─────────────────────────────────────────────────────────────────────────────
    CHANCE WHEEL MODAL
 ───────────────────────────────────────────────────────────────────────────── */
 let wheelAngle = 0;
-let chanceCountdownTimer = null;
-let chanceCountdownInterval = null;
+let drawTimer;
+let generation = 0;
 let isWheelSpinning = false;
+let nextDrawId = 0;
+let lastRemoteDrawId = 0;
 
-export function clearChanceTimers() {
-  isWheelSpinning = false;
-  if (chanceCountdownTimer) {
-    clearTimeout(chanceCountdownTimer);
-    chanceCountdownTimer = null;
-  }
-  if (chanceCountdownInterval) {
-    clearInterval(chanceCountdownInterval);
-    chanceCountdownInterval = null;
-  }
+function cancelScheduledDraw() {
+  clearTimeout(drawTimer);
+  drawTimer = undefined;
 }
 
-export function openChanceWheelModal(isDoubles, targetPlayerIdx = null) {
+export function clearChanceTimers() {
+  cancelScheduledDraw();
+  generation++;
+  isWheelSpinning = false;
+}
+
+export function resetChanceDraws() {
+  clearChanceTimers();
+  lastRemoteDrawId = 0;
+  resetChanceSync();
+}
+
+function isValidIndex(index, length) {
+  return Number.isInteger(index) && index >= 0 && index < length;
+}
+
+function acceptRemoteDraw(playerIdx, metadata) {
+  if (metadata?.drawId === undefined) return !isWheelSpinning;
+  return Number.isSafeInteger(metadata.drawId) && metadata.drawId > lastRemoteDrawId &&
+    metadata.turnNumber === gameState.turnNumber && playerIdx === gameState.currentPlayerIdx;
+}
+
+export function openChanceWheelModal(isDoubles, targetPlayerIdx = null, scheduleDraw = true) {
   if (isLobbyScreenActive()) return;
   clearChanceTimers();
-  isWheelSpinning = false;
-
   const pIdx = (targetPlayerIdx !== null && targetPlayerIdx !== undefined)
     ? targetPlayerIdx
     : (gameState.currentPlayerIdx ?? 0);
@@ -81,46 +96,18 @@ export function openChanceWheelModal(isDoubles, targetPlayerIdx = null) {
     drawingIdx: -1,
     winnerIdx: -1,
     playerName,
-    cardText: isLocalUser ? 'Draw a card to test your luck!' : `${playerName} is testing their luck on Chance!`
+    cardText: 'Drawing a Chance card…'
   });
 
-  if (isAI) {
-    setStatusPill(`🃏 <strong>${playerName}</strong> is drawing & spinning the Chance Wheel...`, { isThinking: true, playerIdx: pIdx });
-    if (!networkState.isMultiplayer || networkState.isHost) {
-      chanceCountdownTimer = setTimeout(() => {
-        if (!isWheelSpinning) {
-          spinChanceWheel(null, null, pIdx, isDoubles);
-        }
-      }, 800);
-    }
-  } else if (isLocalUser) {
-    let secondsLeft = 10;
-    updateModalSlice('chanceWheel', { countdownSeconds: secondsLeft });
-    setStatusPill(`🃏 Draw a Chance Card! Spin the wheel to test your luck on Chance!`, { isThinking: false, playerIdx: pIdx });
-
-    chanceCountdownInterval = setInterval(() => {
-      secondsLeft--;
-      if (secondsLeft > 0) {
-        if (!isWheelSpinning) {
-          updateModalSlice('chanceWheel', { countdownSeconds: secondsLeft });
-        }
-      } else {
-        clearChanceTimers();
-        if (!isWheelSpinning) {
-          spinChanceWheel(null, null, pIdx, isDoubles);
-        }
+  setStatusPill(`🃏 Drawing a Chance card for <strong>${playerName}</strong>…`, { isThinking: true, playerIdx: pIdx });
+  if (scheduleDraw && (!networkState.isMultiplayer || networkState.isHost)) {
+    const turn = gameState.turnNumber;
+    drawTimer = setTimeout(() => {
+      if (gameState.gameStarted && gameState.phase === 'MODAL' && gameState.turnNumber === turn &&
+          gameState.currentPlayerIdx === pIdx && getModalSlice('chanceWheel')?.visible) {
+        spinChanceWheel(null, null, pIdx, isDoubles);
       }
-    }, 1000);
-  } else {
-    setStatusPill(`⏳ Waiting for <strong>${playerName}</strong> to draw a Chance Card...`, { isThinking: true, playerIdx: pIdx });
-
-    if (networkState.isHost) {
-      chanceCountdownTimer = setTimeout(() => {
-        if (!isWheelSpinning) {
-          spinChanceWheel(null, null, pIdx, isDoubles);
-        }
-      }, 14000);
-    }
+    }, 500);
   }
 
   animateModalSpringOpen('#modal-chance-wheel', '#modal-chance-wheel-card');
@@ -150,32 +137,26 @@ export function showChanceAwardPopup(prize, onDone, playerIdx = null) {
  * animation complete gracefully without killing the modal.
  * If peer missed ACTION_CHANCE_SPIN, displays the revealed won card for 2s.
  */
-export function handleRemoteChancePrize(playerIdx, prize, isDoubles = false, forcedPrizeIdx = null) {
+export function handleRemoteChancePrize(playerIdx, prize, isDoubles = false, forcedPrizeIdx = null, metadata = {}) {
   if (!prize) return;
-  const pIdx = (playerIdx !== null && playerIdx !== undefined) ? playerIdx : (gameState.currentPlayerIdx ?? 0);
-
-  // If already spinning or card already flipped, in-flight revealChanceWinnerCard will finish cleanly
-  if (isWheelSpinning) return;
-
-  const currentSlice = getModalSlice('chanceWheel');
-  if (currentSlice?.isSpinning || (currentSlice?.visible && currentSlice?.hasWon)) {
-    // If modal is spinning or already showing the won card, let it finish its display timer
-    return;
-  }
-
-  // Fallback: If spectator missed ACTION_CHANCE_SPIN, open modal directly onto the revealed card
+  const pIdx = playerIdx ?? gameState.currentPlayerIdx;
+  if (!acceptRemoteDraw(pIdx, metadata)) return;
+  const modal = getModalSlice('chanceWheel');
+  if (!metadata.drawId && modal?.visible && (modal.isSpinning || modal.hasWon)) return;
   const prizes = getActiveChancePrizes();
-  let prizeIdx = (forcedPrizeIdx !== null && forcedPrizeIdx !== undefined && forcedPrizeIdx >= 0)
-    ? forcedPrizeIdx
-    : prizes.findIndex(p => p.label === prize.label && p.type === prize.type);
-  if (prizeIdx === -1) {
-    prizeIdx = prizes.findIndex(p => p.type === prize.type);
-  }
-  const resolvedIdx = prizeIdx >= 0 ? prizeIdx : 0;
-  const resolvedPrize = prizes[resolvedIdx] || prize;
+  const prizeIdx = forcedPrizeIdx ?? prizes.findIndex(card => card.label === prize.label && card.type === prize.type);
+  const cardIdx = metadata.cardIdx ?? prizeIdx;
+  if (!isValidIndex(prizeIdx, prizes.length) || !isValidIndex(cardIdx, prizes.length)) return;
+  const base = prizes[prizeIdx];
+  if (base.type === 'random_move' && !isValidIndex(prize.target, BOARD_TILES.length)) return;
 
-  openChanceWheelModal(isDoubles, pIdx);
-  revealChanceWinnerCard(resolvedIdx, resolvedPrize, pIdx, isDoubles, true);
+  openChanceWheelModal(isDoubles, pIdx, false);
+  if (metadata.drawId) {
+    lastRemoteDrawId = metadata.drawId;
+    trackRemoteChanceDraw(metadata.drawId);
+  }
+  const result = resolveChancePrize(base, pIdx, prize.target).prize;
+  return revealChanceWinnerCard(prizeIdx, result, pIdx, isDoubles, true, { ...metadata, cardIdx });
 }
 
 /**
@@ -205,11 +186,8 @@ function resolveChancePrize(basePrize, playerIdx, forcedTargetTileId = null) {
   };
 }
 
-export function spinChanceWheel(forcedPrizeIdx = null, forcedSpins = null, pIdx = null, isDoubles = null, isRemote = false, forcedTargetTileId = null) {
-  if (isWheelSpinning) return;
-  isWheelSpinning = true;
-  clearChanceTimers();
-  updateModalSlice('chanceWheel', { isSpinning: true, drawingIdx: 0, winnerIdx: -1, wonPrize: null, hasWon: false });
+export function spinChanceWheel(forcedPrizeIdx = null, forcedSpins = null, pIdx = null, isDoubles = null, isRemote = false, forcedTargetTileId = null, metadata = {}) {
+  if (isWheelSpinning || (networkState.isMultiplayer && !networkState.isHost && !isRemote)) return;
 
   const activePIdx = (pIdx !== null && pIdx !== undefined)
     ? pIdx
@@ -218,13 +196,25 @@ export function spinChanceWheel(forcedPrizeIdx = null, forcedSpins = null, pIdx 
 
   const prizes = getActiveChancePrizes();
   const prizeIdx = forcedPrizeIdx !== null ? forcedPrizeIdx : Math.floor(Math.random() * prizes.length);
-  const rawPrize = prizes[prizeIdx] || prizes[0];
+  const cardIdx = metadata.cardIdx ?? (forcedPrizeIdx === null ? Math.floor(Math.random() * prizes.length) : prizeIdx);
+  if (!isValidIndex(prizeIdx, prizes.length) || !isValidIndex(cardIdx, prizes.length)) return;
+  if (isRemote && prizes[prizeIdx].type === 'random_move' && metadata.drawId &&
+      !isValidIndex(forcedTargetTileId, BOARD_TILES.length)) return;
+
+  const draw = isRemote ? { ...metadata, cardIdx } : {
+    drawId: ++nextDrawId, turnNumber: gameState.turnNumber, cardIdx
+  };
+  cancelScheduledDraw();
+  isWheelSpinning = true;
+  const token = generation;
+  updateModalSlice('chanceWheel', { isSpinning: true, drawingIdx: 0, winnerIdx: -1, wonPrize: null, hasWon: false });
+  const rawPrize = prizes[prizeIdx];
   const { prize, targetTileId } = resolveChancePrize(rawPrize, activePIdx, forcedTargetTileId);
 
   // N slices for angle calculations (if canvas is inspected)
   const N = prizes.length;
   const sliceDeg = 360 / N;
-  const targetOffset = (360 - (prizeIdx * sliceDeg)) % 360;
+  const targetOffset = (360 - (cardIdx * sliceDeg)) % 360;
   const fullSpins = forcedSpins !== null ? forcedSpins : (5 + Math.floor(Math.random() * 2));
   const currentMod = wheelAngle % 360;
   let forwardDelta = targetOffset - currentMod;
@@ -237,6 +227,7 @@ export function spinChanceWheel(forcedPrizeIdx = null, forcedSpins = null, pIdx 
       playerIdx: activePIdx,
       prizeIdx,
       fullSpins,
+      ...draw,
       isDoubles: isDoub,
       ...(targetTileId !== null ? { targetTileId } : {})
     });
@@ -254,6 +245,7 @@ export function spinChanceWheel(forcedPrizeIdx = null, forcedSpins = null, pIdx 
   let sweepStep = 0;
 
   function scheduleNextSweep() {
+    if (token !== generation) return;
     const elapsed = Date.now() - startTime;
     if (elapsed >= totalSweepMs - 100) return;
 
@@ -269,7 +261,7 @@ export function spinChanceWheel(forcedPrizeIdx = null, forcedSpins = null, pIdx 
   scheduleNextSweep();
 
   setTimeout(async () => {
-    await revealChanceWinnerCard(prizeIdx, prize, activePIdx, isDoub, isRemote);
+    if (token === generation && gameState.phase !== 'VICTORY') await revealChanceWinnerCard(prizeIdx, prize, activePIdx, isDoub, isRemote, draw);
   }, 2050);
 }
 
@@ -277,9 +269,11 @@ export function spinChanceWheel(forcedPrizeIdx = null, forcedSpins = null, pIdx 
  * Reveals the won Chance card with 3D flip, outcome audio, and status pill.
  * Synchronized across active player and remote multiplayer spectators.
  */
-export async function revealChanceWinnerCard(prizeIdx, prize, activePIdx, isDoubles, isRemote = false) {
-  isWheelSpinning = false;
-  if (isLobbyScreenActive()) return;
+export async function revealChanceWinnerCard(prizeIdx, prize, activePIdx, isDoubles, isRemote = false, draw = {}) {
+  if (isLobbyScreenActive() || !isValidIndex(prizeIdx, getActiveChancePrizes().length)) return;
+  cancelScheduledDraw();
+  isWheelSpinning = true;
+  const token = generation;
 
   const player = (gameState.players && gameState.players[activePIdx]) || null;
   const playerName = player ? player.name : `Player ${activePIdx + 1}`;
@@ -288,7 +282,7 @@ export async function revealChanceWinnerCard(prizeIdx, prize, activePIdx, isDoub
   updateModalSlice('chanceWheel', {
     isSpinning: false,
     drawingIdx: -1,
-    winnerIdx: prizeIdx
+    winnerIdx: draw.cardIdx ?? prizeIdx
   });
 
   playSFX('wheelLock');
@@ -368,29 +362,46 @@ export async function revealChanceWinnerCard(prizeIdx, prize, activePIdx, isDoub
       playerIdx: activePIdx,
       prize,
       prizeIdx,
+      ...draw,
+      ...(prize.type === 'random_move' ? { targetTileId: prize.target } : {}),
       isDoubles
     });
   }
 
   // Wait 2.0s so all players can comfortably read and appreciate the revealed card
   await new Promise(r => setTimeout(r, 2000));
-  if (isLobbyScreenActive()) return;
+  if (token !== generation || gameState.phase === 'VICTORY' || isLobbyScreenActive()) return;
 
-  // Smoothly close the card deck and transition to gameplay
-  animateModalSpringClose('#modal-chance-wheel', '#modal-chance-wheel-card', async () => {
-    updateModalSlice('chanceWheel', { visible: false, isSpinning: false, hasWon: false, wonPrize: null, drawingIdx: -1, winnerIdx: -1 });
-    if (engineCallbacks.applyChancePrize) {
-      await engineCallbacks.applyChancePrize(activePIdx, prize, isDoubles, isRemote, false);
-    }
+  await new Promise(resolve => {
+    animateModalSpringClose('#modal-chance-wheel', '#modal-chance-wheel-card', resolve);
   });
+  if (token !== generation || isLobbyScreenActive()) return;
+  updateModalSlice('chanceWheel', { visible: false, isSpinning: false, hasWon: false, wonPrize: null, drawingIdx: -1, winnerIdx: -1 });
+  try {
+    await engineCallbacks.applyChancePrize?.(activePIdx, prize, isDoubles, isRemote, false);
+  } finally {
+    if (token === generation) isWheelSpinning = false;
+    if (draw.drawId && isRemote) {
+      const snapshot = finishRemoteChanceDraw(draw.drawId);
+      if (snapshot) networkCallbacks.onSyncState?.(snapshot.state, snapshot.seq);
+    } else if (draw.drawId && networkState.isMultiplayer && networkState.isHost && gameState.gameStarted) {
+      gameState.resolvedChanceDrawId = Math.max(gameState.resolvedChanceDrawId ?? 0, draw.drawId);
+      broadcastFullGameState();
+    }
+  }
 }
 
-export function executeRemoteChanceSpin(playerIdx, prizeIdx, fullSpins, isDoubles, targetTileId = null) {
-  openChanceWheelModal(isDoubles, playerIdx);
-  const player = (gameState.players && gameState.players[playerIdx]) || null;
-  const playerName = player ? player.name : `Player ${playerIdx + 1}`;
-  setStatusPill(`🃏 <strong>${playerName}</strong> is drawing a Chance Card...`, { isThinking: true, playerIdx });
-  spinChanceWheel(prizeIdx, fullSpins, playerIdx, isDoubles, true, targetTileId);
+export function executeRemoteChanceSpin(playerIdx, prizeIdx, fullSpins, isDoubles, targetTileId = null, metadata = {}) {
+  const prizes = getActiveChancePrizes();
+  if (!acceptRemoteDraw(playerIdx, metadata) || !isValidIndex(prizeIdx, prizes.length) ||
+      !isValidIndex(metadata.cardIdx ?? prizeIdx, prizes.length)) return;
+  if (metadata.drawId && prizes[prizeIdx].type === 'random_move' && !isValidIndex(targetTileId, BOARD_TILES.length)) return;
+  openChanceWheelModal(isDoubles, playerIdx, false);
+  if (metadata.drawId) {
+    lastRemoteDrawId = metadata.drawId;
+    trackRemoteChanceDraw(metadata.drawId);
+  }
+  spinChanceWheel(prizeIdx, fullSpins, playerIdx, isDoubles, true, targetTileId, metadata);
 }
 
 if (typeof window !== 'undefined') {

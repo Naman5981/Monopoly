@@ -80,6 +80,15 @@ export function validateActionPayload(packet) {
     case 'ACTION_END_UPGRADE':
     case 'ACTION_FESTIVAL_BOOST':
       return isValidPlayerIdx(packet.playerIdx) && isValidTileId(packet.tileId);
+    case 'ACTION_CHANCE_SPIN':
+    case 'ACTION_CHANCE_PRIZE':
+      if (packet.drawId === undefined) return true;
+      return Number.isInteger(packet.playerIdx) && packet.playerIdx >= 0 && packet.playerIdx < 8 &&
+        Number.isSafeInteger(packet.drawId) && packet.drawId > 0 &&
+        Number.isSafeInteger(packet.turnNumber) && packet.turnNumber >= 1 &&
+        Number.isInteger(packet.prizeIdx) && packet.prizeIdx >= 0 && packet.prizeIdx < 7 &&
+        Number.isInteger(packet.cardIdx) && packet.cardIdx >= 0 && packet.cardIdx < 7 &&
+        (packet.targetTileId === undefined || isValidTileId(packet.targetTileId));
     case 'ACTION_WORLD_TOUR':
       return isValidPlayerIdx(packet.playerIdx) && isValidTileId(packet.destTileId);
     case 'ACTION_PAY_RENT':

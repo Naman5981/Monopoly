@@ -157,6 +157,7 @@ export const gameState = {
   /** Monotonically increasing turn counter to prevent duplicate/skipped turns in multiplayer */
   turnNumber: 1,
   economyBoost: null,
+  resolvedChanceDrawId: null,
   /** 'ROLL' | 'MOVING' | 'MODAL' | 'WORLD_TOUR' | 'END' */
   phase: 'ROLL',
   doublesCount: 0,
@@ -389,6 +390,7 @@ export function resetGameStateForNewMatch(count) {
   gameState.currentPlayerIdx = turnOrder.length > 0 ? turnOrder[0] : 0;
   gameState.turnNumber = 1;
   gameState.economyBoost = null;
+  gameState.resolvedChanceDrawId = null;
   gameState.phase = 'ROLL';
   gameState.festivalPot = 0;
   gameState.turnTimeLeft = matchSettings.turnDuration || 15;

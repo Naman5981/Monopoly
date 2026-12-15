@@ -107,14 +107,14 @@ describe('Concept C: 3D Mystery Chance Card Fan Deck Suite (/better-ui /multipla
     assert.ok(!content.includes('id="chance-wheel-won-banner"'), 'Must eliminate duplicate winner banner');
 
     // Card face separation: front face only in winner block, back face in unrevealed block (zero mirroring bleed)
-    assert.ok(content.includes('{#if isWinner}'), 'Must isolate winner card face');
+    assert.ok(content.includes('{#if isWinner && prize}'), 'Must isolate winner card face');
     assert.ok(content.includes('card-surface-front'), 'Must render card-surface-front for winner');
     assert.ok(content.includes('card-surface-back'), 'Must render card-surface-back for unrevealed cards');
   });
 
-  it('supports direct interactive card picking with chosen card index', async () => {
+  it('can replay a known prize at a distinct visual position', async () => {
     openChanceWheelModal(false, 0);
-    spinChanceWheel(4); // Pick card index 4 directly
+    spinChanceWheel(4, 5, 0, false, false, null, { cardIdx: 2 });
 
     let currentSlice;
     const unsub = modalStore.subscribe(val => { currentSlice = val.chanceWheel; });
@@ -126,7 +126,7 @@ describe('Concept C: 3D Mystery Chance Card Fan Deck Suite (/better-ui /multipla
     const unsub2 = modalStore.subscribe(val => { currentSlice = val.chanceWheel; });
     unsub2();
 
-    assert.equal(currentSlice.winnerIdx, 4);
+    assert.equal(currentSlice.winnerIdx, 2);
     assert.equal(currentSlice.hasWon, true);
   });
 });

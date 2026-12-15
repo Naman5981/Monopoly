@@ -1,3 +1,5 @@
+import { deferChanceSync } from './engine/chanceSync.js';
+import { resetChanceDraws } from '../ui/modals/chanceWheel.js';
 /**
  * game/engine.js
  * Turn engine orchestrator and facade barrel for World Tycoon: Global Edition.
@@ -113,6 +115,8 @@ let lastProcessedStateSeq = 0;
 
 function resetStateSequenceTracker() {
   lastProcessedStateSeq = 0;
+  gameState.resolvedChanceDrawId = null;
+  resetChanceDraws();
 }
 export * from './engine/flight.js';
 export * from './engine/chance.js';
@@ -418,11 +422,11 @@ export function initEngine() {
       }
       executeWorldTourFlight(destTileId, true, playerIdx, evaluateTileLanding);
     },
-    onChanceSpin: (playerIdx, prizeIdx, fullSpins, isDoubles, targetTileId) => {
-      executeRemoteChanceSpin(playerIdx, prizeIdx, fullSpins, isDoubles, targetTileId);
+    onChanceSpin: (playerIdx, prizeIdx, fullSpins, isDoubles, targetTileId, metadata) => {
+      executeRemoteChanceSpin(playerIdx, prizeIdx, fullSpins, isDoubles, targetTileId, metadata);
     },
-    onChancePrize: (playerIdx, prize, isDoubles, prizeIdx) => {
-      handleRemoteChancePrize(playerIdx, prize, isDoubles, prizeIdx);
+    onChancePrize: (playerIdx, prize, isDoubles, prizeIdx, metadata) => {
+      handleRemoteChancePrize(playerIdx, prize, isDoubles, prizeIdx, metadata);
     },
     onFestivalBoost: (playerIdx, tileId, isDoubles) => {
       if (networkState.isMultiplayer && networkState.isHost) {
@@ -458,7 +462,7 @@ export function initEngine() {
       }
     },
     onSyncState: (incomingState, stateSeq = null) => {
-      if (!incomingState) return;
+      if (!incomingState || deferChanceSync(incomingState, stateSeq)) return;
       const wasReconnecting = Boolean(networkState.isReconnecting);
       clearObserverEndTurnWatchdog();
       if (networkState && networkState.isReconnecting) {

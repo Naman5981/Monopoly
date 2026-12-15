@@ -612,6 +612,10 @@ export function handleHostReceivedMessage(conn, msg) {
       break;
     }
 
+    case 'ACTION_CHANCE_PRIZE':
+    case 'ACTION_CHANCE_SPIN':
+      // The host schedules Chance draws for every player.
+      break;
     case 'ACTION_ROLL':
     case 'ACTION_DOUBLES_ROLL':
     case 'ACTION_BUY_CITY':
@@ -633,8 +637,6 @@ export function handleHostReceivedMessage(conn, msg) {
     case 'ACTION_AUCTION_PASS':
     case 'ACTION_AUCTION_CONCLUDE':
     case 'ACTION_WORLD_TOUR':
-    case 'ACTION_CHANCE_PRIZE':
-    case 'ACTION_CHANCE_SPIN':
     case 'ACTION_MONOPOLY':
     case 'ACTION_MONOPOLY_THREAT':
     case 'ACTION_SYNC_BOARD_EDITION':
@@ -741,6 +743,7 @@ export function broadcastFullGameState() {
       currentPlayerIdx: gameState.currentPlayerIdx,
       turnOrder: Array.isArray(gameState.turnOrder) ? [...gameState.turnOrder] : undefined,
       turnNumber: gameState.turnNumber || 1,
+      resolvedChanceDrawId: gameState.resolvedChanceDrawId ?? null,
       economyBoost: gameState.economyBoost ? {
         roundsLeft: gameState.phase === 'VICTORY' ? 0 : gameState.economyBoost.roundsLeft,
         started: gameState.economyBoost.startedRound !== null,
