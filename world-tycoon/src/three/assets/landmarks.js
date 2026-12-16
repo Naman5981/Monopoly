@@ -1,6 +1,6 @@
 /**
  * three/assets/landmarks.js
- * Corner landmark placement and legacy models used by the Rajasthan board.
+ * Corner landmark placement shared by both editions.
  */
 
 import * as THREE from 'three';
@@ -9,8 +9,7 @@ import { disposeHierarchy } from '../core/dispose.js';
 import { getTileWorldPosition, getWorldCornerArtSide, BASE_BUILDING_Y } from '../board/coords.js';
 import { matchSettings } from '../../game/state.js';
 import { buildWorldCornerLandmark } from './worldCornerModels.js';
-import { buildIslandLandmark3D, buildStartLandmark3D } from './legacyStartIslandLandmarks.js';
-import { buildFlightTerminalLandmark3D, buildFestivalPlazaLandmark3D } from './legacyFestivalFlightLandmarks.js';
+import { buildRajasthanCornerLandmark } from './rajasthanCornerModels.js';
 
 export * from './legacyStartIslandLandmarks.js';
 export * from './legacyFestivalFlightLandmarks.js';
@@ -25,22 +24,9 @@ function tagLandmarkTileId(group, tileId) {
   });
 }
 
-const legacyLandmarkBuilders = {
-  0: buildStartLandmark3D,
-  8: buildIslandLandmark3D,
-  16: buildFestivalPlazaLandmark3D,
-  24: buildFlightTerminalLandmark3D
-};
-
-function createCornerLandmark(tileId, group, edition) {
-  if (edition === 'rajasthan') {
-    const landmark = legacyLandmarkBuilders[tileId]({ x: 0, z: 0 }, group);
-    landmark.position.y = 0;
-    return landmark;
-  }
-
+function createCornerLandmark({ tileId, group, edition }) {
   const rotations = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
-  const landmark = buildWorldCornerLandmark(tileId);
+  const landmark = edition === 'rajasthan' ? buildRajasthanCornerLandmark(tileId) : buildWorldCornerLandmark(tileId);
   // Rotate a centered parent so the offset shoulder rotates with the model.
   const facing = new THREE.Group();
   facing.rotation.y = rotations[getWorldCornerArtSide(tileId)];
@@ -56,7 +42,7 @@ export function refreshCornerLandmarks3D(edition) {
     const { tileId } = group.userData;
     group.children.forEach(disposeHierarchy);
     group.clear();
-    tagLandmarkTileId(createCornerLandmark(tileId, group, edition), tileId);
+    tagLandmarkTileId(createCornerLandmark({ tileId, group, edition }), tileId);
     group.userData.edition = edition;
   }
 }

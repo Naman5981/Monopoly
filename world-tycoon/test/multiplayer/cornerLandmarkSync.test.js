@@ -55,7 +55,10 @@ test('the host relays the board edition and guests build the same corners', () =
   assert.deepEqual(modelCounts(context.cornerLandmarkGroups), worldHostCounts);
 });
 
-test('the world landmarks fit their tiles, leave pawn positions clear, and retain their hit targets and rules', () => {
+for (const edition of ['world', 'rajasthan']) test(edition + ' corners fit, clear pawns and retain hit targets and rules', () => {
+  matchSettings.boardEdition = edition;
+  applyBoardEdition(edition);
+  const rajasthanRules = ['Pass +250K / Land +350K', 'Roll doubles to leave', '2× rent boost', 'Choose a destination'];
   const board = new Group();
   buildFourCornerLandmarks3D(board);
   for (const tileId of cornerIds) {
@@ -91,6 +94,10 @@ test('the world landmarks fit their tiles, leave pawn positions clear, and retai
     }
     const [title, ...ruleLabels] = labels;
     assert.equal(title.text, tile.name);
+    if (edition === 'rajasthan') {
+      assert.deepEqual(ruleLabels.map(label => label.text), [rajasthanRules[tileId / 8]]);
+      continue;
+    }
     assert.equal(ruleLabels.map(label => label.text).join(''), tile.subtitle);
     if (tile.type === 'festival') {
       assert.equal(ruleLabels[0].text, '2x');
