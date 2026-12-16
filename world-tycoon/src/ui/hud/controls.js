@@ -34,13 +34,13 @@ export function showTurnLockToast(msg = 'Wait for your turn to manage cities!') 
   }, 2200);
 }
 
-/** Update the roll / end-turn buttons. */
+/** Update roll and bail controls. */
 export function updateRollButtonsUI() {
   const player = gameState.players?.[gameState.currentPlayerIdx];
   const { phase } = gameState;
   const isLocalTurn = !networkState.isMultiplayer || gameState.currentPlayerIdx === networkState.localPlayerIdx;
   const visible = Boolean(gameState.gameStarted && player && !player.isAI && isLocalTurn &&
-    (phase === 'ROLL' || phase === 'END'));
+    phase === 'ROLL');
   const showBail = visible && phase === 'ROLL' && Boolean(player.inIsland);
   const canAfford = showBail && player.cash >= 150000;
 
@@ -49,7 +49,7 @@ export function updateRollButtonsUI() {
   }
 
   updateHudState({
-    rollButton: { visible, label: visible && phase === 'END' ? 'End Turn' : 'Roll', enabled: visible },
+    rollButton: { visible, label: 'Roll', enabled: visible },
     bailButton: {
       visible: showBail,
       label: showBail && !canAfford ? 'Need 150K Bail' : 'Pay 150K Bail',

@@ -612,6 +612,9 @@ export function handleHostReceivedMessage(conn, msg) {
       break;
     }
 
+    case 'ACTION_END_TURN':
+      // The host advances after the shared end-of-turn pause.
+      break;
     case 'ACTION_CHANCE_PRIZE':
     case 'ACTION_CHANCE_SPIN':
       // The host schedules Chance draws for every player.
@@ -640,7 +643,6 @@ export function handleHostReceivedMessage(conn, msg) {
     case 'ACTION_MONOPOLY':
     case 'ACTION_MONOPOLY_THREAT':
     case 'ACTION_SYNC_BOARD_EDITION':
-    case 'ACTION_END_TURN':
     case 'ACTION_REACTION':
     case 'ACTION_CHAT_EMOTE':
     case 'ACTION_HUD_EMOJI':

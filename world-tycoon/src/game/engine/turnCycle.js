@@ -52,7 +52,7 @@ import { bannerStore } from '../../svelte/stores/bannerStore.js';
 import { get } from 'svelte/store';
 
 let autoEndTurnTimer = null;
-let observerEndTurnWatchdog = null;
+const TURN_HANDOFF_MS = 500;
 
 function isCelebrationOrThreatActive() {
   try {
@@ -64,19 +64,11 @@ function isCelebrationOrThreatActive() {
   return false;
 }
 
-export function clearObserverEndTurnWatchdog() {
-  if (observerEndTurnWatchdog) {
-    clearTimeout(observerEndTurnWatchdog);
-    observerEndTurnWatchdog = null;
-  }
-}
-
 export function cancelAllGameTimers() {
   if (autoEndTurnTimer) {
     clearTimeout(autoEndTurnTimer);
     autoEndTurnTimer = null;
   }
-  clearObserverEndTurnWatchdog();
   AIPlayerController.cancelTimer();
 }
 
@@ -98,7 +90,7 @@ export function recordNetWorthSnapshot() {
 }
 
 export async function handleRollButtonClick() {
-  if (networkState && networkState.isReconnecting) return;
+  if (gameState.phase !== 'ROLL' || networkState.isReconnecting) return;
   const p = gameState.players[gameState.currentPlayerIdx];
   if (!p || p.isAI) return;
 
@@ -109,13 +101,6 @@ export async function handleRollButtonClick() {
     showTurnLockToast("Wait for your turn to roll!");
     return;
   }
-
-  if (gameState.phase === 'END') {
-    cancelAllGameTimers();
-    advanceTurn();
-    return;
-  }
-  if (gameState.phase !== 'ROLL') return;
 
   await executePlayerRoll();
 }
@@ -138,13 +123,39 @@ export function rollFairDicePair(player, rng = Math.random) {
   return { d1, d2: face >= d1 ? face + 1 : face };
 }
 
+let pendingDiceRoll;
+
+export function getPendingDiceRoll(playerIdx) {
+  if (pendingDiceRoll?.playerIdx !== playerIdx || !pendingDiceRoll?.isCurrent()) return undefined;
+  return pendingDiceRoll.promise;
+}
+
 export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
+  const playerIdx = gameState.currentPlayerIdx;
+  const player = gameState.players[playerIdx];
+  const turnNumber = gameState.turnNumber;
+  const isCurrent = () => gameState.gameStarted && gameState.currentPlayerIdx === playerIdx &&
+    gameState.players[playerIdx] === player && gameState.turnNumber === turnNumber &&
+    gameState.phase !== 'SETUP' && gameState.phase !== 'VICTORY';
+  if (!isCurrent() || !player || getPendingDiceRoll(playerIdx)) return;
+
+  const roll = { playerIdx, isCurrent };
+  pendingDiceRoll = roll;
+  roll.promise = resolvePlayerRoll({ forcedD1, forcedD2, isCurrent });
+  try {
+    await roll.promise;
+  } finally {
+    if (pendingDiceRoll === roll) pendingDiceRoll = undefined;
+  }
+}
+
+async function resolvePlayerRoll({ forcedD1, forcedD2, isCurrent }) {
   if (networkState && networkState.isReconnecting) return;
   if (!gameState.gameStarted || gameState.phase === 'SETUP' || gameState.phase === 'VICTORY') return;
   hideDiceSumBadge();
   const pIdx = gameState.currentPlayerIdx;
   const p = gameState.players[pIdx];
-  if (!p) return;
+  const doublesBeforeRoll = gameState.doublesCount || 0;
   if (forcedD1 === null && shouldAIPayIslandBail(p)) {
     handlePayIslandBail();
   }
@@ -176,7 +187,7 @@ export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
 
   showSpeechBubble('Rolling dice...', 1600);
   await animate3DDiceTumble(d1, d2);
-  if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
+  if (!isCurrent()) return;
 
   showSpeechBubble(`Rolled ${d1} + ${d2} = ${total}${isDoubles ? ' (DOUBLES!)' : ''}`, 2200);
   logEvent(`🎲 <strong>${p.name}</strong> rolled <strong>${d1} + ${d2} = ${total}</strong>.`);
@@ -186,7 +197,7 @@ export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
   }
 
   // 3rd consecutive doubles -> straight to Island (prevents runaway streaks on 32-tile board)
-  if (isDoubles && !p.inIsland && (gameState.doublesCount || 0) >= 2) {
+  if (isDoubles && !p.inIsland && doublesBeforeRoll >= 2) {
     if (!await detainPlayer(pIdx, '3 consecutive doubles')) return;
     concludeActionPhase(false);
     return;
@@ -276,7 +287,7 @@ export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
   }
 
   await hopPlayerSteps3D(pIdx, total);
-  if (!gameState.gameStarted || gameState.phase === 'SETUP') return;
+  if (!isCurrent()) return;
   await evaluateTileLanding(pIdx, isDoubles);
 }
 
@@ -321,7 +332,30 @@ export async function hopPlayerSteps3D(playerIdx, steps) {
   setTimeout(() => setTileHighlightRing(0, false), 800);
 }
 
+export function scheduleTurnHandoff() {
+  if (autoEndTurnTimer || !gameState.gameStarted || gameState.phase !== 'END' ||
+      (networkState.isMultiplayer && !networkState.isHost)) return;
+  const playerIdx = gameState.currentPlayerIdx;
+  const player = gameState.players[playerIdx];
+  if (!player || (player.isAI && debugState?.freezeAI)) return;
+  const turnNumber = gameState.turnNumber;
+  const delay = isCelebrationOrThreatActive() ? Math.max(TURN_HANDOFF_MS, getGameDelay(3500)) : TURN_HANDOFF_MS;
+
+  autoEndTurnTimer = setTimeout(() => {
+    autoEndTurnTimer = null;
+    if (gameState.gameStarted && gameState.phase === 'END' && gameState.currentPlayerIdx === playerIdx &&
+        gameState.players[playerIdx] === player && gameState.turnNumber === turnNumber &&
+        (!networkState.isMultiplayer || networkState.isHost)) {
+      advanceTurn();
+    }
+  }, delay);
+}
+
 export function concludeActionPhase(isDoubles) {
+  if (gameState.phase === 'END') {
+    scheduleTurnHandoff();
+    return;
+  }
   if (gameState.phase === 'VICTORY' || gameState.phase === 'AUCTION' || gameState.auction) return;
   const pIdx = gameState.currentPlayerIdx;
   const p = gameState.players[pIdx];
@@ -370,55 +404,13 @@ export function concludeActionPhase(isDoubles) {
 
   cancelAllGameTimers();
 
-  const celebrationDelay = isCelebrationOrThreatActive() ? 3500 : 0;
-
-  if (p.isAI) {
-    if (networkState.isMultiplayer && !networkState.isHost) return;
-    if (debugState?.freezeAI) {
-      logEvent(`⏸️ <strong>[DEBUG]</strong> AI turn end paused for <strong>${p.name}</strong> (AI Frozen).`);
-      return;
-    }
-    const delay = celebrationDelay || 350;
-    autoEndTurnTimer = setTimeout(() => {
-      autoEndTurnTimer = null;
-      if (!gameState.gameStarted || gameState.phase === 'SETUP' || gameState.phase === 'VICTORY') return;
-      advanceTurn();
-    }, getGameDelay(delay));
-  } else {
-    // In multiplayer, observers must NOT auto-advance someone else's turn immediately!
-    if (networkState.isMultiplayer && pIdx !== networkState.localPlayerIdx) {
-      gameState.phase = 'END';
-      updateRollButtonsUI(false);
-      refreshActivePlayerTurnStatus();
-
-      // Observer watchdog fallback: ONLY Host enforces watchdog for remote active peers!
-      // Spectator guests must wait for Host's FULL_STATE_SYNC or ACTION_END_TURN.
-      clearObserverEndTurnWatchdog();
-      if (networkState.isHost) {
-        const capturedTurn = gameState.turnNumber || 0;
-        observerEndTurnWatchdog = setTimeout(() => {
-          observerEndTurnWatchdog = null;
-          if (!gameState.gameStarted || gameState.phase === 'SETUP' || gameState.phase === 'VICTORY') return;
-          if (gameState.phase === 'END' && gameState.currentPlayerIdx === pIdx && (gameState.turnNumber || 0) === capturedTurn) {
-            advanceTurn(true);
-          }
-        }, celebrationDelay ? 5500 : 3500);
-      }
-      return;
-    }
-    clearObserverEndTurnWatchdog();
-    gameState.phase = 'END';
-    updateRollButtonsUI(isHumanTurnActionable());
-    refreshActivePlayerTurnStatus();
-    const delay = celebrationDelay || 500;
-    autoEndTurnTimer = setTimeout(() => {
-      autoEndTurnTimer = null;
-      if (!gameState.gameStarted || gameState.phase === 'SETUP' || gameState.phase === 'VICTORY') return;
-      if (gameState.phase === 'END') {
-        advanceTurn();
-      }
-    }, getGameDelay(delay));
+  gameState.phase = 'END';
+  updateRollButtonsUI();
+  refreshActivePlayerTurnStatus();
+  if (p.isAI && debugState?.freezeAI && (!networkState.isMultiplayer || networkState.isHost)) {
+    logEvent(`⏸️ <strong>[DEBUG]</strong> AI turn end paused for <strong>${p.name}</strong> (AI Frozen).`);
   }
+  scheduleTurnHandoff();
 }
 
 /**
@@ -437,6 +429,7 @@ function getActiveTurnOrder() {
 }
 
 export function advanceTurn(isRemote = false, forcedNextIdx = null, targetTurnNumber = null) {
+  if (networkState.isMultiplayer && !networkState.isHost && !isRemote) return;
   if (gameState.phase === 'AUCTION' || gameState.auction) return;
   hideDiceSumBadge();
   closeTurnActionModals();

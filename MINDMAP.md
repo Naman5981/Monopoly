@@ -171,7 +171,7 @@ flowchart LR
 ```
 
 - [`world-tycoon/src/game/engine.js`](world-tycoon/src/game/engine.js): Coordinates turn transitions and state validation; restores active `auction` state and maintains `gameState.phase = 'AUCTION'` on guest peers during `FULL_STATE_SYNC` without triggering unintended turn advancements.
-- [`world-tycoon/src/game/engine/turnCycle.js`](world-tycoon/src/game/engine/turnCycle.js): Turn timer watchdog, double rolls, turn advance, phase guards (`AUCTION`, `VICTORY`), and game-over checks.
+- [`world-tycoon/src/game/engine/turnCycle.js`](world-tycoon/src/game/engine/turnCycle.js): Turn timer watchdog, double rolls, and host-authoritative handoffs after a 500 ms pause or a longer celebration. Includes phase guards (`AUCTION`, `VICTORY`), and game-over checks.
 - [`world-tycoon/src/game/engine/auction.js`](world-tycoon/src/game/engine/auction.js): Sold property public auction engine with dynamic 3-option bidding increments, 5-second countdown timer reset on bid, sequential queue management for liquidated properties, AI bot valuation and automated pass registration, full turn-phase synchronization (`gameState.phase = 'AUCTION'`), background timer suppression (`cancelAllGameTimers`, `clearAuctionTimers`), early conclusion detection when non-leading bidders pass, instant `displayedCash` HUD reflection, host-authoritative multiplayer orchestration (`applyAuctionStartFromHost`, `applyAuctionBidFromHost`, `applyAuctionConcludeFromHost`), and P2P synchronization.
 - [`world-tycoon/src/game/engine/landings.js`](world-tycoon/src/game/engine/landings.js): High-level landing dispatcher.
 - [`world-tycoon/src/game/engine/strategies/ITileLandingStrategy.js`](world-tycoon/src/game/engine/strategies/ITileLandingStrategy.js): Base strategy interface.
@@ -398,7 +398,7 @@ sequenceDiagram
 - **Pushkar Fair / World Festival Chance Sync (`src/game/engine/strategies/FestivalLandingStrategy.js`, `src/game/engine.js`, `src/game/engine/tileClick.js`, `src/three/core/input.js`)**: Set `gameState.phase = 'FESTIVAL_SELECT'` on Host/observers for remote human players, guarded `FESTIVAL_SELECT` against `FULL_STATE_SYNC` clobbering in `onSyncState()`, and added `#festival-select-banner` click/hover failsafes.
 
 ### Island detention and Storm Capture
-- `world-tycoon/src/game/engine/detention.js` handles Chance, third doubles and direct landings for both editions. Existing Chance and roll packets drive all peers. Pending detention finishes before turn advancement.
+- `world-tycoon/src/game/engine/detention.js` handles Chance, third doubles and direct landings for both editions. Existing Chance and roll packets drive all peers. Pending detention finishes before turn advancement. Rolls capture the doubles streak at dice launch. Multiplayer reroll packets wait for that roll to finish, and same-turn state sync preserves the in-flight streak.
 - `world-tycoon/src/three/pawns/stormCapture.js` follows the forward perimeter to tile 8 using World Tour step timing. Passing START during detention grants no salary. Direct landings skip travel.
 
 ### Chance flight to World Tour Airport

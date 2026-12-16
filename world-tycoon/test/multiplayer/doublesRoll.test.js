@@ -8,8 +8,9 @@ import assert from 'node:assert/strict';
 import { setupBrowserMocks } from '../setup.js';
 setupBrowserMocks();
 
-import { gameState, isHumanTurnActionable, setLocalPlayerIdx } from '../../src/game/state.js';
-import { networkState, registerNetworkCallbacks } from '../../src/network/p2pState.js';
+import { gameState, isHumanTurnActionable, matchSettings, setLocalPlayerIdx } from '../../src/game/state.js';
+import { networkCallbacks, networkState, registerNetworkCallbacks } from '../../src/network/p2pState.js';
+import { initEngine, cancelAllGameTimers } from '../../src/game/engine.js';
 import { executeIncomingNetworkAction } from '../../src/network/p2pActions.js';
 import { get } from 'svelte/store';
 import { hudStore } from '../../src/svelte/stores/hudStore.js';
@@ -95,4 +96,50 @@ describe('Multiplayer Doubles Roll & Turn Progression', () => {
     assert.equal(doublesRollReceived.doublesCount, 1);
     assert.equal(doublesRollReceived.turnTimeLeft, 15);
   });
+
+  for (const isHost of [true, false]) {
+    it(`completes the second double before applying a newer streak on the ${isHost ? 'host' : 'guest'}`, async t => {
+      const originalFrame = globalThis.requestAnimationFrame;
+      const originalSpeed = matchSettings.gameSpeed;
+      t.after(() => {
+        cancelAllGameTimers();
+        matchSettings.gameSpeed = originalSpeed;
+        globalThis.requestAnimationFrame = originalFrame;
+      });
+      globalThis.requestAnimationFrame = callback => setTimeout(() => callback(performance.now()), 4);
+      matchSettings.gameSpeed = 20;
+      networkState.isHost = isHost;
+      networkState.localPlayerIdx = isHost ? 0 : 1;
+      const playerIdx = isHost ? 1 : 0;
+      gameState.currentPlayerIdx = playerIdx;
+      gameState.turnNumber = 21;
+      gameState.doublesCount = 1;
+      const player = gameState.players[playerIdx];
+      player.position = 1;
+      initEngine();
+
+      const secondRoll = networkCallbacks.onDiceRoll(playerIdx, 2, 2);
+      const reroll = executeIncomingNetworkAction({
+        type: 'ACTION_DOUBLES_ROLL', senderIdx: playerIdx, playerIdx, doublesCount: 2, turnTimeLeft: 15
+      });
+      networkCallbacks.onSyncState({
+        turnNumber: 21, currentPlayerIdx: playerIdx, phase: 'ROLL', doublesCount: 2
+      });
+      assert.equal(gameState.doublesCount, 1);
+      assert.equal(gameState.phase, 'MOVING');
+      await secondRoll;
+      await reroll;
+
+      assert.equal(player.position, 5);
+      assert.equal(player.inIsland, false);
+      assert.equal(gameState.doublesCount, 2);
+      assert.equal(gameState.phase, 'ROLL');
+
+      await networkCallbacks.onDiceRoll(playerIdx, 2, 2);
+      assert.equal(player.position, 8);
+      assert.equal(player.inIsland, true);
+      assert.equal(player.cash, 2000000);
+      assert.equal(gameState.phase, 'END');
+    });
+  }
 });

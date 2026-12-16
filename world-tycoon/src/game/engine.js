@@ -99,11 +99,12 @@ import { evaluateTileLanding } from './engine/landings.js';
 import { PlayerControllerFactory } from './controllers/PlayerControllerFactory.js';
 import {
   cancelAllGameTimers,
-  clearObserverEndTurnWatchdog,
+  scheduleTurnHandoff,
   getGameDelay,
   recordNetWorthSnapshot,
   handleRollButtonClick,
   executePlayerRoll,
+  getPendingDiceRoll,
   hopPlayerSteps3D,
   concludeActionPhase,
   advanceTurn,
@@ -140,12 +141,24 @@ export function initEngine() {
     onStartGame: () => {
       startNewMatch();
     },
-    onDiceRoll: async (playerIdx, d1, d2, total, isDoubles) => {
+    onDiceRoll: async (playerIdx, d1, d2) => {
+      const precedingRoll = getPendingDiceRoll(playerIdx);
+      if (precedingRoll) {
+        const turn = gameState.turnNumber;
+        await precedingRoll;
+        if (gameState.turnNumber !== turn || gameState.currentPlayerIdx !== playerIdx || gameState.phase !== 'ROLL') return;
+      }
       gameState.currentPlayerIdx = playerIdx;
       refreshActivePlayerTurnStatus();
       await executePlayerRoll(d1, d2);
     },
-    onDoublesRoll: (playerIdx, doublesCount, turnTimeLeft = 15) => {
+    onDoublesRoll: async (playerIdx, doublesCount, turnTimeLeft = 15) => {
+      const turn = gameState.turnNumber;
+      const roll = getPendingDiceRoll(playerIdx);
+      if (roll) await roll;
+      if (!gameState.gameStarted || gameState.turnNumber !== turn || gameState.currentPlayerIdx !== playerIdx ||
+          gameState.players[playerIdx]?.inIsland || ['SETUP', 'VICTORY'].includes(gameState.phase)) return;
+      if (doublesCount <= gameState.doublesCount) return;
       gameState.currentPlayerIdx = playerIdx;
       gameState.doublesCount = typeof doublesCount === 'number' ? doublesCount : ((gameState.doublesCount || 0) + 1);
       gameState.phase = 'ROLL';
@@ -446,7 +459,7 @@ export function initEngine() {
           if (gameState.phase === 'ROLL') {
             executePlayerRoll();
           } else if (gameState.phase === 'END') {
-            advanceTurn();
+            scheduleTurnHandoff();
           } else if (gameState.phase === 'MODAL' || gameState.phase === 'WORLD_TOUR' || gameState.phase === 'FESTIVAL_SELECT') {
             if (gameState.pendingRentDebt && gameState.pendingRentDebt.debtorIdx === leavingIdx && typeof window.autoSellCheapestForRent === 'function') {
               try {
@@ -463,8 +476,11 @@ export function initEngine() {
     },
     onSyncState: (incomingState, stateSeq = null) => {
       if (!incomingState || deferChanceSync(incomingState, stateSeq)) return;
+      const rollingPlayerIdx = gameState.currentPlayerIdx;
+      const sameTurn = (incomingState.turnNumber ?? gameState.turnNumber) === gameState.turnNumber &&
+        (incomingState.currentPlayerIdx ?? rollingPlayerIdx) === rollingPlayerIdx;
+      const isRolling = sameTurn && Boolean(getPendingDiceRoll(rollingPlayerIdx));
       const wasReconnecting = Boolean(networkState.isReconnecting);
-      clearObserverEndTurnWatchdog();
       if (networkState && networkState.isReconnecting) {
         networkState.isReconnecting = false;
         if (typeof window !== 'undefined') {
@@ -521,7 +537,7 @@ export function initEngine() {
               p.position = srcP.position;
             }
             p.bankrupt = Boolean(srcP.bankrupt);
-            if (!isDetentionPending(idx)) {
+            if (!(isRolling && idx === rollingPlayerIdx) && !isDetentionPending(idx)) {
               p.inIsland = Boolean(srcP.inIsland);
               p.islandTurns = srcP.islandTurns || 0;
             }
@@ -625,7 +641,7 @@ export function initEngine() {
         if (incomingState.phase && gameState.phase !== 'SETUP' && gameState.phase !== 'VICTORY') {
           // If local player is actively moving (hopping/flight), in modal liquidation, or selecting World Tour flight, protect local phase
           const isApproachingAirport = Boolean(getChanceAirportArrival(curIdx));
-          const isLocalPlayerMoving = isApproachingAirport || isDetentionPending(curIdx) || (gameState.phase === 'MOVING' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
+          const isLocalPlayerMoving = (isRolling && gameState.phase === 'MOVING') || isApproachingAirport || isDetentionPending(curIdx) || (gameState.phase === 'MOVING' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
           const isLocalPlayerInModal = (gameState.phase === 'MODAL' && (
             (gameState.pendingRentDebt && gameState.pendingRentDebt.debtorIdx === networkState.localPlayerIdx) ||
             gameState.pendingBuyTile ||
@@ -651,7 +667,7 @@ export function initEngine() {
         }
       }
 
-      if (typeof incomingState.doublesCount === 'number') {
+      if (!isRolling && typeof incomingState.doublesCount === 'number') {
         gameState.doublesCount = incomingState.doublesCount;
       }
       if (typeof incomingState.turnTimeLeft === 'number') {

@@ -170,7 +170,7 @@ export function hideDiceSumBadge() {
 export function handleStatusPillClick() {
   const p = gameState.players ? gameState.players[gameState.currentPlayerIdx] : null;
   const isLocalHuman = p && !p.isAI && (gameState.currentPlayerIdx === (networkState.isMultiplayer ? networkState.localPlayerIdx : 0));
-  if (gameState.gameStarted && (gameState.phase === 'ROLL' || gameState.phase === 'END') && isLocalHuman) {
+  if (gameState.gameStarted && gameState.phase === 'ROLL' && isLocalHuman) {
     if (typeof window.handleRollButtonClick === 'function') {
       window.handleRollButtonClick();
       return;

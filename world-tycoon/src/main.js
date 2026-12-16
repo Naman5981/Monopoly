@@ -32,7 +32,7 @@ import {
   resumeActiveTurn,
   executePlayerRoll,
   evaluateTileLanding,
-  advanceTurn
+  scheduleTurnHandoff
 } from './game/engine.js';
 import { BOARD_TILES } from './game/data.js';
 import { container } from './core/Container.js';
@@ -464,7 +464,6 @@ function initApp() {
 
   // Clock & Turn Timer Loop
   let modalAfkSeconds = 0;
-  let phaseEndStallSeconds = 0;
   let hostRemoteRollGraceSeconds = 0;
   setInterval(() => {
     if (!gameState.gameStarted || gameState.phase === 'VICTORY' || gameState.phase === 'SETUP' || (networkState && networkState.isReconnecting)) return;
@@ -510,7 +509,6 @@ function initApp() {
 
     if (gameState.phase === 'AUCTION' || gameState.auction) {
       modalAfkSeconds = 0;
-      phaseEndStallSeconds = 0;
       hostRemoteRollGraceSeconds = 0;
       return;
     }
@@ -529,7 +527,6 @@ function initApp() {
         return;
       }
       modalAfkSeconds = 0;
-      phaseEndStallSeconds = 0;
       gameState.turnTimeLeft = Math.max(0, gameState.turnTimeLeft - 1);
       updateHudState({ turnTimeLeft: gameState.turnTimeLeft });
 
@@ -560,7 +557,6 @@ function initApp() {
         modalAfkSeconds = 0;
         return;
       }
-      phaseEndStallSeconds = 0;
       hostRemoteRollGraceSeconds = 0;
       modalAfkSeconds++;
       if (modalAfkSeconds >= 24) {
@@ -607,21 +603,9 @@ function initApp() {
     } else if (gameState.phase === 'END') {
       modalAfkSeconds = 0;
       hostRemoteRollGraceSeconds = 0;
-      phaseEndStallSeconds++;
-      if (phaseEndStallSeconds >= 4) {
-        phaseEndStallSeconds = 0;
-        if (!networkState.isMultiplayer || networkState.isHost) {
-          if (typeof window.advanceTurn === 'function') {
-            console.warn('[TurnTimer] Detected stale END phase for >4s. Auto-advancing turn.');
-            window.advanceTurn(true);
-          } else {
-            advanceTurn(true);
-          }
-        }
-      }
+      scheduleTurnHandoff();
     } else {
       modalAfkSeconds = 0;
-      phaseEndStallSeconds = 0;
     }
   }, 1000);
 

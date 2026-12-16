@@ -23,7 +23,7 @@ import { handleHostReceivedMessage, broadcastFullGameState } from '../../src/net
 import { handleGuestReceivedMessage } from '../../src/network/p2pGuest.js';
 import { executeIncomingNetworkAction } from '../../src/network/p2pActions.js';
 import { isValidPacket } from '../../src/network/protocol.js';
-import { advanceTurn, concludeActionPhase, clearObserverEndTurnWatchdog } from '../../src/game/engine/turnCycle.js';
+import { advanceTurn, concludeActionPhase } from '../../src/game/engine/turnCycle.js';
 import { initEngine } from '../../src/game/engine.js';
 import { clearBuyoutTimers } from '../../src/ui/modals/buyoutCity.js';
 
@@ -130,8 +130,8 @@ describe('Multiplayer Sync Lifecycle & Hardening Tests', () => {
     });
   });
 
-  describe('2. Spectator Watchdog Isolation', () => {
-    it('does not set observerEndTurnWatchdog on spectator guests', () => {
+  describe('2. Spectator turn handoff', () => {
+    it('keeps spectator guests waiting in END', () => {
       networkState.isHost = false;
       networkState.localPlayerIdx = 1; // Spectator watching player 0
       gameState.currentPlayerIdx = 0;
@@ -139,18 +139,15 @@ describe('Multiplayer Sync Lifecycle & Hardening Tests', () => {
       concludeActionPhase(false);
 
       assert.equal(gameState.phase, 'END');
-      // On non-host spectator, observerEndTurnWatchdog must not advance turn
-      // Advance turn would have executed if watchdog fired
       assert.equal(gameState.currentPlayerIdx, 0);
     });
 
-    it('clears observer watchdog immediately when onSyncState arrives', () => {
+    it('accepts a newer turn while a handoff is pending', () => {
       networkState.isHost = true;
       gameState.currentPlayerIdx = 1;
 
       concludeActionPhase(false);
 
-      // Receiving sync state clears observer watchdog
       networkCallbacks.onSyncState({
         turnNumber: 2,
         currentPlayerIdx: 2,
