@@ -4,6 +4,7 @@
    * Master declarative Lobby screen orchestrating Header, Table Roster, Hero 3D Stage, and Match Settings.
    */
   import { lobbyStore, updateLobbyStore } from '../stores/lobbyStore.js';
+  import { horizontalDrag, swipedTab } from '../../ui/setup/lobbyGestures.js';
   import { onMount } from 'svelte';
   import LobbyPlayArea from './LobbyPlayArea.svelte';
   import LobbyHeader from './LobbyHeader.svelte';
@@ -21,12 +22,30 @@
   let compact = $state(false);
 
   onMount(() => {
-    const query = window.matchMedia('(max-height: 560px) and (orientation: landscape)');
+    const query = window.matchMedia('(orientation: landscape) and (max-height: 560px), (orientation: landscape) and (max-width: 1023px)');
     const update = () => { compact = query.matches; };
     update();
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   });
+
+  function swipeTabs(arena) {
+    const drag = horizontalDrag();
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    arena.addEventListener('pointerdown', event => {
+      if (!compact || !isLobbyRoom || event.pointerType !== 'touch') return;
+      if (event.target.closest('input, select, textarea, canvas, #lobby-hero-column')) return;
+      drag.begin(event);
+    }, options);
+    arena.addEventListener('pointermove', drag.move, options);
+    arena.addEventListener('pointercancel', drag.end, options);
+    arena.addEventListener('pointerup', event => {
+      const tab = swipedTab(drag.end(event), activeMobileTab);
+      if (compact && isLobbyRoom && tab !== activeMobileTab) setMobileTab(tab);
+    }, options);
+    return { destroy: () => controller.abort() };
+  }
 
   function navigateTabs(event) {
     const targetTab = event.key === 'Home' ? 'players' : event.key === 'End' ? 'settings'
@@ -97,7 +116,7 @@
   {/if}
 
   <!-- Main Content Arena -->
-  <div id="lobby-main-arena" class="mobile-lobby-tab-{activeMobileTab} relative z-10 {isLobbyRoom ? 'flex-initial' : 'flex-1'} min-h-0 max-h-full max-w-7xl 2xl:max-w-[1540px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 2xl:gap-6 items-center lg:items-stretch my-auto py-1 sm:py-2">
+  <div use:swipeTabs id="lobby-main-arena" class="mobile-lobby-tab-{activeMobileTab} relative z-10 {isLobbyRoom ? 'flex-initial' : 'flex-1'} min-h-0 max-h-full max-w-7xl 2xl:max-w-[1540px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 2xl:gap-6 items-center lg:items-stretch my-auto py-1 sm:py-2">
     {#if state.currentView === 'multiplayer-portal'}
       <div id="lobby-portal-mount" class="col-span-12 max-w-3xl mx-auto w-full my-auto py-2 sm:py-4">
         <MultiplayerPortal />

@@ -2204,8 +2204,6 @@ body.theme-dark-ui .floating-cash-pop.is-loss {
   will-change: transform, opacity;
 }
 
-
-
 /* ═══ RENT DEDUCTION & CASH TRANSFER ANIMATIONS ═══ */
 .hud-card-deduct {
   animation: cardShakeDeduct 0.55s ease-in-out;
@@ -2575,8 +2573,6 @@ body.theme-dark-ui .hud-cam-reset-chip {
     transform: translate(-50%, -50%) scale(0.75) translateY(-32px);
   }
 }
-
-
 
 /* ═══ VICTORY CELEBRATION EFFECTS ═══ */
 .victory-sunburst {
@@ -3019,8 +3015,6 @@ body.production-build #debug-modal {
   transition: transform 360ms cubic-bezier(0.2, 0, 0, 1), opacity 300ms ease-out;
   will-change: transform, opacity;
 }
-
-
 
 /* ─────────────────────────────────────────────────────────────────────────────
    7. LOBBY SCREENS: TITLE vs LOCAL vs MULTIPLAYER MODES
@@ -3627,10 +3621,6 @@ body.theme-night-sky.has-3d-skydome::before {
   }
 }
 
-
-
-
-
 /* ═══ INSTANT ZERO-DELAY MODAL COMPOSITOR POP ═══ */
 @keyframes modalInstantPop {
   0% {
@@ -3803,8 +3793,7 @@ html, body {
 }
 
 /* Ensure WebGL canvas owns raw multi-touch pinch & pan gestures */
-canvas[data-engine],
-#lobby-avatar-3d-canvas,
+canvas[data-engine]:not(#lobby-avatar-3d-canvas),
 body > canvas {
   touch-action: none !important;
 }
@@ -3814,7 +3803,7 @@ body > canvas {
 }
 
 /* ═══ MOBILE LANDSCAPE SUPPORT (360px - 560px Viewport Height in Landscape) ═══ */
-@media (max-height: 560px) and (orientation: landscape) {
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (max-width: 1023px) {
   /* Segmented Mobile Lobby Tab Switcher (Players | Match Settings) */
   .mobile-lobby-tab-bar {
     display: flex;
@@ -3857,6 +3846,9 @@ body > canvas {
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
   }
 
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
   /* In-Game Top Bar with Safe-Area Insets (Legible >= 12px Typography) */
   #main-game-hud-bar {
     top: max(6px, env(safe-area-inset-top, 0px)) !important;
@@ -4385,6 +4377,9 @@ body > canvas {
     font-size: 11px !important;
   }
 
+}
+
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (max-width: 1023px) {
   /* ═══ LANDSCAPE TITLE & LOBBY SHELL (ZERO SCROLLING) ═══ */
   #landing-setup-screen {
     overflow: hidden !important;
@@ -4439,8 +4434,8 @@ body > canvas {
   }
 
   .lobby-view-title #lobby-avatar-3d-canvas {
-    width: 132px !important;
-    height: 132px !important;
+    width: clamp(76px, 28dvh, 132px) !important;
+    height: clamp(76px, 28dvh, 132px) !important;
   }
 
   .lobby-view-title #title-menu-actions {
@@ -4570,12 +4565,6 @@ body > canvas {
     gap: 8px !important;
     width: 100% !important;
     justify-items: center !important;
-  }
-
-  .lobby-view-local #setup-color-swatches button,
-  .lobby-view-multiplayer-room #setup-color-swatches button {
-    width: 28px !important;
-    height: 28px !important;
   }
 
   .lobby-view-local #lobby-setup-actions,
@@ -4773,7 +4762,7 @@ body > canvas {
 
   .lobby-settings-sections-grid {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)) !important;
     gap: 5px !important;
     margin-top: 2px !important;
     flex: none !important;
@@ -4823,19 +4812,82 @@ body > canvas {
   }
 
   .lobby-settings-sections-grid .w-7.h-7 {
-    width: 20px !important;
-    height: 20px !important;
+    width: 44px !important;
+    height: 44px !important;
   }
 
-  /* Color Swatches & Hero Action Sizing */
+  #lobby-main-arena :is(#lobby-roster-column, #setup-players-roster, #lobby-settings-mount, #lobby-settings-column) {
+    touch-action: pan-y;
+  }
+
+  .lobby-header button:not(#setup-profile-name-btn) {
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  #setup-profile-name-btn { min-height: 32px; }
+
+  #lobby-settings-column {
+    scrollbar-width: thin;
+    scrollbar-color: #0284c7 #e0f2fe;
+    scroll-padding-block: 10px;
+    background-image: linear-gradient(white, transparent), linear-gradient(transparent, white),
+      linear-gradient(#07598533, transparent), linear-gradient(transparent, #07598533);
+    background-position: top, bottom, top, bottom;
+    background-size: 100% 28px, 100% 28px, 100% 10px, 100% 10px;
+    background-attachment: local, local, scroll, scroll;
+    background-repeat: no-repeat;
+  }
+
+  @media (max-width: 860px) {
+    .lobby-header .font-display { font-size: clamp(14px, 2.4vw, 19px); }
+    .lobby-header { gap: 4px; }
+    .lobby-header > div { gap: 4px; }
+  }
+  @media (max-width: 640px) {
+    .lobby-header > div:nth-child(2) { display: none; }
+  }
+  .lobby-settings-sections-grid > div > div:has(> div > button.w-7, #setup-board-wood) {
+    flex-direction: column;
+    gap: 4px;
+    padding-inline: 3px;
+  }
+  .lobby-settings-sections-grid > div > div:has(#setup-board-wood) > div { width: 100%; }
+  .lobby-settings-sections-grid [id^="setup-board-"] { padding-inline: 1px; }
+  .lobby-settings-sections-grid [id^="setup-board-"] i { display: none; }
+  .lobby-settings-sections-grid > div { min-width: 0; }
+
+  .lobby-settings-sections-grid .grid > div:has(button.w-7) { flex-wrap: wrap; }
+  .lobby-settings-sections-grid button { min-height: 36px; }
+  .lobby-settings-sections-grid .grid > div:has(button.w-7) > div { margin-inline: auto; }
+
+  .lobby-view-title #setup-color-swatches-container > span { display: none; }
+  .lobby-view-title #setup-color-swatches button {
+    width: clamp(26px, 4.6vw, 44px) !important;
+    height: 44px !important;
+    background-clip: content-box;
+    padding: 8px 2px;
+    border-radius: 12px;
+    transform: none;
+  }
+
+  #landing-setup-screen:not(.lobby-view-title) #setup-color-swatches {
+    gap: 2px !important;
+  }
+  #landing-setup-screen:not(.lobby-view-title) #setup-color-swatches button {
+    width: min(100%, 44px) !important;
+    height: clamp(33px, 10vh, 44px) !important;
+    transform: none;
+  }
+
   #setup-archetype-dock {
     padding: 3px !important;
     gap: 3px !important;
   }
 
   #setup-archetype-dock button {
-    width: 28px !important;
-    height: 28px !important;
+    width: clamp(30px, 5vw, 44px) !important;
+    height: 40px !important;
     font-size: 14px !important;
   }
 
@@ -4850,11 +4902,6 @@ body > canvas {
 
   #setup-color-swatches {
     gap: 4px !important;
-  }
-
-  #setup-color-swatches button {
-    width: 19px !important;
-    height: 19px !important;
   }
 
   #landing-play-btn {
@@ -4930,6 +4977,9 @@ body > canvas {
     font-size: 15px !important;
   }
 
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
   /* Modals: Zero-Clip ActionChips & Side-by-Side Victory Modal */
   [id^="modal-"]:not(.action-chip-modal) {
     padding: 6px !important;

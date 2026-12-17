@@ -1,3 +1,4 @@
+import { horizontalDrag } from '../../ui/setup/lobbyGestures.js';
 /**
  * three/stages/lobbyStage.js
  * Executive 3D Multi-Showcase Studio for the Setup/Landing Screen:
@@ -40,7 +41,7 @@ const DICE_ROLL_DURATION = 1.35; // seconds
 const lobbyHeroCanvasId = 'lobby-avatar-3d-canvas';
 
 let isDragging = false;
-let prevPointerX = 0;
+
 let userRotOffset = 0;
 let userRotVelocity = 0;
 
@@ -48,29 +49,25 @@ function setupLobbyPointerInteractions(canvas) {
   if (!canvas || canvas._hasTurntableListeners || typeof canvas.addEventListener !== 'function') return;
   canvas._hasTurntableListeners = true;
 
-  canvas.addEventListener('pointerdown', (e) => {
-    isDragging = true;
-    prevPointerX = e.clientX;
-    userRotVelocity = 0;
-    try { canvas.setPointerCapture?.(e.pointerId); } catch (_) {}
+  const drag = horizontalDrag();
+  canvas.addEventListener('pointerdown', event => {
+    drag.begin(event);
+    if (event.isPrimary && event.button === 0) canvas.setPointerCapture?.(event.pointerId);
   });
-
-  canvas.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
-    const dx = e.clientX - prevPointerX;
-    prevPointerX = e.clientX;
+  canvas.addEventListener('pointermove', event => {
+    const dx = drag.move(event);
+    if (!dx) return;
+    isDragging = true;
     const deltaRot = dx * 0.014;
     userRotOffset += deltaRot;
     userRotVelocity = deltaRot;
   });
 
-  const endDrag = (e) => {
-    if (isDragging) {
-      isDragging = false;
-      try { canvas.releasePointerCapture?.(e.pointerId); } catch (_) {}
-    }
+  const endDrag = event => {
+    drag.end(event);
+    if (event.isPrimary) isDragging = false;
   };
-
+  canvas.addEventListener('lostpointercapture', endDrag);
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
 }

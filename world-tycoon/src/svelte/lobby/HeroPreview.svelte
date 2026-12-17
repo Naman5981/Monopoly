@@ -176,7 +176,7 @@
 
     <!-- 3D Canvas Stage with Spotlight Ring -->
     <div id="lobby-avatar-3d-canvas-wrapper" class="lobby-stage-ring relative flex flex-col items-center justify-center">
-      <canvas id="lobby-avatar-3d-canvas" bind:this={canvasEl} width="512" height="512" class="w-[205px] h-[205px] sm:w-[245px] sm:h-[245px] lg:w-[300px] lg:h-[300px] 2xl:w-[350px] 2xl:h-[350px] pointer-events-auto relative z-10 touch-none cursor-grab active:cursor-grabbing" title="Drag to spin 360°"></canvas>
+      <canvas id="lobby-avatar-3d-canvas" bind:this={canvasEl} width="512" height="512" class="w-[205px] h-[205px] sm:w-[245px] sm:h-[245px] lg:w-[300px] lg:h-[300px] 2xl:w-[350px] 2xl:h-[350px] pointer-events-auto relative z-10 touch-pan-y cursor-grab active:cursor-grabbing" title="Drag to spin 360°"></canvas>
       <span class="lobby-spin-hint">Drag to spin 360°</span>
     </div>
 

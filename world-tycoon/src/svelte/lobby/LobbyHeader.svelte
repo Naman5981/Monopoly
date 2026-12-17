@@ -56,7 +56,7 @@
   }
 </script>
 
-<div class="relative z-20 max-w-7xl 2xl:max-w-[1540px] w-full mx-auto flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] md:items-center gap-1.5 sm:gap-3 flex-shrink-0 pt-0.5 pb-1.5 sm:pb-2 mb-1">
+<div class="lobby-header relative z-20 max-w-7xl 2xl:max-w-[1540px] w-full mx-auto flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] md:items-center gap-1.5 sm:gap-3 flex-shrink-0 pt-0.5 pb-1.5 sm:pb-2 mb-1">
   <!-- Left: Navigation & Player Profile Capsule (Unified 38px Height) -->
   <div class="flex items-center gap-1.5 sm:gap-2 md:justify-self-start">
     {#if !isTitle}
