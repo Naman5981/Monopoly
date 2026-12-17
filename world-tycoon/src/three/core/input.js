@@ -7,7 +7,7 @@ import { get } from 'svelte/store';
 import { getModalSlice } from '../../svelte/stores/modalStore.js';
 import * as THREE from 'three';
 import { context } from './context.js';
-import { cameraState, getDefaultBoardZoom, applyZoomAtPoint, handleMouseWheelZoom, handleCameraWindowResize, updateIsometricCamera } from './camera.js';
+import { cameraState, getDefaultBoardZoom, clampBoardZoom, handleMouseWheelZoom, handleCameraWindowResize, updateIsometricCamera } from './camera.js';
 import { BOARD_TILES, GROUP_META } from '../../game/data.js';
 import { gameState } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
@@ -278,7 +278,6 @@ export function initInputHandlers(domElement, onTileClickCb) {
     domElement.style.touchAction = 'none';
   }
 
-  const PINCH_SENSITIVITY = 2.15;
 
   let isDragging = false;
   let dragStartX = 0;
@@ -290,8 +289,7 @@ export function initInputHandlers(domElement, onTileClickCb) {
   let pointerMoved = false;
 
   const activePointers = new Map();
-  let isPinching = false;
-  let lastPinchDist = 0;
+  let pinch;
 
   function getPinchMetrics() {
     const pts = Array.from(activePointers.values());
@@ -305,18 +303,46 @@ export function initInputHandlers(domElement, onTileClickCb) {
     };
   }
 
+  function beginPinch() {
+    const { dist, midX, midY } = getPinchMetrics();
+    updateIsometricCamera();
+    context.camera?.updateMatrixWorld();
+    pinch = {
+      distance: Math.max(1, dist),
+      zoom: cameraState.cameraZoom,
+      anchor: getGroundPoint(midX, midY)
+    };
+  }
+
+  function movePinch() {
+    const { dist, midX, midY } = getPinchMetrics();
+    const zoom = clampBoardZoom(pinch.zoom * dist / pinch.distance);
+    cameraState.cameraZoom = cameraState.targetCameraZoom = zoom;
+    updateIsometricCamera();
+    context.camera?.updateMatrixWorld();
+    const point = getGroundPoint(midX, midY);
+    if (!point || !pinch.anchor) return;
+
+    // The board point initially between the fingers follows their moving midpoint.
+    const target = cameraState.cameraTarget;
+    target.x = THREE.MathUtils.clamp(target.x + pinch.anchor.x - point.x, -13.5, 13.5);
+    target.z = THREE.MathUtils.clamp(target.z + pinch.anchor.z - point.z, -13.5, 13.5);
+    cameraState.targetCameraTarget.copy(target);
+    updateIsometricCamera();
+    context.camera.updateMatrixWorld();
+  }
+
   domElement.addEventListener('contextmenu', e => e.preventDefault());
 
   domElement.addEventListener('pointerdown', e => {
     activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType });
 
     if (activePointers.size >= 2) {
-      isPinching = true;
+      if (activePointers.size > 2) return;
       isDragging = false;
       isPanningMode = false;
       pointerMoved = true;
-      const metrics = getPinchMetrics();
-      lastPinchDist = metrics ? metrics.dist : 0;
+      beginPinch();
       hideTileTooltip();
       return;
     }
@@ -343,15 +369,8 @@ export function initInputHandlers(domElement, onTileClickCb) {
       activePointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType });
     }
 
-    if (isPinching && activePointers.size >= 2) {
-      e.preventDefault?.();
-      const metrics = getPinchMetrics();
-      if (metrics && lastPinchDist > 0 && metrics.dist > 0) {
-        const rawRatio = metrics.dist / lastPinchDist;
-        const amplifiedFactor = Math.pow(rawRatio, PINCH_SENSITIVITY);
-        applyZoomAtPoint(amplifiedFactor, metrics.midX, metrics.midY, true);
-        lastPinchDist = metrics.dist;
-      }
+    if (pinch) {
+      if (activePointers.has(e.pointerId)) movePinch();
       return;
     }
 
@@ -406,14 +425,11 @@ export function initInputHandlers(domElement, onTileClickCb) {
   });
 
   function handlePointerEnd(e) {
-    activePointers.delete(e.pointerId);
-
-    if (isPinching) {
-      if (activePointers.size < 2) {
-        isPinching = false;
-        lastPinchDist = 0;
-        isDragging = false;
-      }
+    if (!activePointers.delete(e.pointerId)) return;
+    if (pinch) {
+      if (activePointers.size >= 2) beginPinch();
+      else pinch = undefined;
+      domElement.style.cursor = isCameraZoomed() ? 'grab' : 'default';
       return;
     }
 

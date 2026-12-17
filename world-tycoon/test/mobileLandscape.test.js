@@ -60,7 +60,7 @@ describe('Mobile Landscape Touch & Orientation Support', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: prevInnerH });
   });
 
-  it('supports high-sensitivity 2-finger pinch-to-zoom with touchAction=none and zero click leak', () => {
+  it('supports proportional 2-finger pinch-to-zoom with touchAction=none and zero click leak', () => {
     const domListeners = {};
     const winListeners = {};
     const mockDom = {
@@ -78,9 +78,8 @@ describe('Mobile Landscape Touch & Orientation Support', () => {
     domListeners.pointerdown({ pointerId: 1, clientX: 350, clientY: 200, button: 0, pointerType: 'touch' });
     domListeners.pointerdown({ pointerId: 2, clientX: 450, clientY: 200, button: 0, pointerType: 'touch' });
 
-    // Modest 1.5x finger spread (100px -> 150px) -> amplified 2.15x power curve (> 2.2x zoom, synced immediately)
     winListeners.pointermove({ pointerId: 2, clientX: 500, clientY: 200, pointerType: 'touch' });
-    assert.ok(cameraState.targetCameraZoom > 2.2, `Expected amplified zoom > 2.2, got ${cameraState.targetCameraZoom}`);
+    assert.equal(cameraState.targetCameraZoom, 1.5);
     assert.equal(cameraState.cameraZoom, cameraState.targetCameraZoom);
 
     // Release both fingers -> must NOT fire a click

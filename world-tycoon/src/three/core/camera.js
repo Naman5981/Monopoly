@@ -166,15 +166,19 @@ export function startIntroCameraFlyIn() {
   cameraState.targetCameraTarget.set(0, 0, 0);
 }
 
+export function clampBoardZoom(zoom) {
+  return Math.max(0.70, Math.min(2.8, zoom));
+}
+
 /**
- * Shared zoom helper directed toward a screen-space focal point (wheel cursor or pinch midpoint).
+ * Wheel zoom directed toward the cursor.
  * @param {number} zoomFactor
  * @param {number} clientX
  * @param {number} clientY
  * @param {boolean} [immediate=false]
  */
 export function applyZoomAtPoint(zoomFactor, clientX, clientY, immediate = false) {
-  const newZoom = Math.max(0.70, Math.min(2.8, cameraState.targetCameraZoom * zoomFactor));
+  const newZoom = clampBoardZoom(cameraState.targetCameraZoom * zoomFactor);
   if (Math.abs(newZoom - cameraState.targetCameraZoom) < 0.0005) return;
 
   if (context.mouseVec && context.raycaster && context.camera) {
