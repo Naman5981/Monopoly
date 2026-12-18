@@ -291,7 +291,7 @@ sequenceDiagram
 
 ### 2.6 User Interface, Modals & HUD
 
-[`LobbyPlayArea.svelte`](world-tycoon/src/svelte/lobby/LobbyPlayArea.svelte) renders the match summary, host and guest start states, and room-code copy action. The lobby and match HUD draw from their Svelte stores across desktop and mobile landscape layouts.
+[`LobbyPlayArea.svelte`](world-tycoon/src/svelte/lobby/LobbyPlayArea.svelte) renders the match summary, host and guest start states, and room-code copy action. The lobby and match HUD draw from their Svelte stores across desktop and mobile landscape layouts. [mobileLandscape.css](world-tycoon/src/svelte/lobby/mobileLandscape.css) styles the compact title, player and settings tabs, room sidebar, HUD and match dialogs. HeroPreview mounts LobbyPlayArea in both layouts. Compact guests use LobbyNetworkStatus for invites and stay in the waiting state.
 - **Svelte 5 Declarative Architecture (`src/svelte/`) (MANDATORY STANDARD: Always code in Svelte, minimize JS to non-DOM core logic, code in least code)**:
   - **Rule**: Every screen, card, modal, button, and banner is authored in `.svelte`. Zero innerHTML strings, zero direct DOM creation in JS. Svelte reactive stores (`modalStore`, `hudStore`, `lobbyStore`, `bannerStore`) hold the state; Svelte components handle the rendering with minimum code.
   - `stores/hudStore.js`: Central reactive store for turn phases, timer, roll states, game speed, toasts, and audio volume.

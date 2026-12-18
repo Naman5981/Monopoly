@@ -1,0 +1,180 @@
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (max-width: 1023px) {
+  #landing-setup-screen {
+    background: radial-gradient(ellipse at 26% 65%, #398cd3, transparent 58%), linear-gradient(145deg,#081c40,#1a4177) !important;
+    padding-inline: max(2.6vw,env(safe-area-inset-left),env(safe-area-inset-right)) !important;
+  }
+  .lobby-view-title .lobby-header { display:flex; }
+  .lobby-view-title .lobby-brand, .lobby-view-title .lobby-spin-hint { display:none !important; }
+  #landing-setup-screen.lobby-view-title #lobby-hero-column {
+    max-width: min(94vw,180dvh) !important;
+    gap: 4vw !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+  #landing-setup-screen.lobby-view-title #lobby-hero-stage-group {
+    height:100%;
+    min-height:0;
+    justify-content:center;
+    gap: 1.4dvh;
+  }
+  .pawn-picker {
+    order:1;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    width:min(80%,15rem);
+    background:#0a2854;
+    color:white;
+    font-size:14px;
+    font-weight:900;
+    border-radius:40px;
+    box-shadow:0 2px 0 #ffffff45;
+  }
+  .pawn-picker button { width:44px; height:44px; font-size:25px; line-height:1; cursor:pointer; }
+  #landing-setup-screen .pawn-picker #setup-character-archetype-name { padding:0; background:none; text-align:center; font-size:13px; }
+  .lobby-view-title .lobby-hero-swatches-pill { order:2; padding:0 3px; margin:0; }
+  #landing-setup-screen.lobby-view-title #setup-color-swatches { gap:0 !important; }
+  #landing-setup-screen.lobby-view-title #setup-color-swatches button {
+    width:clamp(26px,4.7vw,44px) !important;
+    height:clamp(26px,4.7vw,44px) !important;
+    padding:0;
+    border-radius:50%;
+    border:clamp(3px,.65vw,6px) solid white;
+    background-clip:padding-box;
+  }
+  #landing-setup-screen.lobby-view-title #setup-color-swatches button:is([aria-pressed=true],:focus-visible) {
+    border-color:white;
+    outline:2px solid #152e54;
+    outline-offset:-4px;
+    box-shadow:none;
+  }
+  #landing-setup-screen.lobby-view-title #lobby-avatar-3d-canvas {
+    max-height:none !important;
+    width:min(42vw,calc(94dvh - 160px)) !important;
+    height:min(42vw,calc(94dvh - 160px)) !important;
+  }
+  .mobile-wordmark {
+    position:relative;
+    color:white;
+    font-size:min(6.6vw,11.6dvh);
+    line-height:.93;
+    font-weight:1000;
+    text-align:center;
+    letter-spacing:-.045em;
+    transform:rotate(-3deg);
+    text-shadow:0 .1em #071831,0 .13em .15em #07183188;
+    -webkit-text-stroke:.07em #071831;
+    paint-order:stroke fill;
+  }
+  .mobile-wordmark strong { display:block; color:#ffbc23; font-size:1.1em; font-weight:inherit; }
+  .mobile-wordmark span { position:absolute; left:-.48em; top:0; display:flex; transform:rotate(-12deg); }
+  .mobile-wordmark i { background:#ff4568; font:normal .45em/1 'Segoe UI Symbol',sans-serif; border-radius:.2em; text-shadow:none; -webkit-text-stroke:0; }
+  .mobile-wordmark i+i { transform:rotate(29deg);background:#ffb214; }
+  .edition-label { background:white; color:#184378; letter-spacing:.19em; text-transform:uppercase; border-radius:2em; padding:.28em 1.45em; font-size:clamp(9px,2dvh,13px);font-weight:900; margin:1dvh 0; }
+  #title-game-modes-grid .wt-push-btn { min-height:clamp(46px,13dvh,80px); padding-block:1dvh; border-radius:1rem; }
+  #title-game-modes-grid .wt-push-content { width:100%;justify-content:space-between; }
+  #landing-setup-screen:is(.lobby-view-local,.lobby-view-multiplayer-room) #lobby-main-arena {
+    grid-template-rows:auto minmax(0,1fr) !important;
+    grid-template-columns: minmax(0,1.55fr) minmax(0,1fr) !important;
+    max-width: min(94vw,180dvh);
+    gap: 1.4dvh 2vw !important;
+    padding-bottom: 1.5dvh !important;
+  }
+  #mobile-lobby-tab-bar { grid-area:1/1; width:100%; margin:0; padding:3px; background:#0b244dcc; border-radius:18px; }
+  #mobile-lobby-tab-bar button { flex:1; justify-content:center; border-radius:15px; }
+  #mobile-lobby-tab-bar .is-active { background:linear-gradient(#36b8ff,#087be4); color:white; }
+  #landing-setup-screen #lobby-main-arena:is(.mobile-lobby-tab-players,.mobile-lobby-tab-settings) :is(#lobby-roster-column,#lobby-settings-mount) {
+    grid-area:2/1 !important;
+  }
+  #landing-setup-screen:is(.lobby-view-local,.lobby-view-multiplayer-room) #lobby-hero-column {
+    grid-area:1/2/3/3 !important;
+    background:#0a224ee0 !important;
+    border:1px solid #ffffff38;
+    border-radius:20px;
+    overflow:hidden !important;
+  }
+  #landing-setup-screen #lobby-hero-column #lobby-setup-actions {
+    margin:0 !important;
+    max-width:none;
+    height:100%;
+    overflow-y:auto;
+    justify-content:safe center;
+    padding:clamp(7px,2dvh,16px);
+    gap:1.8dvh !important;
+    color:white;
+  }
+  #lobby-setup-actions > * { flex:none; width:100%; }
+  #lobby-setup-actions #mp-room-capsule { background:transparent; border:0; padding:0; box-shadow:none; }
+  #mp-room-capsule > div:first-child > div :is(span,strong) {color:white}
+  #lobby-setup-actions #mp-room-capsule button { min-height:34px; padding-inline:.45em; }
+  .seat-colors summary { cursor:pointer; padding:8px; font-weight:800; font-size:13px; }
+  .seat-colors summary span { display:inline-block; height:15px; width:15px; border:2px solid white; border-radius:50%; vertical-align:middle; }
+  #lobby-setup-actions .lobby-hero-swatches-pill { margin-bottom:8px; }
+  #landing-setup-screen #setup-players-roster .player-cards-grid {gap:1.4dvh !important}
+  #setup-players-roster .lobby-roster-slot { border-radius:14px !important; min-height:48px; }
+  #landing-setup-screen #lobby-roster-column, #landing-setup-screen #lobby-settings-column {border-radius:18px; background:#fff;}
+  #hud-left-players .hud-ticket-c .body-shell, #hud-right-players .hud-ticket-c .body-shell {
+    background:#0a244bea !important;
+    border-radius:13px !important;
+    border:1px solid #ffffff44 !important;
+    box-shadow:0 3px 8px #081e4140 !important;
+  }
+  :is(#hud-left-players,#hud-right-players) .hud-ticket-c:is(.is-turn,.active-turn-hud) .body-shell {border:2px solid #ffcd55 !important}
+  :is(#hud-left-players,#hud-right-players) .hud-ticket-c :is(.name-text,.hud-player-name,.cash-amount,.hud-cash-amount) {color:white !important;text-shadow:none !important}
+  #hud-bottom-status-wrap #btn-bottom-roll {border-radius:14px !important;min-height:44px !important;background:linear-gradient(#23d79a,#049c68);color:white}
+  :is(#modal-buy-city-card,#modal-auction-card,#modal-chance-wheel-card,#victory-card) {
+    border-radius:20px !important;
+    border-top:6px solid #ffbc28 !important;
+    box-shadow:0 5px #bccfe6,0 18px 40px #06183750 !important;
+  }
+
+  #modal-buy-city-card :is(#btn-confirm-buy,#btn-pass-buy),#modal-auction-card .wt-push-btn {min-height:42px;border-radius:14px}
+  #modal-buy-city-card #buy-modal-name,#modal-auction-card #auction-city-name,#victory-card #victory-title {font-weight:900;letter-spacing:-.025em}
+  :is(#modal-buy-city,#modal-auction) {
+    inset:0 !important;
+    transform:none !important;
+    width:100% !important;
+    max-width:none !important;
+    height:100dvh;
+    padding:8px !important;
+    background:#06163180;
+  }
+  :is(#modal-buy-city-card,#modal-auction-card) {
+    max-width:min(74vw,430px);
+    max-height:calc(100dvh - 24px) !important;
+    overflow:auto !important;
+    padding:clamp(10px,3dvh,20px) !important;
+    gap:clamp(6px,2dvh,12px) !important;
+  }
+  :is(#modal-buy-city-card,#modal-auction-card) > div { flex-shrink:0; }
+  #modal-buy-city-card .purchase-facts { flex-direction:column;align-items:stretch; }
+  #modal-buy-city-card .purchase-heading {justify-content:center; text-align:center;}
+  #modal-buy-city-card #buy-modal-name {font-size:clamp(20px,5dvh,28px);}
+  #modal-buy-city-card .purchase-values {display:flex;justify-content:space-evenly;text-align:center;padding:.6rem;gap:1rem;}
+  #modal-buy-city-card .purchase-values > div {align-items:center;}
+  #modal-buy-city-card .purchase-price {display:flex !important;flex-direction:column;gap:2px;}
+  #modal-auction-card #auction-high-bid {font-size:clamp(20px,5dvh,28px)}
+  #modal-auction {pointer-events:auto;}
+  #modal-buy-city-card .purchase-values {font-weight:800}
+  #modal-auction-card button {border-radius:12px}
+  #modal-chance-wheel #modal-chance-wheel-card {
+    background:linear-gradient(145deg,#16386bfa,#0b2249fa);
+    border:1px solid #ffffff40;
+  }
+  #modal-chance-wheel .chance-modal-title {font-size:clamp(16px,4.2dvh,24px)}
+  #modal-victory #victory-card {max-width:min(94vw,840px);max-height:92dvh !important;}
+  #victory-card .victory-columns-grid {overflow:auto !important;}
+  #victory-card .victory-col-left {background:linear-gradient(165deg,#ffbf2624,transparent);overflow-y:auto;}
+  #victory-card .victory-col-right {overflow-y:auto;}
+  #victory-card :is(#btn-victory-lobby,#btn-victory-play-again) {min-height:44px;flex-shrink:0;border-radius:14px}
+}
+
+@media (orientation: landscape) and (max-height: 360px) {
+  #landing-setup-screen #lobby-hero-column #lobby-setup-actions { gap:4px !important; }
+  #lobby-setup-actions #mp-room-capsule { gap:4px; }
+  #lobby-setup-actions #mp-room-capsule button { font-size:11px; padding:3px; gap:2px; }
+  #lobby-setup-actions #mp-room-capsule > div:first-child > div > span:nth-child(2) { display:none; }
+  #lobby-setup-actions .board-summary { gap:1px; padding:6px 8px; }
+  #lobby-setup-actions .board-summary small { display:none; }
+  #lobby-setup-actions .board-summary strong::after { content:' ›'; }
+  .lobby-header #setup-profile-name-btn { max-width:95px; }
+}

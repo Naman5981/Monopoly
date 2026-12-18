@@ -33,9 +33,19 @@
 </script>
 
 <section class="play-area" class:compact aria-label="Play area">
+  {#if compact}
+    <button class="board-summary" aria-controls="lobby-settings-mount" onclick={() => updateLobbyStore({ mobileLobbyTab: 'settings' })}>
+      <small>Match settings ›</small>
+      <strong>{board}</strong>
+      <span>{mode} · {capital} · {duration}</span>
+    </button>
+  {:else}
   <p class="match-summary">{mode} · {board} · {capital} · {duration}</p>
+  {/if}
 
-  {#if isGuest}
+  {#if isGuest && compact && state.isRoomActive}
+    <p class="host-status" role="status">Waiting for host</p>
+  {:else if isGuest}
     <div class="play-row">
       <div>
         <p class="host-status" role="status">Waiting for host</p>
@@ -92,10 +102,29 @@
     position: relative;
     z-index: 26;
     flex: none;
-    margin-top: .375rem;
-    padding: .5rem .625rem;
-  }
 
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+    text-align: center;
+  }
+  .board-summary {
+    display: grid;
+    gap: .22rem;
+    padding: clamp(6px, 2dvh, 16px) .65rem;
+    background: #ffffff12;
+    border: 1px solid #ffffff30;
+    border-radius: .85rem;
+    text-align: start;
+    color: white;
+    font-size: clamp(11px, 1.5vw, 15px);
+    font-weight: 700;
+  }
+  .board-summary small { text-transform: uppercase; letter-spacing: .08em; color: #bae6fd; }
+  .board-summary strong { font-size: 1.4em; }
+  .compact .balance { flex-wrap: wrap; justify-content: center; }
   .match-summary {
     color: #deefff;
     font-size: .875rem;

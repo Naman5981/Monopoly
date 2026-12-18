@@ -83,7 +83,7 @@
   </div>
 
   <!-- Center: World Tycoon Double Dice Logo -->
-  <div class="flex flex-col items-center justify-center flex-shrink-0 select-none md:justify-self-center">
+  <div class="lobby-brand flex flex-col items-center justify-center flex-shrink-0 select-none md:justify-self-center">
     <div class="inline-flex items-center justify-center gap-2">
       <svg class="w-7 h-7 sm:w-8 sm:h-8 flex-shrink-0 drop-shadow-[0_3px_6px_rgba(2,6,23,0.45)]" viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <g transform="translate(3, 6) rotate(-12 12 12)">

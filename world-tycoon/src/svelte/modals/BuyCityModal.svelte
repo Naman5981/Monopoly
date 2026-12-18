@@ -42,8 +42,8 @@
 
 <ActionChipShell modalId="modal-buy-city" cardId="modal-buy-city-card" visible={state.visible} themeAware={true}>
   <!-- Top Summary Line -->
-  <div class="flex items-center justify-between gap-2 pb-2.5 border-b {isDarkTheme ? 'border-white/10' : 'border-slate-100'}">
-    <div class="flex items-center gap-2.5 truncate min-w-0">
+  <div class="purchase-facts flex items-center justify-between gap-2 pb-2.5 border-b {isDarkTheme ? 'border-white/10' : 'border-slate-100'}">
+    <div class="purchase-heading flex items-center gap-2.5 truncate min-w-0">
       <span class="w-3 h-3 rounded-full shrink-0" style="background-color: {state.colorHex || '#0284c7'}; box-shadow: 0 0 0 3px {isDarkTheme ? 'rgba(255,255,255,0.12)' : 'rgba(14,165,233,0.16)'};"></span>
       <div class="min-w-0">
         <h3 id="buy-modal-name" class="font-display font-black text-base sm:text-lg leading-tight truncate {isDarkTheme ? 'text-white' : 'text-slate-900'}">
@@ -55,7 +55,11 @@
       </div>
     </div>
 
-    <div class="flex items-center rounded-xl px-2.5 sm:px-3 py-1 shrink-0 border {isDarkTheme ? 'bg-emerald-500/15 border-emerald-400/35' : 'bg-emerald-50 border-emerald-200'}">
+    <div class="purchase-values flex items-center rounded-xl px-2.5 sm:px-3 py-1 shrink-0 border {isDarkTheme ? 'bg-emerald-500/15 border-emerald-400/35' : 'bg-emerald-50 border-emerald-200'}">
+      <div class="purchase-price hidden leading-none">
+        <span class="text-[10px] font-black uppercase tracking-wider">Price</span>
+        <strong class="font-mono text-base tabular-nums">{formatCurrency(state.priceFormatted)}</strong>
+      </div>
       <div class="flex flex-col items-end leading-none">
         <span class="text-[10px] font-black uppercase tracking-wider {isDarkTheme ? 'text-emerald-400' : 'text-emerald-700'}">Base Rent</span>
         <span id="buy-modal-rent" class="font-mono font-black text-base sm:text-lg tabular-nums mt-0.5 {isDarkTheme ? 'text-emerald-300' : 'text-emerald-700'}">
