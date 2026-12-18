@@ -7,7 +7,7 @@ import { gameState, matchSettings, lobbyPlayerCount, setupPlayers } from '../../
 import { applyBoardEdition, PLAYER_THEMES } from '../../game/data.js';
 import { playSFX } from '../../game/audio.js';
 import { applyLightingMode } from '../../three/effects.js';
-import { getSceneLighting, applyBoardStyle, refreshAllTileTexturesAndMaterials, updateLobbyHeroAvatar } from '../../three/scene.js';
+import { BOARD_STYLES, getSceneLighting, applyBoardStyle, refreshAllTileTexturesAndMaterials, updateLobbyHeroAvatar } from '../../three/scene.js';
 import { networkState, broadcastLobbySettings, broadcastAction } from '../../network/p2p.js';
 import { CANDY_PALETTE, canCurrentPlayerChangeColor, selectedSetupPlayerIdx } from './playerCustomization.js';
 import { updateLobbyStore } from '../../svelte/stores/lobbyStore.js';
@@ -59,7 +59,6 @@ export function stepMatchDuration(delta) {
 
 export function stepAtmosphere(delta) {
   if (networkState.isMultiplayer && !networkState.isHost) return;
-  if (matchSettings.boardStyle === 'cyberpunk') return; // Sunset and Night are removed from Cyber
   const modes = ['day', 'sunset', 'night'];
   const curIdx = modes.indexOf(matchSettings.lightingTheme || 'day');
   const nextIdx = (curIdx + delta + modes.length) % modes.length;
@@ -80,9 +79,6 @@ export function setTurnTimerDuration(sec) {
 
 export function setAtmosphereMode(mode) {
   if (networkState.isMultiplayer && !networkState.isHost) return;
-  if (matchSettings.boardStyle === 'cyberpunk') {
-    mode = 'day';
-  }
   matchSettings.lightingTheme = mode;
   applyLightingMode(mode, getSceneLighting());
   renderMatchSettingButtons();
@@ -94,11 +90,7 @@ export function setAtmosphereMode(mode) {
 
 export function setBoardStyle(style) {
   if (networkState.isMultiplayer && !networkState.isHost) return;
-  if (['wood', 'cyberpunk', 'elegant'].includes(style)) {
-    matchSettings.boardStyle = style;
-    if (style === 'cyberpunk') {
-      matchSettings.lightingTheme = 'day';
-    }
+  if (BOARD_STYLES.includes(style)) {
     applyBoardStyle(style);
     renderMatchSettingButtons();
     playSFX('uiTap');
@@ -110,7 +102,7 @@ export function setBoardStyle(style) {
 
 export function cycleBoardStyle() {
   if (networkState.isMultiplayer && !networkState.isHost) return;
-  const styles = ['wood', 'cyberpunk', 'elegant'];
+  const styles = BOARD_STYLES;
   const curIdx = styles.indexOf(matchSettings.boardStyle || 'wood');
   const nextStyle = styles[(curIdx + 1) % styles.length];
   setBoardStyle(nextStyle);
@@ -188,7 +180,6 @@ if (typeof window !== 'undefined') {
 
 export function renderMatchSettingButtons() {
   const isGuest = networkState.isMultiplayer && !networkState.isHost;
-  const isCyber = (matchSettings.boardStyle === 'cyberpunk');
   const curAtmo = matchSettings.lightingTheme || 'day';
 
   // Reactive Svelte 5 Lobby & HUD Store synchronization

@@ -5,6 +5,7 @@
 
 import { gameState, setupPlayers, matchSettings, lobbyPlayerCount, setLobbyPlayerCount, setLocalPlayerIdx, getSavedPlayerName } from '../game/state.js';
 import { PLAYER_THEMES, applyBoardEdition } from '../game/data.js';
+import { resolveBoardStyle } from '../three/board/skins.js';
 import { getSceneLighting, applyBoardStyle, refreshAllTileTexturesAndMaterials, updateLobbyHeroAvatar } from '../three/scene.js';
 import { applyLightingMode, stopVictoryCelebration } from '../three/effects.js';
 import { cancelActiveCutscene } from '../three/theatre.js';
@@ -222,10 +223,8 @@ function applyGameplayMatchSettings(src) {
     matchSettings.lightingTheme = src.lightingTheme;
     applyLightingMode(src.lightingTheme, getSceneLighting());
   }
-  if (src.boardStyle && ['wood', 'cyberpunk', 'elegant'].includes(src.boardStyle)) {
-    matchSettings.boardStyle = src.boardStyle;
-    applyBoardStyle(src.boardStyle);
-  }
+  const boardStyle = resolveBoardStyle(src.boardStyle);
+  if (boardStyle) applyBoardStyle(boardStyle);
   if (src.boardEdition && (src.boardEdition === 'world' || src.boardEdition === 'rajasthan')) {
     matchSettings.boardEdition = src.boardEdition;
     applyBoardEdition(src.boardEdition);

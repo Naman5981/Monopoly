@@ -211,7 +211,7 @@ export function initThreeScene(onTileClickCb) {
   }
   ensure3DPortraitSystemInitialized();
 
-  // 8B. Apply initial board style skin (wood, cyberpunk, elegant)
+  // 8B. Apply initial board style skin (wood, sakura, elegant)
   applyBoardStyle(matchSettings.boardStyle || 'wood');
 
   // 8C. Initialize 3D Rigid-Body Physics Simulation & Post-Processing Pipeline

@@ -11,7 +11,6 @@
   lobbyStore.subscribe(val => { state = val; });
 
   const isGuest = $derived(state.isMultiplayer && !state.isHost);
-  const isCyber = $derived(state.boardStyle === 'cyberpunk');
 
   function setCash(amt) {
     window.setStartingCash?.(amt);
@@ -224,7 +223,7 @@
         <div class="flex items-center justify-between bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs gap-2">
           <span class="text-[11px] font-black uppercase text-slate-700 tracking-wider flex-shrink-0">Style</span>
           <div class="grid grid-cols-3 gap-1 flex-1 max-w-[230px]">
-            {#each [{ id: 'wood', icon: 'fa-tree', label: 'Wood' }, { id: 'cyberpunk', icon: 'fa-bolt', label: 'Cyber' }, { id: 'elegant', icon: 'fa-gem', label: 'Marble' }] as styleOpt}
+            {#each [{ id: 'wood', icon: 'fa-tree', label: 'Wood' }, { id: 'sakura', icon: 'fa-fan', label: 'Sakura' }, { id: 'elegant', icon: 'fa-gem', label: 'Marble' }] as styleOpt}
               <button
                 id="setup-board-{styleOpt.id}"
                 type="button"
@@ -246,11 +245,11 @@
         <div class="flex items-center justify-between bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs">
           <span class="text-[11px] font-black uppercase text-slate-700 tracking-wider">Light</span>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick={() => stepAtmo(-1)} disabled={isGuest || isCyber} aria-label="Previous lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-[0.96] transition-[transform,background-color] duration-150 {(isGuest || isCyber) ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
+            <button type="button" onclick={() => stepAtmo(-1)} disabled={isGuest} aria-label="Previous lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
             <span id="setup-atmosphere-text" class="text-xs font-black text-slate-900 font-mono tabular-nums truncate min-w-[64px] text-center">
               {getAtmoLabel(state.lightingTheme)}
             </span>
-            <button type="button" onclick={() => stepAtmo(1)} disabled={isGuest || isCyber} aria-label="Next lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-[0.96] transition-[transform,background-color] duration-150 {(isGuest || isCyber) ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
+            <button type="button" onclick={() => stepAtmo(1)} disabled={isGuest} aria-label="Next lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
           </div>
         </div>
       </div>

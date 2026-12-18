@@ -5,6 +5,7 @@
  * inner asphalt roadway, manicured central lawn, fountain, and pine tree clusters.
  */
 
+import { buildSakuraCourt } from './sakuraCourt.js';
 import * as THREE from 'three';
 import { context } from '../core/context.js';
 import { configureCrispTexture } from './skinTextures.js';
@@ -247,6 +248,7 @@ export const dioramaMeshes = {
   treeClusters: [],
   fountain: null,
   shadowPlane: null,
+  sakuraCenterGroup: null,
   worldCenterGroup: null,
   rajasthanCenterGroup: null,
   worldParkTex: null,
@@ -361,6 +363,7 @@ export function buildDioramaBaseAndPark(boardGroup) {
   innerMesh.receiveShadow = true;
   boardGroup.add(innerMesh);
   dioramaMeshes.innerMesh = innerMesh;
+  dioramaMeshes.sakuraCenterGroup = null;
 
   // World Center Group: manicured park, pine trees, fountain, benches, moss stones
   const worldCenterGroup = new THREE.Group();
@@ -456,15 +459,22 @@ export function buildLowPolyParkDecor3D(boardGroup) {
  */
 export function updateDioramaCenterForEdition(editionId = 'world') {
   const isRajasthan = editionId === 'rajasthan';
+  const isSakura = matchSettings.boardStyle === 'sakura';
+  const board = dioramaMeshes.innerMesh?.parent;
+  if (isSakura && board && !dioramaMeshes.sakuraCenterGroup) {
+    dioramaMeshes.sakuraCenterGroup = buildSakuraCourt();
+    board.add(dioramaMeshes.sakuraCenterGroup);
+  }
+  if (dioramaMeshes.sakuraCenterGroup) dioramaMeshes.sakuraCenterGroup.visible = isSakura;
 
   if (dioramaMeshes.worldCenterGroup) {
-    dioramaMeshes.worldCenterGroup.visible = !isRajasthan;
+    dioramaMeshes.worldCenterGroup.visible = !isSakura && !isRajasthan;
   }
   if (dioramaMeshes.rajasthanCenterGroup) {
-    dioramaMeshes.rajasthanCenterGroup.visible = isRajasthan;
+    dioramaMeshes.rajasthanCenterGroup.visible = !isSakura && isRajasthan;
   }
 
-  // If a custom board style (cyberpunk or elegant) is active, preserve its custom park skin
+  // If a custom board style (Sakura or marble) is active, preserve its custom park skin
   if (matchSettings?.boardStyle && matchSettings.boardStyle !== 'wood') {
     return;
   }

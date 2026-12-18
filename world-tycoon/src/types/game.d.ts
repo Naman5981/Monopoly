@@ -5,7 +5,7 @@
  */
 
 export type BoardEdition = 'world' | 'rajasthan';
-export type BoardStyle = 'wood' | 'cyberpunk' | 'elegant';
+export type BoardStyle = 'wood' | 'sakura' | 'elegant';
 export type LightingTheme = 'day' | 'sunset' | 'night';
 export type TurnPhase = 'ROLL' | 'MOVING' | 'MODAL' | 'WORLD_TOUR' | 'AUCTION' | 'TRADE' | 'END' | 'SETUP';
 

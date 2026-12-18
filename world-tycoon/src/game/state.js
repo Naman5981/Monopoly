@@ -114,7 +114,7 @@ export const matchSettings = {
   startingCash: 2_000_000,
   turnDuration: 15,
   lightingTheme: 'day', // 'day' | 'sunset' | 'night'
-  boardStyle: 'wood', // 'wood' | 'cyberpunk' | 'elegant'
+  boardStyle: 'wood', // 'wood' | 'sakura' | 'elegant'
   boardEdition: 'world', // 'world' | 'rajasthan'
   monopolySetsToWin: 3, // Complete 3 color groups to win instantly (4 in Team Mode)
   economyBoostEnabled: false,

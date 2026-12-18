@@ -2,7 +2,7 @@
  * three/board/skins.js
  * Board Style / Skin System:
  * - Wood: Authentic mahogany wood diorama, brass brackets, classic asphalt road & green park.
- * - Cyberpunk: Dark obsidian carbon base, glowing neon cyan/magenta circuits, neon cyber-grid park & synthwave highway.
+ * - Sakura Court: plum lacquer, gold trim and a garden around a lily pond.
  * - Elegant: Italian Carrara white marble with gold veining, 24K gold leaf brackets, royal pearl promenade & emerald parterre garden.
  * 
  * Clean Code Architecture:
@@ -18,30 +18,42 @@ import { applyLightingMode } from '../effects.js';
 import { getSceneLighting } from '../core/lighting.js';
 
 import {
-  createProceduralCyberpunkBaseTexture,
   createProceduralMarbleBaseTexture,
   createWoodParkTexture,
-  createCyberpunkParkTexture,
   createElegantParkTexture,
   createWoodReliefTexture,
   createMarbleReliefTexture,
-  createCyberpunkReliefTexture,
   createInlaidRimTexture
 } from './skinTextures.js';
 
 export * from './skinTextures.js';
 
-export const BOARD_STYLES = ['wood', 'cyberpunk', 'elegant'];
+export const BOARD_STYLES = ['wood', 'sakura', 'elegant'];
+
+export function resolveBoardStyle(style) {
+  if (style === 'cyberpunk') return 'sakura';
+  return BOARD_STYLES.find(value => value === style);
+}
+
+const lacquer = new THREE.MeshStandardMaterial({ color: 0x5c223e, roughness: 0.32 });
+const trim = new THREE.MeshStandardMaterial({ color: 0xf5b36a, metalness: 0.45, roughness: 0.35 });
+const lawn = new THREE.MeshStandardMaterial({ color: 0x88b671, roughness: 0.8 });
+
+function applySakuraMaterials() {
+  const { plinthMesh, earthMesh, lipMesh, rimMesh, innerMesh, cornerGroups } = dioramaMeshes;
+  for (const mesh of [plinthMesh, earthMesh, rimMesh]) if (mesh) mesh.material = lacquer;
+  if (lipMesh) lipMesh.material = trim;
+  if (innerMesh) innerMesh.material = lawn;
+  for (const corner of cornerGroups) {
+    for (const child of corner.children) child.material = trim;
+  }
+}
 
 let cachedTextures = {
   woodBase: null,
   woodRelief: null,
   woodRim: null,
   woodPark: null,
-  cyberBase: null,
-  cyberRelief: null,
-  cyberRim: null,
-  cyberPark: null,
   marbleBase: null,
   marbleRelief: null,
   marbleRim: null,
@@ -49,107 +61,16 @@ let cachedTextures = {
 };
 
 /**
- * Applies the selected board skin (wood, cyberpunk, elegant) to all 3D meshes.
- * @param {'wood'|'cyberpunk'|'elegant'} styleName
+ * Applies the selected board skin (wood, sakura, elegant) to all 3D meshes.
+ * @param {'wood'|'sakura'|'elegant'} styleName
  */
 export function applyBoardStyle(styleName = 'wood') {
-  const style = BOARD_STYLES.includes(styleName) ? styleName : 'wood';
+  const style = resolveBoardStyle(styleName) ?? 'wood';
   matchSettings.boardStyle = style;
 
   // 1. Base plinth & body materials
-  if (style === 'cyberpunk') {
-    if (!cachedTextures.cyberBase) cachedTextures.cyberBase = createProceduralCyberpunkBaseTexture();
-    if (!cachedTextures.cyberRelief) cachedTextures.cyberRelief = createCyberpunkReliefTexture();
-    if (!cachedTextures.cyberRim) cachedTextures.cyberRim = createInlaidRimTexture('cyberpunk');
-    if (!cachedTextures.cyberPark) cachedTextures.cyberPark = createCyberpunkParkTexture();
-
-    const cyberMat = new THREE.MeshStandardMaterial({
-      map: cachedTextures.cyberBase,
-      bumpMap: cachedTextures.cyberRelief,
-      bumpScale: 0.025,
-      roughnessMap: cachedTextures.cyberRelief,
-      roughness: 0.30,
-      metalness: 0.65
-    });
-
-    if (dioramaMeshes.plinthMesh) dioramaMeshes.plinthMesh.material = cyberMat;
-    if (dioramaMeshes.earthMesh) dioramaMeshes.earthMesh.material = cyberMat;
-    if (dioramaMeshes.lipMesh) dioramaMeshes.lipMesh.material = cyberMat;
-
-    // Corner brackets: Dark titanium with glowing cyan nodes
-    const cyberCornerMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.18,
-      metalness: 0.90
-    });
-    const cyberNodeMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.45,
-      roughness: 0.20
-    });
-
-    dioramaMeshes.cornerGroups.forEach(cg => {
-      cg.children.forEach((child, idx) => {
-        child.material = idx === 2 ? cyberNodeMat : cyberCornerMat;
-      });
-    });
-
-    // Rim: Gunmetal titanium with recessed cyan edge accent
-    if (dioramaMeshes.rimMesh) {
-      dioramaMeshes.rimMesh.material = new THREE.MeshStandardMaterial({
-        map: cachedTextures.cyberRim,
-        roughness: 0.28,
-        metalness: 0.85
-      });
-    }
-
-    // Inner park roadway & obsidian tech plaza
-    if (dioramaMeshes.innerMesh) {
-      dioramaMeshes.innerMesh.material = new THREE.MeshStandardMaterial({
-        map: cachedTextures.cyberPark,
-        roughness: 0.35,
-        metalness: 0.30
-      });
-    }
-
-    // Update trees to obsidian faceted crystal sculptures
-    dioramaMeshes.treeClusters.forEach(cluster => {
-      cluster.traverse(child => {
-        if (child.isMesh && child.geometry?.type === 'ConeGeometry') {
-          child.material = new THREE.MeshStandardMaterial({
-            color: 0x0b1324,
-            emissive: 0x0284c7,
-            emissiveIntensity: 0.08,
-            roughness: 0.20,
-            metalness: 0.75
-          });
-        } else if (child.isMesh && child.geometry?.type === 'CylinderGeometry') {
-          child.material = new THREE.MeshStandardMaterial({
-            color: 0x0f172a,
-            roughness: 0.35,
-            metalness: 0.85
-          });
-        }
-      });
-    });
-
-    // Update fountain to calm holographic crystal emitter
-    if (dioramaMeshes.fountain) {
-      dioramaMeshes.fountain.traverse(child => {
-        if (child.isMesh && child.material?.transparent) {
-          child.material = new THREE.MeshStandardMaterial({
-            color: 0x38bdf8,
-            emissive: 0x0284c7,
-            emissiveIntensity: 0.20,
-            transparent: true,
-            opacity: 0.70,
-            roughness: 0.15
-          });
-        }
-      });
-    }
-
+  if (style === 'sakura') {
+    applySakuraMaterials();
   } else if (style === 'elegant') {
     if (!cachedTextures.marbleBase) cachedTextures.marbleBase = createProceduralMarbleBaseTexture();
     if (!cachedTextures.marbleRelief) cachedTextures.marbleRelief = createMarbleReliefTexture();
@@ -316,8 +237,5 @@ export function applyBoardStyle(styleName = 'wood') {
 
   // 3. Re-apply composite lighting and atmosphere matching the new board style
   const lighting = getSceneLighting();
-  if (style === 'cyberpunk') {
-    matchSettings.lightingTheme = 'day';
-  }
   applyLightingMode(matchSettings.lightingTheme || 'day', lighting);
 }
