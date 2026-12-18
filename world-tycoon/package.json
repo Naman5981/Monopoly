@@ -10,8 +10,8 @@
     "build:css": "node tools/build-css.js",
     "build": "node tools/build-css.js && vite build",
     "preview": "vite preview",
-    "test": "node --test test/**/*.test.js",
-    "test:watch": "node --test --watch test/**/*.test.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:watch": "node --test --watch \"test/**/*.test.js\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

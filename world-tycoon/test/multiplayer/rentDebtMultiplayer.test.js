@@ -28,6 +28,7 @@ describe('Multiplayer Rent Debt & Bankruptcy Elimination Suite (/bug-hunter /gam
     networkState.isMultiplayer = true;
     networkState.isHost = true;
     networkState.localPlayerIdx = 0;
+    networkState.connections.clear();
 
     matchSettings.gameSpeed = 100;
     matchSettings.teamMode = false;
@@ -170,11 +171,26 @@ describe('Multiplayer Rent Debt & Bankruptcy Elimination Suite (/bug-hunter /gam
   });
 
   describe('Negative Money & Double-Deduction Prevention in Multiplayer', () => {
+    it('lets the host settle rent when the guest connection has failed', async () => {
+      networkState.connections.set('guest', {
+        open: true, _assignedSlot: 1, peerConnection: { iceConnectionState: 'failed' }
+      });
+      const player = gameState.players[1];
+      player.cash = 250000;
+      gameState.properties[1] = { owner: 0, level: 2, festivalBoost: false };
+      await new PropertyLandingStrategy().execute({
+        tile: BOARD_TILES[1], playerIdx: 1, player, isDoubles: false
+      });
+      assert.equal(player.cash, 70000);
+      assert.equal(gameState.players[0].cash, 2180000);
+    });
+
     it('does not double-deduct rent on Host when Guest lands on Host property and broadcasts ACTION_PAY_RENT', async () => {
       const strategy = new PropertyLandingStrategy();
       const cityTile = BOARD_TILES.find(t => t.id === 1); // Cairo
       gameState.properties[1] = { owner: 0, level: 2, festivalBoost: false }; // Rent = $180,000
 
+      networkState.connections.set('guest', { open: true, _assignedSlot: 1 });
       // Guest has $250,000 (enough for 1x $180k rent, NOT 2x $180k = $360k which would go negative!)
       gameState.players[1].cash = 250000;
       gameState.players[0].cash = 2000000;
@@ -215,6 +231,7 @@ describe('Multiplayer Rent Debt & Bankruptcy Elimination Suite (/bug-hunter /gam
       const cityTile = BOARD_TILES.find(t => t.id === 1);
       gameState.properties[1] = { owner: 0, level: 2, festivalBoost: false }; // Rent = $180,000, deficit = $130,000
 
+      networkState.connections.set('guest', { open: true, _assignedSlot: 1 });
       // Host (observer) runs handleOpponentProperty for Guest 1
       await strategy.execute({
         tile: cityTile,

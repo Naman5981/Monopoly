@@ -11,6 +11,7 @@ setupBrowserMocks();
 
 import { BOARD_TILES } from '../src/game/data.js';
 import { gameState } from '../src/game/state.js';
+import { Color } from 'three';
 import { context } from '../src/three/core/context.js';
 import { refreshTileAndGroup } from '../src/three/board/tiles.js';
 
@@ -44,7 +45,8 @@ describe('Monopoly Sibling Tile Texture Refresh (/bug-hunter)', () => {
         needsUpdate: false
       };
       context.tilesMeshMap[t.id] = {
-        material: [{}, {}, topMat]
+        userData: { tileId: t.id },
+        material: [{ color: new Color() }, { color: new Color() }, topMat]
       };
     }
   });

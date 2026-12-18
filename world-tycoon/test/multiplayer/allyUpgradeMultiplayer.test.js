@@ -83,6 +83,7 @@ describe('Multiplayer Ally City Upgrade in Team Mode', () => {
     gameState.players[0].position = tile.id;
 
     // Host confirms upgrade from modal
+    renderUpgradeModalContent(tile, true);
     confirmUpgradeFromModal();
 
     // Verify:
@@ -109,6 +110,7 @@ describe('Multiplayer Ally City Upgrade in Team Mode', () => {
     gameState.pendingUpgradeTile = tile;
     gameState.players[0].position = tile.id;
 
+    renderUpgradeModalContent(tile, true);
     confirmUpgradeTwoLevelsFromModal();
 
     assert.equal(gameState.properties[tile.id].level, 3, 'City level should increase to 3');
@@ -132,6 +134,7 @@ describe('Multiplayer Ally City Upgrade in Team Mode', () => {
     gameState.pendingUpgradeTile = tile;
     gameState.players[0].position = tile.id;
 
+    renderUpgradeModalContent(tile, true);
     confirmUpgradeFromModal();
 
     // City level must NOT change

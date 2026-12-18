@@ -455,22 +455,22 @@ export function handleHostReceivedMessage(conn, msg) {
     }
 
     case 'GUEST_JOIN': {
-      // 1. Check for returning guest via reconnectToken
+      // A retry on the same peer must not consume a second slot.
       const incomingToken = typeof msg.reconnectToken === 'string' && msg.reconnectToken.length >= 4
         ? msg.reconnectToken.slice(0, 64)
         : null;
-      let slotIdx = incomingToken
-        ? setupPlayers.findIndex((p, idx) => idx > 0 && p.reconnectToken === incomingToken)
-        : -1;
+      let slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.peerId && p.peerId === conn.peer);
+      if (slotIdx === -1 && incomingToken) {
+        slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.reconnectToken === incomingToken);
+      }
 
-      // 2. Otherwise find an available AI slot (slots 1 to 7)
+      // Otherwise find an available AI slot (slots 1 to 7)
       if (slotIdx === -1) {
         slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.isAI && !p.isOnlinePeer);
       }
-      if (slotIdx === -1 && lobbyPlayerCount < 8) {
-        // Automatically expand player count if room allows
+      if (slotIdx === -1 && lobbyPlayerCount < 8 && setupPlayers[lobbyPlayerCount] &&
+          !setupPlayers[lobbyPlayerCount].isOnlinePeer) {
         slotIdx = lobbyPlayerCount;
-        setLobbyPlayerCount(lobbyPlayerCount + 1);
       }
 
       if (slotIdx !== -1) {

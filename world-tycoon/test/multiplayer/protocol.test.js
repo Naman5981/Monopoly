@@ -16,6 +16,11 @@ import {
 
 describe('P2P Protocol Validation & Sanitization', () => {
   describe('isValidPacket', () => {
+    it('rejects incomplete rolls and inconsistent dice totals', () => {
+      assert.equal(isValidPacket({ type: 'ACTION_ROLL' }), false);
+      assert.equal(isValidPacket({ type: 'ACTION_ROLL', playerIdx: 0, d1: 2, d2: 3, total: 6 }), false);
+    });
+
     it('accepts all official packet types', () => {
       const validTypes = [
         'GUEST_JOIN',
@@ -54,8 +59,15 @@ describe('P2P Protocol Validation & Sanitization', () => {
         'MATCH_DISCONNECTED_TO_LOBBY'
       ];
 
+      const payloads = {
+        ACTION_ROLL: { playerIdx: 0, d1: 2, d2: 3, total: 5 },
+        ACTION_SETTLE_RENT: { debtorIdx: 1, rentOwed: 50000 },
+        ACTION_AUCTION_BID: { bidderIdx: 1, bidAmount: 50000 },
+        ACTION_WORLD_TOUR: { playerIdx: 0, destTileId: 3 },
+        ACTION_END_TURN: { nextPlayerIdx: 1 }
+      };
       validTypes.forEach(type => {
-        assert.equal(isValidPacket({ type }), true, `Expected ${type} to be valid`);
+        assert.equal(isValidPacket({ type, playerIdx: 0, tileId: 1, ...payloads[type] }), true, `Expected ${type} to be valid`);
       });
     });
 

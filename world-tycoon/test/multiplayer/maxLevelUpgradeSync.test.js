@@ -14,7 +14,7 @@ import { networkState, registerNetworkCallbacks } from '../../src/network/p2pSta
 import { executeIncomingNetworkAction } from '../../src/network/p2pActions.js';
 import { upgradeCityLevel } from '../../src/ui/modals/inspector.js';
 import { getTileScreenPosition } from '../../src/three/scene.js';
-import { confirmUpgradeFromModal, confirmUpgradeTwoLevelsFromModal } from '../../src/ui/modals/upgradeCity.js';
+import { renderUpgradeModalContent, confirmUpgradeFromModal, confirmUpgradeTwoLevelsFromModal } from '../../src/ui/modals/upgradeCity.js';
 import { PropertyLandingStrategy } from '../../src/game/engine/strategies/PropertyLandingStrategy.js';
 
 describe('Multiplayer Max Level Upgrade Synchronization', () => {
@@ -107,6 +107,7 @@ describe('Multiplayer Max Level Upgrade Synchronization', () => {
     });
 
     assert.doesNotThrow(() => {
+      renderUpgradeModalContent(tile);
       confirmUpgradeFromModal();
     });
 
@@ -130,6 +131,7 @@ describe('Multiplayer Max Level Upgrade Synchronization', () => {
     });
 
     assert.doesNotThrow(() => {
+      renderUpgradeModalContent(tile);
       confirmUpgradeTwoLevelsFromModal();
     });
 

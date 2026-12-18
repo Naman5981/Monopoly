@@ -92,30 +92,47 @@ describe('Monopoly Threat Detection & Svelte Alerts (/fixing-motion-performance 
     assert.equal(afterDismiss.activeBanner, null);
   });
 
-  test('spawnFlyingThreatCard and cancelFlyingThreatCard execute safely without throwing', async () => {
-    const { spawnFlyingThreatCard, cancelFlyingThreatCard } = await import('../src/three/board/flyingThreatCard.js');
-    assert.doesNotThrow(() => {
-      spawnFlyingThreatCard(3, 2000);
-      cancelFlyingThreatCard();
-    });
-  });
-
-  test('spawnFlyingThreatCard locks rotation to camera and vacates board slot during flight', async () => {
+  test('the original threat tile faces the camera in flight and returns on cancellation', async (t) => {
     const { spawnFlyingThreatCard, cancelFlyingThreatCard } = await import('../src/three/board/flyingThreatCard.js');
     const { context } = await import('../src/three/core/context.js');
+    const { BASE_TILE_Y, getTileWorldPosition } = await import('../src/three/board/coords.js');
+    const { Scene, PerspectiveCamera, Mesh, Group, Vector3 } = await import('three');
+    const { scene, camera, tilesMeshMap, tileBuildingGroups } = context;
+    const previousFrame = globalThis.requestAnimationFrame;
+    t.after(() => {
+      cancelFlyingThreatCard();
+      Object.assign(context, { scene, camera, tilesMeshMap, tileBuildingGroups });
+      if (previousFrame) globalThis.requestAnimationFrame = previousFrame;
+      else delete globalThis.requestAnimationFrame;
+    });
 
-    const fakeScene = { add: () => {}, remove: () => {} };
-    const fakeCamera = { quaternion: { copy: () => {}, x: 0.1, y: 0.2, z: 0.3, w: 0.9 } };
-    const fakeBoardMesh = { visible: true, material: [] };
+    const tile = new Mesh();
+    const buildings = new Group();
+    const { x, z } = getTileWorldPosition(3);
+    tile.position.set(x, BASE_TILE_Y, z);
+    context.scene = new Scene();
+    context.scene.add(tile);
+    context.camera = new PerspectiveCamera();
+    context.camera.rotation.x = -0.6;
+    context.tilesMeshMap = { 3: tile };
+    context.tileBuildingGroups = { 3: buildings };
 
-    context.scene = fakeScene;
-    context.camera = fakeCamera;
-    context.tilesMeshMap = { 3: fakeBoardMesh };
-
-    spawnFlyingThreatCard(3, 2000);
-    assert.equal(fakeBoardMesh.visible, false, 'Board slot must be vacated (hidden) during flight to eliminate duplicates');
+    let frame;
+    globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+    const clock = t.mock.method(performance, 'now', () => 0);
+    spawnFlyingThreatCard(3, 4000);
+    clock.mock.mockImplementation(() => 1500);
+    frame();
+    assert.ok(tile.position.y > BASE_TILE_Y);
+    assert.equal(buildings.visible, false);
+    const normal = new Vector3(0, 1, 0).applyQuaternion(tile.quaternion);
+    const towardCamera = new Vector3(0, 0, 1).applyQuaternion(context.camera.quaternion);
+    assert.ok(normal.distanceTo(towardCamera) < 1e-6);
 
     cancelFlyingThreatCard();
-    assert.equal(fakeBoardMesh.visible, true, 'Board slot visibility must be restored upon flight cancellation/landing');
+    assert.deepEqual(tile.position.toArray(), [x, BASE_TILE_Y, z]);
+    assert.equal(tile.scale.x, 1);
+    assert.equal(buildings.visible, true);
+    assert.deepEqual(context.scene.children, [tile]);
   });
 });

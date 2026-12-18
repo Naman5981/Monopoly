@@ -185,17 +185,19 @@ export function executeIncomingNetworkAction(msg) {
       const p = gameState.players[msg.playerIdx];
       const t = BOARD_TILES[msg.tileId];
       const st = gameState.properties[msg.tileId];
-      if (st) {
-        st.owner = null;
-        st.level = 0;
-        refreshTileAndGroup(msg.tileId);
-      }
-      if (p) {
-        p.cash += (msg.saleVal ?? msg.saleRefund ?? 0);
-        renderCornerHUDs();
-        refreshActivePlayerTurnStatus();
-      }
-      logEvent(`🏷️ <strong>${p ? p.name : 'Player'}</strong> sold <strong>${t ? t.name : 'Property'}</strong> to pay rent.`);
+      // The sale may have already arrived through a full state sync.
+      const proceeds = msg.saleVal ?? msg.saleRefund;
+      if (!p || !t || !st || st.owner !== msg.playerIdx ||
+          !Number.isFinite(proceeds) || proceeds < 0) break;
+
+      st.owner = null;
+      st.level = 0;
+      st.mortgaged = false;
+      p.cash += proceeds;
+      refreshTileAndGroup(msg.tileId);
+      renderCornerHUDs();
+      refreshActivePlayerTurnStatus();
+      logEvent(`🏷️ <strong>${p.name}</strong> sold <strong>${t.name}</strong> to pay rent.`);
       if (networkState.isHost) {
         broadcastFullGameState();
       }

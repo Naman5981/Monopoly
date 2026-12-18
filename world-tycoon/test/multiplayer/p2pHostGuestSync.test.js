@@ -95,6 +95,20 @@ describe('P2P Host-Guest Lifecycle & State Sync', () => {
       assert.equal(PLAYER_THEMES[1].color, 0x8b5cf6);
     });
 
+    it('keeps one slot for a repeated join and a subsequent reconnect', () => {
+      const slots = [];
+      const conn = { peer: 'guest', send: msg => slots.push(msg.assignedSlot) };
+      const join = { type: 'GUEST_JOIN', name: 'Guest' };
+      handleHostReceivedMessage(conn, join);
+      handleHostReceivedMessage(conn, { ...join, reconnectToken: 'returning' });
+      handleHostReceivedMessage({ ...conn, peer: 'new-peer' }, { ...join, reconnectToken: 'returning' });
+
+      assert.deepEqual(slots, [1, 1, 1]);
+      assert.equal(setupPlayers[1].peerId, 'new-peer');
+      assert.equal(gameState.players[1].peerId, 'new-peer');
+      assert.equal(setupPlayers[2].isAI, true);
+    });
+
     it('rejects guest when all slots are occupied by online peers', () => {
       // Fill all slots
       setupPlayers.forEach((p, idx) => {
@@ -109,7 +123,7 @@ describe('P2P Host-Guest Lifecycle & State Sync', () => {
         send: (msg) => { sentToGuest = msg; }
       };
 
-      // Increase to max 6 occupied slots
+      // Simulate a room with only six configured slots
       while (setupPlayers.length < 6) {
         setupPlayers.push({
           name: `P${setupPlayers.length}`,
@@ -127,6 +141,7 @@ describe('P2P Host-Guest Lifecycle & State Sync', () => {
 
       assert.notEqual(sentToGuest, null);
       assert.equal(sentToGuest.type, 'JOIN_REJECTED');
+      assert.equal(lobbyPlayerCount, 6);
       assert.equal(sentToGuest.reason, 'Room is already full (maximum players reached).');
     });
   });

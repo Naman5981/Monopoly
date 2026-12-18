@@ -11,9 +11,11 @@ function createMockCtx(calls = []) {
     clearRect: () => {},
     fillRect(x, y, w, h) { calls.push({ type: 'fillRect', color: this.fillStyle, filter: this.filter, x, y, w, h }); },
     strokeRect: (x, y, w, h) => { calls.push({ type: 'strokeRect', x, y, w, h }); },
-    createLinearGradient(x0, y0, x1, y1) {
+    scale: (x, y) => calls.push({ type: 'scale', x, y }),
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient(x0, y0, r0, x1, y1, r1) {
       const stops = [];
-      calls.push({ type: 'linearGradient', x0, y0, x1, y1, stops });
+      calls.push({ type: 'radialGradient', x0, y0, r0, x1, y1, r1, stops });
       return { addColorStop: (offset, color) => stops.push({ offset, color }) };
     },
     save: () => {},
@@ -25,7 +27,7 @@ function createMockCtx(calls = []) {
     fillText: text => calls.push({ type: 'text', text }),
     translate: () => {},
     rotate: () => {},
-    arc: () => {},
+    arc: (x, y, radius) => calls.push({ type: 'arc', x, y, radius }),
     moveTo: () => {},
     lineTo: () => {},
     closePath: () => {},
@@ -73,17 +75,18 @@ describe('Board Tile Owner Color', () => {
     for (const owner of [0, null]) {
       const calls = [];
       drawTileToCanvas({ getContext: () => createMockCtx(calls) }, BOARD_TILES[4], { owner });
-      const fade = calls.find(call => call.type === 'linearGradient');
+      const fade = calls.find(call => call.type === 'radialGradient');
       assert.equal(calls.some(call => call.type === 'priceBox'), owner === null);
       if (owner === null) assert.equal(fade, undefined);
       else {
-        const { x0, y0, x1, y1, stops } = fade;
+        const { x0, y0, r0, x1, y1, r1, stops } = fade;
         assert.equal(x0, x1);
-        assert.ok(y0 < y1);
-        assert.equal(stops[0].color, 'rgba(255, 255, 255, 0)');
-        assert.equal(stops.at(-1).color, stops[0].color);
-        assert.ok(calls.some(call => call.type === 'fillRect' && call.x === 60 &&
-          call.y === y0 && call.w === 392 && call.h === y1 - y0 && call.filter === 'blur(14px)'));
+        assert.equal(y0, y1);
+        assert.ok(r0 < r1);
+        assert.equal(stops[0].color, 'rgba(255, 255, 255, 0.94)');
+        assert.equal(stops.at(-1).color, 'rgba(255, 255, 255, 0)');
+        assert.ok(calls.some(call => call.type === 'scale' && call.x > call.y));
+        assert.ok(calls.some(call => call.type === 'arc' && call.radius === r1));
       }
     }
   });

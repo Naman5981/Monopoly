@@ -17,6 +17,7 @@ import { initEngine } from '../../src/game/engine.js';
 import { buildInspectorSliceData } from '../../src/ui/modals/inspector.js';
 import { networkState, networkCallbacks } from '../../src/network/p2pState.js';
 import { executeIncomingNetworkAction } from '../../src/network/p2pActions.js';
+import { Color } from 'three';
 import { context } from '../../src/three/core/context.js';
 import { refreshTilesAndGroups } from '../../src/three/board/tiles.js';
 
@@ -24,17 +25,17 @@ function createFakeTileMesh(tileId) {
   return {
     userData: { tileId },
     material: [
-      { color: { copy() {} }, emissive: { setStyle() {}, setHex() {} }, needsUpdate: false },
-      { color: { copy() {} }, emissive: { setStyle() {}, setHex() {} }, needsUpdate: false },
+      { color: new Color(), emissive: { setStyle() {}, setHex() {} }, needsUpdate: false },
+      { color: new Color(), emissive: { setStyle() {}, setHex() {} }, needsUpdate: false },
       {
         map: { dispose() {} },
         emissiveMap: { dispose() {} },
         emissive: { setHex() {} },
         needsUpdate: false
       },
-      { color: { copy() {} }, emissive: { setStyle() {}, setHex() {} }, needsUpdate: false },
-      { color: { copy() {} }, emissive: { setStyle() {}, setHex() {} }, needsUpdate: false },
-      { color: { copy() {} }, emissive: { setStyle() {}, setHex() {} }, needsUpdate: false }
+      { color: new Color(), emissive: { setStyle() {}, setHex() {} }, needsUpdate: false },
+      { color: new Color(), emissive: { setStyle() {}, setHex() {} }, needsUpdate: false },
+      { color: new Color(), emissive: { setStyle() {}, setHex() {} }, needsUpdate: false }
     ]
   };
 }
@@ -220,6 +221,23 @@ describe('Monopoly 2x Rent Tile Refresh Synchronization (/bug-hunter)', () => {
     assert.equal(gameState.properties[3].owner, 0);
     assert.equal(rendered[1], fmtMoney(BOARD_TILES[1].rent[0] * 2));
     assert.equal(rendered[3], fmtMoney(BOARD_TILES[3].rent[0] * 2));
+  });
+
+  it('credits a property sale once and ignores a late copy after resale', () => {
+    const property = gameState.properties[3];
+    property.owner = 0;
+    property.mortgaged = true;
+    const initial = gameState.players[0].cash;
+    const sale = { type: 'ACTION_SELL_CITY_FOR_RENT', playerIdx: 0, tileId: 3, saleVal: 30000 };
+    executeIncomingNetworkAction(sale);
+    executeIncomingNetworkAction(sale);
+    assert.equal(gameState.players[0].cash, initial + sale.saleVal);
+    assert.equal(property.mortgaged, false);
+
+    property.owner = 1;
+    executeIncomingNetworkAction(sale);
+    assert.equal(property.owner, 1);
+    assert.equal(gameState.players[0].cash, initial + sale.saleVal);
   });
 
   it('ACTION_SELL_CITY_FOR_RENT reverts sibling city rent from 2x back to 1x', () => {
