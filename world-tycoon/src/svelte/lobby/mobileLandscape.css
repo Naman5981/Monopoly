@@ -3,7 +3,32 @@
     background: radial-gradient(ellipse at 26% 65%, #398cd3, transparent 58%), linear-gradient(145deg,#081c40,#1a4177) !important;
     padding-inline: max(2.6vw,env(safe-area-inset-left),env(safe-area-inset-right)) !important;
   }
-  .lobby-view-title .lobby-header { display:flex; }
+  #landing-setup-screen .lobby-header {
+    display:flex;
+    container-type:inline-size;
+  }
+  .lobby-header > div { flex-shrink:0; }
+  @container (max-width: 930px) {
+    .lobby-header .top-pill span, .lobby-header #setup-sound-volume-val { display:none; }
+    .lobby-header .top-pill { padding-inline:8px; }
+    .lobby-header #setup-sound-slider { width:60px; }
+    .lobby-header #setup-profile-name-btn { max-width:86px; }
+  }
+  @container (max-width: 810px) {
+    .lobby-header .lobby-brand { display:none; }
+  }
+  #main-game-hud-bar {
+    width:auto !important;
+    left:max(8px,env(safe-area-inset-left)) !important;
+    right:max(8px,env(safe-area-inset-right)) !important;
+    top:max(6px,env(safe-area-inset-top)) !important;
+  }
+  #main-game-hud-bar :is(#btn-hud-lighting,#hud-sound-container,#hud-camera-controls-pill,#btn-hud-rules,#btn-game-speed,.hud-speed-divider) { display:none !important; }
+  #main-game-hud-bar #hud-mobile-menu-wrap { display:block !important; }
+  @media (max-width: 740px) {
+    #main-game-hud-bar .room-invite .role-label,
+    #main-game-hud-bar .room-invite .room-label { display:none; }
+  }
   .lobby-view-title .lobby-brand, .lobby-view-title .lobby-spin-hint { display:none !important; }
   #landing-setup-screen.lobby-view-title #lobby-hero-column {
     max-width: min(94vw,180dvh) !important;

@@ -95,19 +95,17 @@ export function updateCameraDamping(dt = 0.016) {
 
 export const MOBILE_DEFAULT_BOARD_ZOOM = 1.24;
 
-/**
- * Returns the default isometric board zoom for the current viewport.
- * Mobile landscape screens zoom closer so the board fills the compact viewport.
- * @returns {number}
- */
-export function getDefaultBoardZoom() {
-  if (typeof window === 'undefined') return 1.0;
+function isCompactLandscape() {
+  if (typeof window === 'undefined') return false;
   const w = window.visualViewport?.width || window.innerWidth || 0;
   const h = window.visualViewport?.height || window.innerHeight || 0;
-  if (w > 0 && h > 0 && h <= 560 && w > h) {
-    return MOBILE_DEFAULT_BOARD_ZOOM;
-  }
-  return 1.0;
+  return h > 0 && w > h && (h <= 560 || w <= 1023);
+}
+
+export function getDefaultBoardZoom() {
+  if (!isCompactLandscape()) return 1;
+  const height = window.visualViewport?.height || window.innerHeight;
+  return height <= 560 ? MOBILE_DEFAULT_BOARD_ZOOM : 1;
 }
 
 /**
@@ -167,7 +165,8 @@ export function startIntroCameraFlyIn() {
 }
 
 export function clampBoardZoom(zoom) {
-  return Math.max(0.70, Math.min(2.8, zoom));
+  const minimum = isCompactLandscape() ? 1 : 0.7;
+  return Math.max(minimum, Math.min(2.8, zoom));
 }
 
 /**
@@ -232,6 +231,7 @@ export function handleCameraWindowResize() {
   if (!context.camera || !context.renderer) return;
   const w = Math.max(1, window.visualViewport?.width || window.innerWidth || 1);
   const h = Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
+  cameraState.targetCameraZoom = clampBoardZoom(cameraState.targetCameraZoom);
   const aspect = w / h;
   const f = context.frustumSize;
   context.camera.left = (-f * aspect) / 2;

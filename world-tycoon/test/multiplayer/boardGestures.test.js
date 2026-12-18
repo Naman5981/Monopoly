@@ -42,8 +42,8 @@ for (const isHost of [true, false]) {
     const touch = (pointerId, clientX) => ({ pointerId, clientX, clientY: y, pointerType: 'touch', button: 0 });
     events.pointerdown(touch(1, x - 50));
     events.pointerdown(touch(2, x + 50));
-    for (const [dx, dy, spread, zoom] of [[40, 12, 100, 1], [60, -20, 160, 1.6], [10, 20, 80, 0.8],
-      [20, 0, 300, 2.8], [50, 0, 300, 2.8], [30, 5, 60, 0.7]]) {
+    for (const [dx, dy, spread, zoom] of [[40, 12, 100, 1], [60, -20, 160, 1.6], [10, 20, 80, 1],
+      [20, 0, 300, 2.8], [50, 0, 300, 2.8], [30, 5, 60, 1]]) {
       events.pointermove({ ...touch(1, x + dx - spread / 2), clientY: y + dy });
       events.pointermove({ ...touch(2, x + dx + spread / 2), clientY: y + dy });
       const [actualX, actualY] = screen();

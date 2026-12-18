@@ -39,6 +39,19 @@ describe('Mobile Landscape Touch & Orientation Support', () => {
     assert.equal(cameraState.targetCameraZoom, 0.70);
   });
 
+  it('limits zoom-out after a desktop window switches to mobile landscape', t => {
+    const previous = window.visualViewport;
+    t.after(() => Object.defineProperty(window, 'visualViewport', { configurable: true, value: previous }));
+    for (const [width, height] of [[667, 375], [960, 600]]) {
+      Object.defineProperty(window, 'visualViewport', { configurable: true, value: { width, height } });
+      cameraState.targetCameraZoom = 0.7;
+      handleCameraWindowResize();
+      assert.equal(cameraState.targetCameraZoom, 1);
+      applyZoomAtPoint(0.1, 240, 160);
+      assert.equal(cameraState.targetCameraZoom, 1);
+    }
+  });
+
   it('updates orthographic frustum and renderer size on mobile landscape resize', () => {
     const prevInnerW = window.innerWidth;
     const prevInnerH = window.innerHeight;

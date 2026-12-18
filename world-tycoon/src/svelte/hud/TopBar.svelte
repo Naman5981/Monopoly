@@ -93,8 +93,20 @@
   }
 
   #hud-mobile-utility-popover {
-    max-height: calc(100dvh - 3.5rem);
+    max-height: calc(100dvh - max(6px, env(safe-area-inset-top)) - 54px - env(safe-area-inset-bottom));
     overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  #hud-mobile-utility-popover > * { flex-shrink: 0; }
+  @media (orientation: landscape) and (max-height: 440px) {
+    #hud-mobile-utility-popover {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: min(27rem, 78vw);
+      align-items: center;
+    }
+    #hud-mobile-utility-popover > [role="group"] { grid-column: 1 / -1; }
   }
 </style>
 
@@ -153,10 +165,10 @@
   <!-- Right Pod: Settings, Atmosphere & Tools -->
   <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0 md:justify-self-end">
     {#if state.isMultiplayer && state.roomCode}
-      <button onclick={onCopyRoom} class="hud-pill border-indigo-200 text-indigo-900 cursor-pointer" title="Click to copy room invite link" aria-label="Copy Room Invite Link">
+      <button onclick={onCopyRoom} class="room-invite hud-pill border-indigo-200 text-indigo-900 cursor-pointer" title="Click to copy room invite link" aria-label="Copy Room Invite Link">
         <span class="w-2 h-2 rounded-full bg-emerald-500 motion-safe:animate-pulse"></span>
-        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white tracking-wide">{state.isHost ? 'HOST' : 'GUEST'}</span>
-        <span class="font-extrabold text-xs">Room: {state.roomCode}</span>
+        <span class="role-label px-1.5 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white tracking-wide">{state.isHost ? 'HOST' : 'GUEST'}</span>
+        <span class="font-extrabold text-xs"><span class="room-label">Room: </span>{state.roomCode}</span>
         <i class="fa-regular fa-copy text-xs text-indigo-500"></i>
       </button>
     {/if}
