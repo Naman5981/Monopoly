@@ -1,6 +1,6 @@
 # World Tycoon: Codebase Architecture & Mindmap
 
-- **Fullscreen Escape** — `world-tycoon/src/svelte/modals/ModalsRoot.svelte` uses `reserveFullscreenEscape` in `src/ui/fullscreen.js` for the full session on each peer. Escape exits fullscreen only when no modal is open. `AuctionModal.svelte` routes Escape and P through the same Pass action as the button. P works when browsers reserve Escape.
+- **Fullscreen Escape** — LobbyHeader and TopBar call `toggleGameFullscreen` in `world-tycoon/src/ui/fullscreen.js`. On Windows the game checks Keyboard Lock before entering fullscreen. If rejected (including Vivaldi), `src/svelte/modals/ModalsRoot.svelte` offers F11 or game fullscreen via the local `fullscreenMode` store in `hudStore.js`. Browser fullscreen keeps Escape available to dialogs. `AuctionModal.svelte` shows P alone when the browser reserves Escape. Host and guest choose independently.
 
 > [!NOTE]
 > This guide is the official architectural mindmap and quick-reference index for the World Tycoon codebase.

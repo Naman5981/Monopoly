@@ -1,23 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reserveFullscreenEscape } from '../../src/ui/fullscreen.js';
+import { get } from 'svelte/store';
+import { fullscreenMode } from '../../src/svelte/stores/hudStore.js';
+import { reserveFullscreenEscape, toggleGameFullscreen } from '../../src/ui/fullscreen.js';
 
 async function createPeer(role) {
   const store = await import(`../../src/svelte/stores/modalStore.js?${role}`);
   const calls = [];
-  const leaveFullscreen = reserveFullscreenEscape({
+  const locked = await reserveFullscreenEscape({
     async lock(keys) { calls.push(keys); },
     unlock() { calls.push('unlock'); }
   });
   return {
-    calls, leaveFullscreen,
+    calls, locked,
     auction: patch => store.updateModalSlice('auction', patch),
     canPass: () => store.canPassAuction(store.getModalSlice('auction')),
     modalOpen: store.isAnyModalOpen
   };
 }
 
-test('host and guest keep Escape through auction updates until leaving fullscreen', async () => {
+test('host and guest keep Escape through independent auction updates', async () => {
   const host = await createPeer('host');
   const guest = await createPeer('guest');
   host.auction({ visible: true, isSeller: true });
@@ -32,18 +34,28 @@ test('host and guest keep Escape through auction updates until leaving fullscree
   host.auction({ visible: false });
   assert.equal(host.modalOpen(), false);
   assert.deepEqual(host.calls, [['Escape']]);
-  host.leaveFullscreen();
-  assert.deepEqual(host.calls, [['Escape'], 'unlock']);
+  assert.equal(host.locked, true);
+  assert.equal(guest.locked, true);
   assert.deepEqual(guest.calls, [['Escape']]);
-  guest.leaveFullscreen();
 });
 
-test('unsupported or denied keyboard lock does not interrupt fullscreen', async () => {
-  assert.equal(reserveFullscreenEscape(undefined), undefined);
-  const leaveFullscreen = reserveFullscreenEscape({
-    async lock() { throw new Error('Permission denied'); },
+test('Windows offers F11 before entering fullscreen when Vivaldi rejects Escape', async t => {
+  assert.equal(await reserveFullscreenEscape(undefined), false);
+  const keyboard = {
+    async lock() { throw new DOMException('lock() request could not be registered.', 'InvalidStateError'); },
     unlock() {}
+  };
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const requestFullscreen = t.mock.fn();
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { platform: 'Win32', keyboard } });
+  globalThis.document = { documentElement: { requestFullscreen } };
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.navigator;
+    if (original) Object.defineProperty(globalThis, 'navigator', original);
+    fullscreenMode.set('windowed');
   });
-  await Promise.resolve();
-  leaveFullscreen();
+  assert.equal(await toggleGameFullscreen(), false);
+  assert.equal(get(fullscreenMode), 'offer-f11');
+  assert.equal(requestFullscreen.mock.callCount(), 0);
 });

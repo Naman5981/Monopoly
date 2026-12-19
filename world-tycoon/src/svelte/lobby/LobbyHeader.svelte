@@ -6,7 +6,7 @@
   import { hudStore } from '../stores/hudStore.js';
   import { lobbyStore } from '../stores/lobbyStore.js';
   import { BUILD_CONFIG, isLocalDevEnvironment } from '../../game/buildConfig.js';
-  import { isDocumentFullscreen, toggleFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
+  import { isDocumentFullscreen, toggleGameFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
 
   let confirmReset = $state(false);
   let resetTimer = null;
@@ -139,7 +139,7 @@
     <button
       id="btn-lobby-fullscreen"
       type="button"
-      onclick={() => toggleFullscreen()}
+      onclick={toggleGameFullscreen}
       class="h-[38px] w-[38px] rounded-full bg-white hover:bg-slate-50 text-slate-800 shadow-md border-2 border-white flex items-center justify-center flex-shrink-0 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
       title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
       aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}

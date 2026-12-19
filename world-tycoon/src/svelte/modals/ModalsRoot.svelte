@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
-  import { isDocumentFullscreen, reserveFullscreenEscape, subscribeFullscreenChange, toggleFullscreen } from '../../ui/fullscreen.js';
+  import { isDocumentFullscreen, subscribeFullscreenChange, toggleFullscreen } from '../../ui/fullscreen.js';
+  import { fullscreenMode } from '../stores/hudStore.js';
   import { isAnyModalOpen } from '../stores/modalStore.js';
   import BuyoutModal from './BuyoutModal.svelte';
   import InspectorModal from './InspectorModal.svelte';
@@ -20,12 +21,20 @@
   import MonopolyCelebrationModal from './MonopolyCelebrationModal.svelte';
   import EditNameModal from './EditNameModal.svelte';
 
-  let fullscreen = $state(isDocumentFullscreen());
-  onMount(() => subscribeFullscreenChange(active => fullscreen = active));
+  onMount(() => subscribeFullscreenChange(active => {
+    if (active) return;
+    if ($fullscreenMode === 'locked') navigator.keyboard.unlock();
+    fullscreenMode.set('windowed');
+  }));
 
-  $effect(() => {
-    if (fullscreen) return reserveFullscreenEscape(navigator.keyboard);
-  });
+  function dismissFullscreenHint() {
+    if ($fullscreenMode === 'offer-f11') fullscreenMode.set('windowed');
+  }
+
+  async function enterWithoutEscape() {
+    dismissFullscreenHint();
+    if (await toggleFullscreen()) fullscreenMode.set('browser-escape');
+  }
 
   function handleFullscreenEscape(event) {
     if (event.key !== 'Escape' || !isDocumentFullscreen()) return;
@@ -35,7 +44,17 @@
   }
 </script>
 
-<svelte:window onkeydowncapture={handleFullscreenEscape} />
+<svelte:window onkeydowncapture={handleFullscreenEscape} onresize={dismissFullscreenHint} />
+
+{#if $fullscreenMode === 'offer-f11'}
+  <aside class="wt-modal-card fixed top-4 left-1/2 -translate-x-1/2 z-[9999] p-4 max-w-sm pointer-events-auto text-sm" aria-label="Fullscreen options">
+    <p role="status">Press <strong>F11</strong> for fullscreen with Esc to pass or dismiss dialogs. In game fullscreen, your browser uses Esc to exit.</p>
+    <div class="flex gap-3 mt-3">
+      <button class="wt-btn-secondary px-3 py-2 rounded-lg" onclick={enterWithoutEscape}>Use game fullscreen</button>
+      <button class="px-3 py-2" onclick={dismissFullscreenHint}>Dismiss</button>
+    </div>
+  </aside>
+{/if}
 
 <div class="game-modals-svelte-root">
   <BuyoutModal />

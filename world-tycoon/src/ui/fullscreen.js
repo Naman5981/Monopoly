@@ -3,12 +3,38 @@
  * Cross-browser Fullscreen API helper with resize sync and iOS Safari fallback hint.
  */
 
-export function reserveFullscreenEscape(keyboard) {
-  if (!keyboard?.lock || !keyboard.unlock) return;
-  keyboard.lock(['Escape']).catch(() => {
-    // Browsers may deny Keyboard Lock. Auction Pass also accepts P.
-  });
-  return () => keyboard.unlock();
+import { fullscreenMode } from '../svelte/stores/hudStore.js';
+
+export async function reserveFullscreenEscape(keyboard) {
+  if (!keyboard?.lock || !keyboard.unlock) return false;
+  try {
+    await keyboard.lock(['Escape']);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function toggleGameFullscreen() {
+  if (isDocumentFullscreen()) return toggleFullscreen();
+  const keyboard = navigator.keyboard;
+  if (navigator.platform.startsWith('Win')) {
+    if (!await reserveFullscreenEscape(keyboard)) {
+      fullscreenMode.set('offer-f11');
+      return false;
+    }
+    if (!await toggleFullscreen()) {
+      keyboard.unlock();
+      return false;
+    }
+    fullscreenMode.set('locked');
+    return true;
+  }
+  if (!await toggleFullscreen()) return false;
+  const locked = await reserveFullscreenEscape(keyboard);
+  if (isDocumentFullscreen()) fullscreenMode.set(locked ? 'locked' : 'browser-escape');
+  else if (locked) keyboard.unlock();
+  return isDocumentFullscreen();
 }
 
 export function isDocumentFullscreen() {

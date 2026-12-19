@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { hudStore } from '../stores/hudStore.js';
   import { BUILD_CONFIG, isLocalDevEnvironment } from '../../game/buildConfig.js';
-  import { isDocumentFullscreen, toggleFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
+  import { isDocumentFullscreen, toggleGameFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
 
   let state = $state({});
   let mobileMenuOpen = $state(false);
@@ -287,7 +287,7 @@
     <button
       id="btn-hud-fullscreen"
       type="button"
-      onclick={() => toggleFullscreen()}
+      onclick={toggleGameFullscreen}
       class="hud-circle-icon-btn transition-transform duration-150 ease-out active:scale-[0.96]"
       title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
       aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}

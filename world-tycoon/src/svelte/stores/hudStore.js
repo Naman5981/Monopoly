@@ -81,6 +81,7 @@ const initialHudState = {
 };
 
 export const hudStore = writable(initialHudState);
+export const fullscreenMode = writable('windowed');
 
 if (typeof document !== 'undefined') {
   hudStore.subscribe((s) => {
