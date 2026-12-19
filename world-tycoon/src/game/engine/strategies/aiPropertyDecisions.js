@@ -35,6 +35,8 @@ import {
 } from '../../../ui/modals.js';
 import { networkState, broadcastAction, broadcastFullGameState } from '../../../network/p2p.js';
 import { scheduleSoldPropertiesAuction } from '../auction.js';
+import { getBotAuctionProfile } from './aiAuctionDecisions.js';
+import { recordMatchStat } from '../../matchStats.js';
 
 const lastBotBuyoutTurn = {};
 
@@ -67,10 +69,15 @@ export function shouldAIBuyoutTile(playerIdx, tile, st, buyoutCost) {
   if (winsBySets || winsByLine) {
     return player.cash >= buyoutCost;
   }
-  if (player.cash < buyoutCost + 600000) return false;
+  const profile = getBotAuctionProfile(player, playerIdx);
+  const buyoutCushion = profile.id === 'shark' ? 400000
+    : profile.id === 'high_roller' ? 500000
+      : profile.id === 'bluffer' ? 550000 : 650000;
+  if (player.cash < buyoutCost + buyoutCushion) return false;
 
   const currentTurn = Math.max(gameState.turnNumber || 0, gameState.netWorthHistory?.length || 0);
-  const buyoutCooldown = player.cash >= buyoutCost + 1800000 ? 3 : 6;
+  const baseCooldown = player.cash >= buyoutCost + 1800000 ? 3 : 6;
+  const buyoutCooldown = profile.id === 'shark' ? Math.max(2, baseCooldown - 1) : baseCooldown;
   if (lastBotBuyoutTurn[playerIdx] && (currentTurn - lastBotBuyoutTurn[playerIdx] < buyoutCooldown)) {
     return false;
   }
@@ -154,6 +161,7 @@ export async function handleAIDebtorLiquidation(playerIdx, player, owner, rent, 
         gameState.players[playerIdx] !== player || gameState.players[resolvedOwnerIdx] !== owner) return;
     player.cash -= rent;
     owner.cash += rent;
+    recordMatchStat(playerIdx, 'rentPaid', rent);
     logEvent(`💸 <strong>${player.name}</strong> settled <strong>${fmtMoney(rent)}</strong> rent to <strong>${owner.name}</strong>.`);
     renderCornerHUDs();
 
@@ -190,11 +198,23 @@ function isStrategicMonopolyTile(playerIdx, tile) {
 
 export function getAICityPurchaseReserve(playerIdx, tile) {
   if (isStrategicMonopolyTile(playerIdx, tile)) return 20000;
-  return BOARD_TILES.some(t => gameState.properties[t.id]?.owner === playerIdx) ? 50000 : 100000;
+  const player = gameState.players?.[playerIdx];
+  const profile = player ? getBotAuctionProfile(player, playerIdx) : null;
+  const ownsAny = BOARD_TILES.some(t => gameState.properties[t.id]?.owner === playerIdx);
+  const base = ownsAny ? 50000 : 100000;
+  if (profile?.id === 'shark') return Math.round(base * 0.6);
+  if (profile?.id === 'high_roller' && (tile?.price || 0) >= 350000) return Math.round(base * 0.5);
+  if (profile?.id === 'calculated') return Math.round(base * 1.4);
+  return base;
 }
 
 export function getAIOwnedCityUpgradeReserve(playerIdx, tile) {
-  return ownsFullColorGroup(playerIdx, tile.group) ? 75000 : 200000;
+  const player = gameState.players?.[playerIdx];
+  const profile = player ? getBotAuctionProfile(player, playerIdx) : null;
+  const base = ownsFullColorGroup(playerIdx, tile.group) ? 75000 : 200000;
+  if (profile?.id === 'high_roller' || profile?.id === 'shark') return Math.round(base * 0.75);
+  if (profile?.id === 'calculated') return Math.round(base * 1.25);
+  return base;
 }
 
 export async function handleAICityDecision(playerIdx, tile, isDoubles) {
@@ -272,6 +292,7 @@ export async function handleAIBuyoutDecision(playerIdx, tile, st, buyoutCost, is
     if (prevOwner) prevOwner.cash += sellerPayout;
     st.owner = playerIdx;
     st.takeoverCount = (st.takeoverCount || 0) + 1;
+    recordMatchStat(playerIdx, 'buyouts', 1);
 
     playSFX('takeover', 1.0, getTileWorldPosition(tile.id));
     animateBuyoutHostileStamp(tile.name, player.name, prevOwner ? prevOwner.name : 'Opponent');

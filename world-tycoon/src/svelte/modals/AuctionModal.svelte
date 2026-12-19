@@ -10,6 +10,13 @@
   hudStore.subscribe(val => { hud = val || {}; });
 
   const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isUrgent = $derived(typeof state.secondsLeft === 'number' && state.secondsLeft <= 2 && state.secondsLeft > 0);
+  const bidTagMeta = $derived.by(() => {
+    if (state.lastBidTag === 'jump') return { label: '⚡ JUMP BID', cls: 'bg-orange-500/20 text-orange-300 border-orange-400/50' };
+    if (state.lastBidTag === 'bluff') return { label: '🎭 BLUFF?', cls: 'bg-violet-500/20 text-violet-300 border-violet-400/50' };
+    if (state.lastBidTag === 'last') return { label: '🔥 LAST SECOND!', cls: 'bg-rose-500/25 text-rose-300 border-rose-400/60' };
+    return null;
+  });
 
   function onBid(amt) {
     if (isSubmitting) return;
@@ -57,7 +64,7 @@
 >
   <div
     id="modal-auction-card"
-    class="w-full rounded-3xl p-3.5 sm:p-4 shadow-2xl flex flex-col gap-2.5 select-none font-ui pointer-events-auto backdrop-blur-xs border-2 {isDarkTheme ? 'bg-slate-950/95 border-amber-500/80 text-white' : 'bg-white border-amber-300 text-slate-900'}"
+    class="w-full rounded-3xl p-3.5 sm:p-4 shadow-2xl flex flex-col gap-2.5 select-none font-ui pointer-events-auto backdrop-blur-xs border-2 transition-colors {isUrgent ? 'border-rose-500/90 shadow-rose-500/25' : (isDarkTheme ? 'border-amber-500/80' : 'border-amber-300')} {isDarkTheme ? 'bg-slate-950/95 text-white' : 'bg-white text-slate-900'}"
   >
     <!-- Header with Amber Gradient Ramp -->
     <div class="flex items-center justify-between gap-2 border-b pb-2 {isDarkTheme ? 'border-white/10' : 'border-slate-100'}">
@@ -96,6 +103,11 @@
             <span id="auction-high-bidder" class="text-xs font-mono font-black px-2 py-0.5 rounded-full border shadow-2xs {state.isLeading ? (isDarkTheme ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40 motion-safe:animate-pulse' : 'bg-emerald-50 text-emerald-800 border-emerald-200 motion-safe:animate-pulse') : (isDarkTheme ? 'bg-slate-800 text-slate-300 border-white/10' : 'bg-white text-slate-700 border-slate-200')}">
               {state.isLeading ? 'Leading: YOU' : (state.hasBids ? `Leading: ${state.highBidderName}` : 'Opening Reserve')}
             </span>
+            {#if bidTagMeta && state.hasBids}
+              <span class="text-[10px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded-full border motion-safe:animate-pulse {bidTagMeta.cls}">
+                {bidTagMeta.label}
+              </span>
+            {/if}
           </div>
         </div>
 

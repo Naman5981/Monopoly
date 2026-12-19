@@ -397,6 +397,7 @@ export function resetGameStateForNewMatch(count) {
   gameState.doublesCount = 0;
   gameState.auction = null;
   gameState.botAuctionProfiles = {};
+  gameState.matchStats = {};
   gameState.pendingBuyTile = null;
   gameState.pendingDoubles = false;
   gameState.upgradesThisVisit = 0;

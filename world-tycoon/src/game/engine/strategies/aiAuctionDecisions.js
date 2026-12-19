@@ -255,6 +255,7 @@ export function evaluateBotAuctionBid(bot, botIdx, rng = Math.random) {
     if (bluffBid !== null) {
       if (!auction.botBluffCounts) auction.botBluffCounts = {};
       auction.botBluffCounts[botIdx] = (auction.botBluffCounts[botIdx] || 0) + 1;
+      auction.pendingBotBidTag = 'bluff';
       return bluffBid;
     }
   }

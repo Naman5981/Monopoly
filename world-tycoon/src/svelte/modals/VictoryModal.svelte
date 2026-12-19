@@ -161,6 +161,20 @@
           </div>
         </div>
 
+        {#if state.awards?.length > 0}
+          <div class="wt-divider-t pt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {#each state.awards as award (award.id)}
+              <div class="wt-subtle-card rounded-2xl p-2.5 flex flex-col gap-0.5 border" style="border-color: {award.colorHex}44;">
+                <div class="text-[10px] font-black uppercase tracking-[0.06em]" style="color: {award.colorHex};">
+                  {award.icon} {award.title}
+                </div>
+                <div class="text-xs font-extrabold truncate">{award.playerName}</div>
+                <div class="wt-muted text-[11px] font-medium truncate">{award.detail}</div>
+              </div>
+            {/each}
+          </div>
+        {/if}
+
         {#if hasChart}
           <div class="wt-divider-t pt-3">
             <NetWorthChart chart={state.historyChart} spotlightIdx={hoveredPlayerIdx} />

@@ -7,6 +7,7 @@ import { GROUP_META } from '../../game/data.js';
 import { gameState } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
 import { playSFX } from '../../game/audio.js';
+import { recordMatchStat } from '../../game/matchStats.js';
 import { networkState, broadcastAction, broadcastFullGameState } from '../../network/p2p.js';
 import {
   populateCityPreview3DScene,
@@ -159,6 +160,7 @@ export function confirmBuyoutCity() {
   }
   st.owner = pIdx;
   st.takeoverCount = (st.takeoverCount || 0) + 1;
+  recordMatchStat(pIdx, 'buyouts', 1);
 
   playSFX('takeover', 1.0, getTileWorldPosition(tile.id));
   fireConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.4, 45);

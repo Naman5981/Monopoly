@@ -14,6 +14,7 @@ import { setMonopolyTileHighlights, setMonopolyThreatBeacon, resetCameraView } f
 import { fireConfettiBurst, spawnAnimatedReaction, startVictoryCelebration, stopVictoryCelebration } from '../../three/effects.js';
 import { logEvent } from '../hud.js';
 import { buildNetWorthChartData } from './leaderboard.js';
+import { buildMatchAwards } from '../../game/matchStats.js';
 import { engineCallbacks, closeAllGameModals, isLobbyScreenActive } from './common.js';
 import { ARCHETYPES } from '../setup.js';
 import { animateModalPunchIn } from '../anim.js';
@@ -127,6 +128,7 @@ export function showVictoryModal(winner, victoryDetails = null) {
     finalCashFormatted: fmtMoney(winnerObj.cash || 0),
     empireCitiesCount: `${winnerPropertyCount} Cities`,
     standings: rankedStandings,
+    awards: buildMatchAwards(),
     multiplayerStatus: '',
     playAgainText: 'PLAY AGAIN',
     playAgainDisabled: false

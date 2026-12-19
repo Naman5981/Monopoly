@@ -12,6 +12,7 @@ import { fmtMoney } from '../../utils.js';
 import { playSFX } from '../../audio.js';
 import { getTileWorldPosition } from '../../../three/board/coords.js';
 import { quoteCityPrice } from '../../economyBoost.js';
+import { recordMatchStat } from '../../matchStats.js';
 import { calculateTileRent, isTeammate, getTeamMembers } from '../../rules.js';
 import { showBotCallout } from '../../botCallouts.js';
 import {
@@ -268,6 +269,7 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
     if (isResponsible) {
       player.cash -= rent;
       owner.cash += rent;
+      recordMatchStat(playerIdx, 'rentPaid', rent);
       if (displayedCash) {
         displayedCash[playerIdx] = player.cash;
         displayedCash[st.owner] = owner.cash;

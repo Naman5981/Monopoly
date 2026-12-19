@@ -22,8 +22,18 @@ import {
   getBotAuctionDelayMs,
   resetAuctionAIMemory
 } from './strategies/aiAuctionDecisions.js';
+import { recordMatchStat } from '../matchStats.js';
 
 export { evaluateBotAuctionBid, resetAuctionAIMemory };
+
+let lastUrgencyStep = -1;
+
+function resolveBidTag(auction, delta, explicitTag = null) {
+  if (explicitTag) return explicitTag;
+  if (auction.secondsLeft <= 2.0 && auction.hasBids) return 'last';
+  if (auction.increments && delta >= auction.increments[2]) return 'jump';
+  return null;
+}
 
 let auctionTimerInterval = null;
 let botBidTimeouts = [];
@@ -165,8 +175,10 @@ export function startNextAuctionFromQueue() {
     increments,
     secondsLeft: 5.0,
     passedPlayerIndices: new Set(),
-    botBluffCounts: {}
+    botBluffCounts: {},
+    lastBidTag: null
   };
+  lastUrgencyStep = -1;
 
   syncAuctionModalUI();
 
@@ -256,7 +268,8 @@ export function syncAuctionModalUI() {
     ],
     optionsAffordable: [canAffordOpt1, canAffordOpt2, canAffordOpt3],
     canBid: !isSeller && !isLeading && !hasPassed && (canAffordOpt1 || canAffordOpt2 || canAffordOpt3),
-    queueProgress: queueProgressText
+    queueProgress: queueProgressText,
+    lastBidTag: a.lastBidTag || null
   });
 }
 
@@ -274,6 +287,16 @@ export function startAuctionCountdownTimer() {
     }
 
     gameState.auction.secondsLeft -= (TICK_MS / 1000);
+
+    // Gavel urgency pulse ramp below 2.0s (2.0, 1.5, 1.0, 0.5)
+    if (gameState.auction.secondsLeft > 0 && gameState.auction.secondsLeft <= 2.0) {
+      const step = Math.ceil(gameState.auction.secondsLeft * 2);
+      if (step !== lastUrgencyStep) {
+        lastUrgencyStep = step;
+        const urgencyVol = 0.25 + (4 - step) * 0.12;
+        playSFX('gavel', urgencyVol);
+      }
+    }
 
     const concludeThreshold = (networkState.isMultiplayer && networkState.isHost) ? -0.8 : 0;
     if (gameState.auction.secondsLeft <= concludeThreshold) {
@@ -298,6 +321,7 @@ export function resetAuctionTimer() {
   if (gameState.auction) {
     gameState.auction.secondsLeft = 5.0;
   }
+  lastUrgencyStep = -1;
   startAuctionCountdownTimer();
   if (!networkState.isMultiplayer || networkState.isHost) {
     scheduleBotAuctionBids();
@@ -308,8 +332,9 @@ export function resetAuctionTimer() {
  * Places a bid on the active auction.
  * @param {number} bidAmount
  * @param {number} [playerIdx]
+ * @param {string|null} [explicitTag]
  */
-export function placeAuctionBid(bidAmount, playerIdx = null) {
+export function placeAuctionBid(bidAmount, playerIdx = null, explicitTag = null) {
   const a = gameState.auction;
   if (!a || !a.active) return false;
 
@@ -326,12 +351,16 @@ export function placeAuctionBid(bidAmount, playerIdx = null) {
   if (bidAmount <= a.currentBid) return false;
   if (bidder.cash < bidAmount) return false;
 
+  const bidDelta = bidAmount - a.currentBid;
+  const bidTag = resolveBidTag(a, bidDelta, explicitTag);
+
   // In multiplayer, if guest peer, forward bid to Host for authoritative validation
   if (networkState.isMultiplayer && !networkState.isHost) {
     broadcastAction('ACTION_AUCTION_BID', {
       tileId: a.tile.id,
       bidAmount,
-      bidderIdx
+      bidderIdx,
+      bidTag
     });
     return true;
   }
@@ -339,9 +368,13 @@ export function placeAuctionBid(bidAmount, playerIdx = null) {
   a.currentBid = bidAmount;
   a.highBidderIdx = bidderIdx;
   a.hasBids = true;
+  a.lastBidTag = bidTag;
   a.passedPlayerIndices.delete(bidderIdx);
+  if (bidTag === 'bluff') {
+    recordMatchStat(bidderIdx, 'auctionBluffs', 1);
+  }
 
-  playSFX('cash');
+  playSFX(bidTag === 'jump' ? 'gavel' : 'cash');
   logEvent(`🔨 <strong>${bidder.name}</strong> raised bid to <strong>${fmtMoney(bidAmount)}</strong> on <strong>${a.tile.name}</strong>! Timer reset to 5s.`);
 
   resetAuctionTimer();
@@ -352,7 +385,8 @@ export function placeAuctionBid(bidAmount, playerIdx = null) {
       tileId: a.tile.id,
       bidAmount,
       bidderIdx,
-      secondsLeft: 5.0
+      secondsLeft: 5.0,
+      bidTag
     });
     broadcastFullGameState();
   }
@@ -433,10 +467,13 @@ function scheduleBotAuctionBids() {
 
     const timeout = setTimeout(() => {
       if (!gameState.auction || !gameState.auction.active) return;
+      gameState.auction.pendingBotBidTag = null;
       const chosenBid = evaluateBotAuctionBid(p, idx);
+      const pendingTag = gameState.auction.pendingBotBidTag || null;
+      gameState.auction.pendingBotBidTag = null;
       if (chosenBid !== null && chosenBid > gameState.auction.currentBid) {
         const auctionTile = gameState.auction.tile;
-        if (placeAuctionBid(chosenBid, idx)) {
+        if (placeAuctionBid(chosenBid, idx, pendingTag)) {
           showBotCallout('auction', idx, { tile: auctionTile, amount: chosenBid });
         }
       } else {
@@ -471,6 +508,7 @@ export function concludeCurrentAuction() {
       propState.level = 0;
       propState.mortgaged = false;
       winner.cash -= a.currentBid;
+      recordMatchStat(a.highBidderIdx, 'highestAuctionWin', a.currentBid);
       if (displayedCash) {
         displayedCash[a.highBidderIdx] = winner.cash;
       }
@@ -551,8 +589,10 @@ export function applyAuctionStartFromHost(msg) {
     increments,
     secondsLeft: typeof msg.secondsLeft === 'number' ? msg.secondsLeft : 5.0,
     passedPlayerIndices: new Set(),
-    botBluffCounts: {}
+    botBluffCounts: {},
+    lastBidTag: null
   };
+  lastUrgencyStep = -1;
 
   syncAuctionModalUI();
   playSFX('hop');
@@ -568,9 +608,14 @@ export function applyAuctionBidFromHost(msg) {
   if (!a || !a.active) return;
   if (typeof msg.bidAmount !== 'number') return;
 
+  const delta = msg.bidAmount - a.currentBid;
+  a.lastBidTag = resolveBidTag(a, delta, msg.bidTag || null);
   a.currentBid = msg.bidAmount;
   a.highBidderIdx = typeof msg.bidderIdx === 'number' ? msg.bidderIdx : a.highBidderIdx;
   a.hasBids = true;
+  if (a.lastBidTag === 'bluff' && typeof msg.bidderIdx === 'number') {
+    recordMatchStat(msg.bidderIdx, 'auctionBluffs', 1);
+  }
   if (typeof msg.bidderIdx === 'number') {
     a.passedPlayerIndices.delete(msg.bidderIdx);
   }
@@ -620,6 +665,7 @@ export function applyAuctionConcludeFromHost(msg) {
       propState.level = 0;
       propState.mortgaged = false;
       winner.cash -= (msg.winningBid || 0);
+      recordMatchStat(msg.winnerIdx, 'highestAuctionWin', msg.winningBid || 0);
       if (displayedCash) {
         displayedCash[msg.winnerIdx] = winner.cash;
       }
