@@ -34,7 +34,10 @@ const SCENARIO_TEMPLATES = {
   auction: [
     ({ city, amt }) => `${city} chahiye toh ${amt} se zyada lagao!`,
     ({ city }) => `Poori raat bid kar sakta hoon ${city} pe!`,
-    ({ city }) => `Sold! ${city} pe toh mera hi naam likha hai.`
+    ({ city }) => `Sold! ${city} pe toh mera hi naam likha hai.`,
+    ({ city, amt }) => `Risk toh lena padega—${amt} on ${city}!`,
+    ({ city }) => `Bada jump! ${city} itne saste mein nahi jaayega.`,
+    ({ city }) => `All in vibes for ${city}, boss!`
   ],
   buy: [
     ({ city }) => `${city} locked in! Ab yahan mera raaj chalega.`,

@@ -16,9 +16,15 @@ import assert from 'node:assert/strict';
 import { setupBrowserMocks } from './setup.js';
 setupBrowserMocks();
 
-import { gameState } from '../src/game/state.js';
+import { gameState, matchSettings } from '../src/game/state.js';
 import { networkState } from '../src/network/p2pState.js';
 import { BOARD_TILES } from '../src/game/data.js';
+import {
+  AUCTION_ARCHETYPES,
+  getBotAuctionProfile,
+  resetAuctionAIMemory,
+  getBotAuctionDelayMs
+} from '../src/game/engine/strategies/aiAuctionDecisions.js';
 import {
   calculateAuctionBidIncrements,
   calculateAuctionReservePrice,
@@ -76,6 +82,8 @@ describe('Sold Property Public Auction System (/bug-hunter /web-games)', () => {
 
     networkState.isMultiplayer = false;
     networkState.isHost = false;
+    matchSettings.teamMode = false;
+    resetAuctionAIMemory();
   });
 
   afterEach(() => {
@@ -274,6 +282,79 @@ describe('Sold Property Public Auction System (/bug-hunter /web-games)', () => {
       assert.ok(decision !== null);
       assert.ok(decision > gameState.auction.currentBid);
       assert.ok(wealthyBot.cash >= decision);
+    });
+
+    it('randomizes bot archetype once per match and keeps it consistent until reset', () => {
+      const bot = gameState.players[2];
+      const first = getBotAuctionProfile(bot, 2, () => 0.0);
+      const second = getBotAuctionProfile(bot, 2, () => 0.99);
+      assert.equal(first.id, second.id);
+
+      resetAuctionAIMemory();
+      const afterReset = getBotAuctionProfile(bot, 2, () => 0.99);
+      assert.equal(afterReset.id, 'calculated');
+    });
+
+    it('does not outbid its own leading teammate in Team Mode', () => {
+      matchSettings.teamMode = true;
+      gameState.players[1].teamId = 0;
+      gameState.players[2].teamId = 0;
+      gameState.auction.hasBids = true;
+      gameState.auction.highBidderIdx = 1;
+
+      const decision = evaluateBotAuctionBid(gameState.players[2], 2);
+      assert.equal(decision, null);
+    });
+
+    it('uses aggressive jump bids (increment 2) on strategic auctions when RNG favors risk', () => {
+      const cityTile = BOARD_TILES.find(t => t.price >= 350000 && t.price <= 410000 && t.type === 'city');
+      startSoldPropertiesAuctionSequence([cityTile], 0, false);
+      const groupTiles = BOARD_TILES.filter(t => t.group === cityTile.group && t.id !== cityTile.id);
+      groupTiles.forEach(t => { gameState.properties[t.id].owner = 2; });
+      const wealthyBot = { id: 2, name: 'SharkBot', cash: 2500000, isAI: true, bankrupt: false, auctionArchetype: 'shark' };
+
+      const bid = evaluateBotAuctionBid(wealthyBot, 2, () => 0.1);
+      assert.equal(bid, gameState.auction.currentBid + gameState.auction.increments[2]);
+    });
+
+    it('drops cash reserve to $0 on match-winning monopoly tiles (all-in)', () => {
+      const cityTile = BOARD_TILES.find(t => t.price >= 350000 && t.price <= 410000 && t.type === 'city');
+      startSoldPropertiesAuctionSequence([cityTile], 0, false);
+      matchSettings.monopolySetsToWin = 1;
+      const groupTiles = BOARD_TILES.filter(t => t.group === cityTile.group && t.id !== cityTile.id);
+      groupTiles.forEach(t => { gameState.properties[t.id].owner = 2; });
+      const nextMin = gameState.auction.currentBid + gameState.auction.increments[0];
+      const allInBot = { id: 2, name: 'AllInBot', cash: nextMin, isAI: true, bankrupt: false };
+
+      const bid = evaluateBotAuctionBid(allInBot, 2, () => 0.9);
+      assert.equal(bid, nextMin);
+      matchSettings.monopolySetsToWin = 3;
+    });
+
+    it('caps bluff raises per auction so bots do not infinitely bluff on unrelated tiles', () => {
+      const cityTile = BOARD_TILES.find(t => t.price >= 350000 && t.price <= 410000 && t.type === 'city');
+      startSoldPropertiesAuctionSequence([cityTile], 0, false);
+      const bot = { id: 2, name: 'BluffBot', cash: 1200000, isAI: true, bankrupt: false, auctionArchetype: 'bluffer' };
+      // Force valuation below currentBid so only bluff path triggers
+      gameState.auction.currentBid = Math.round(cityTile.price * 0.95);
+      // Mock already-exhausted bluff count vs fresh bluff
+      gameState.auction.botBluffCounts = { 2: 0 };
+      const bluff1 = evaluateBotAuctionBid(bot, 2, () => 0.05);
+      assert.ok(bluff1 !== null);
+      assert.equal(gameState.auction.botBluffCounts[2], 1);
+
+      gameState.auction.currentBid = Math.round(cityTile.price * 0.95);
+      gameState.auction.botBluffCounts[2] = 2;
+      const blockedBluff = evaluateBotAuctionBid(bot, 2, () => 0.05);
+      assert.equal(blockedBluff, null);
+    });
+
+    it('keeps snap, normal, and late-snipe delays strictly below the 5s auction timer', () => {
+      const wealthyBot = { id: 2, name: 'WealthyBot', cash: 3000000, isAI: true, bankrupt: false };
+      const snapDelay = getBotAuctionDelayMs(wealthyBot, 2, gameState.auction, () => 0.1);
+      const snipeDelay = getBotAuctionDelayMs(wealthyBot, 2, gameState.auction, () => 0.95);
+      assert.ok(snapDelay >= 260 && snapDelay < 5000);
+      assert.ok(snipeDelay >= 1800 && snipeDelay <= 3200);
     });
   });
 

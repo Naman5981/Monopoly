@@ -396,6 +396,7 @@ export function resetGameStateForNewMatch(count) {
   gameState.turnTimeLeft = matchSettings.turnDuration || 15;
   gameState.doublesCount = 0;
   gameState.auction = null;
+  gameState.botAuctionProfiles = {};
   gameState.pendingBuyTile = null;
   gameState.pendingDoubles = false;
   gameState.upgradesThisVisit = 0;

@@ -17,7 +17,13 @@ import { checkAndTriggerMonopoly } from '../../ui/modals/victory.js';
 import { engineCallbacks } from '../../ui/modals/common.js';
 import { updateModalSlice } from '../../svelte/stores/modalStore.js';
 import { cancelAllGameTimers } from './turnCycle.js';
-import { checkNearMonopolyGroup, isTeammate } from '../rules.js';
+import {
+  evaluateBotAuctionBid,
+  getBotAuctionDelayMs,
+  resetAuctionAIMemory
+} from './strategies/aiAuctionDecisions.js';
+
+export { evaluateBotAuctionBid, resetAuctionAIMemory };
 
 let auctionTimerInterval = null;
 let botBidTimeouts = [];
@@ -158,7 +164,8 @@ export function startNextAuctionFromQueue() {
     isDoubles: meta.isDoubles,
     increments,
     secondsLeft: 5.0,
-    passedPlayerIndices: new Set()
+    passedPlayerIndices: new Set(),
+    botBluffCounts: {}
   };
 
   syncAuctionModalUI();
@@ -404,34 +411,7 @@ export function passAuctionBid(playerIdx = null) {
 }
 
 /**
- * Evaluates whether an AI bot should bid and which of the 3 increment buttons to select.
- * @param {Object} bot
- * @param {number} botIdx
- * @returns {number|null} The chosen new bid amount, or null if passing
- */
-export function evaluateBotAuctionBid(bot, botIdx) {
-  const a = gameState.auction;
-  if (!a?.active || !a.tile || bot.bankrupt || botIdx === a.sellerIdx ||
-      botIdx === a.highBidderIdx || a.passedPlayerIndices?.has(botIdx)) return null;
-
-  const tile = a.tile;
-  const ownSet = checkNearMonopolyGroup(botIdx, tile.group);
-  const completesSet = ownSet.missingTile?.id === tile.id;
-  const blocksSet = gameState.players.some((opponent, idx) =>
-    opponent && !opponent.bankrupt && idx !== botIdx && idx !== a.sellerIdx &&
-    !isTeammate(botIdx, idx) && checkNearMonopolyGroup(idx, tile.group).missingTile?.id === tile.id);
-  const strategic = completesSet || blocksSet;
-  const multiple = completesSet ? 1.75 : blocksSet ? 1.50 : ownSet.ownedCount > 0 ? 1.32 : 1;
-  const liquidityBonus = Math.min(0.35, Math.max(0, bot.cash - 1200000) / 5000000);
-  const festivalBonus = gameState.properties[tile.id]?.festivalBoost ? 0.40 : 0;
-  const valuation = Math.round((tile.price || 120000) * (multiple + liquidityBonus + festivalBonus));
-  const reserve = strategic ? 100000 : 300000;
-  const bid = a.currentBid + a.increments[0];
-  return bid <= Math.min(valuation, bot.cash - reserve) ? bid : null;
-}
-
-/**
- * Schedules AI bot bids with responsive decision jitter so bots aren't starved in multiplayer.
+ * Schedules AI bot bids with dynamic snap, normal, or late-snipe reaction timing.
  */
 function scheduleBotAuctionBids() {
   botBidTimeouts.forEach(t => clearTimeout(t));
@@ -449,11 +429,7 @@ function scheduleBotAuctionBids() {
     if (!p.isAI || p.bankrupt || idx === a.sellerIdx || idx === a.highBidderIdx) return;
     if (a.passedPlayerIndices?.has(idx)) return;
 
-    // Fast reaction (320–750ms) for wealthy bots so rapid multiplayer bids don't starve them
-    const isWealthy = p.cash >= 2500000;
-    const jitterMs = isWealthy
-      ? (320 + Math.random() * 430)
-      : (450 + Math.random() * 500);
+    const jitterMs = getBotAuctionDelayMs(p, idx, a);
 
     const timeout = setTimeout(() => {
       if (!gameState.auction || !gameState.auction.active) return;
@@ -574,7 +550,8 @@ export function applyAuctionStartFromHost(msg) {
     isDoubles: Boolean(msg.isDoubles),
     increments,
     secondsLeft: typeof msg.secondsLeft === 'number' ? msg.secondsLeft : 5.0,
-    passedPlayerIndices: new Set()
+    passedPlayerIndices: new Set(),
+    botBluffCounts: {}
   };
 
   syncAuctionModalUI();
