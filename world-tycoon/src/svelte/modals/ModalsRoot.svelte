@@ -1,4 +1,7 @@
 <script>
+  import { onMount } from 'svelte';
+  import { isDocumentFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
+  import { reserveModalEscape } from '../stores/modalStore.js';
   import BuyoutModal from './BuyoutModal.svelte';
   import InspectorModal from './InspectorModal.svelte';
   import ChanceWheelModal from './ChanceWheelModal.svelte';
@@ -16,6 +19,16 @@
   import LeaderboardModal from './LeaderboardModal.svelte';
   import MonopolyCelebrationModal from './MonopolyCelebrationModal.svelte';
   import EditNameModal from './EditNameModal.svelte';
+
+  let fullscreen = $state(false);
+  onMount(() => {
+    fullscreen = isDocumentFullscreen();
+    return subscribeFullscreenChange(active => fullscreen = active);
+  });
+
+  $effect(() => {
+    if (fullscreen) return reserveModalEscape(navigator.keyboard);
+  });
 </script>
 
 <div class="game-modals-svelte-root">
