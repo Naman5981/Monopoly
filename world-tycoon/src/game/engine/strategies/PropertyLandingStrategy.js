@@ -255,15 +255,19 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
     showSpeechBubble(`Ouch! Paying ${fmtMoney(rent)} rent to ${owner.name}!`, 3000);
     logEvent(`💸 <strong>${player.name}</strong> landed on <strong>${tile.name}</strong> and owed <strong>${fmtMoney(rent)}</strong> rent to <strong>${owner.name}</strong>.`);
     const wasInMatch = gameState.gameStarted;
+    const recoveryGeneration = networkState.recoveryGeneration;
     gameState.isRentTransferring = true;
     gameState.pendingRentCreditor = st.owner;
     try {
       await animateRentTransferOnHUD(playerIdx, st.owner, rent, tile);
     } finally {
-      gameState.isRentTransferring = false;
-      gameState.pendingRentCreditor = null;
+      if (networkState.recoveryGeneration === recoveryGeneration) {
+        gameState.isRentTransferring = false;
+        gameState.pendingRentCreditor = null;
+      }
     }
 
+    if (networkState.recoveryGeneration !== recoveryGeneration) return;
     if ((wasInMatch && !gameState.gameStarted) ||
         gameState.players[playerIdx] !== player || gameState.players[st.owner] !== owner) return;
     if (isResponsible) {

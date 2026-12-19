@@ -4,18 +4,24 @@
  */
 
 import { describe, it, beforeEach } from 'node:test';
+import { EventEmitter } from 'node:events';
 import assert from 'node:assert/strict';
 import { setupBrowserMocks } from '../setup.js';
 setupBrowserMocks();
 
 import {
   handleHostReceivedMessage,
+  initHostPeerConnection,
+  hostRoom,
+  stopGuestLivenessMonitor,
+  isAuthorizedSender,
+  forceConvertDisconnectedSlotToAI,
   broadcastFullGameState,
   broadcastLobbySettings,
   broadcastReturnToLobby
 } from '../../src/network/p2pHost.js';
-import { handleGuestReceivedMessage } from '../../src/network/p2pGuest.js';
-import { networkState, networkCallbacks, registerNetworkCallbacks } from '../../src/network/p2pState.js';
+import { handleGuestReceivedMessage, joinRoom } from '../../src/network/p2pGuest.js';
+import { networkState, networkCallbacks, registerNetworkCallbacks, stopHostHeartbeat } from '../../src/network/p2pState.js';
 import { gameState, setupPlayers, matchSettings, lobbyPlayerCount, setLobbyPlayerCount, setLocalPlayerIdx } from '../../src/game/state.js';
 import { PLAYER_THEMES } from '../../src/game/data.js';
 
@@ -146,7 +152,77 @@ describe('P2P Host-Guest Lifecycle & State Sync', () => {
     });
   });
 
+  for (const room of ['TEST', 'NEXT']) {
+    it(`restores a saved TEST seat only in its original room when hosting ${room}`, async t => {
+      const originalPeer = globalThis.Peer;
+      globalThis.Peer = EventEmitter;
+      t.after(() => {
+        stopHostHeartbeat();
+        stopGuestLivenessMonitor();
+        globalThis.Peer = originalPeer;
+        networkState.peer = null;
+      });
+      const join = { type: 'GUEST_JOIN', name: 'Returning', reconnectToken: 'saved-seat' };
+      setupPlayers[1].isAI = false;
+      handleHostReceivedMessage({ peer: 'first', send() {} }, join);
+      assert.equal(setupPlayers[2].peerId, 'first');
+      forceConvertDisconnectedSlotToAI(2);
+      setupPlayers[1].isAI = true;
+      setupPlayers.splice(0, setupPlayers.length, ...structuredClone(setupPlayers));
+      const hosting = hostRoom(room);
+      networkState.peer.emit('open', 'host');
+      await hosting;
+      handleHostReceivedMessage({ peer: 'returning', send() {} }, join);
+      const expectedSeat = room === 'TEST' ? 2 : 1;
+      assert.equal(setupPlayers[expectedSeat].peerId, 'returning');
+      assert.equal(gameState.players[expectedSeat].peerId, 'returning');
+      assert.equal(JSON.stringify(setupPlayers).includes('saved-seat'), false);
+    });
+  }
+
+  it('keeps reconnect credentials private and reserves the disconnected seat', () => {
+    const replies = [];
+    const send = packet => replies.push(structuredClone(packet));
+    const join = { type: 'GUEST_JOIN', name: 'Guest', reconnectToken: 'returning' };
+    handleHostReceivedMessage({ peer: 'first', send }, join);
+    assert.equal(JSON.stringify(replies).includes('returning'), false);
+    forceConvertDisconnectedSlotToAI(1);
+    handleHostReceivedMessage({ peer: 'other', send }, { ...join, reconnectToken: 'different' });
+    handleHostReceivedMessage({ peer: 'back', send }, join);
+    assert.deepEqual(replies.map(packet => packet.assignedSlot), [1, 2, 1]);
+    assert.equal(gameState.players[1].peerId, 'back');
+    assert.equal(gameState.players[1].isAI, false);
+  });
+
+  it('ignores late data and close events after a connection replacement', () => {
+    const connect = () => {
+      const conn = Object.assign(new EventEmitter(), { peer: 'guest', open: true, send() {} });
+      initHostPeerConnection(conn);
+      conn.emit('data', { type: 'GUEST_JOIN', name: 'Guest' });
+      return conn;
+    };
+    const old = connect();
+    const current = connect();
+    old.emit('data', { type: 'CLIENT_UPDATE_PROFILE', playerIdx: 1, name: 'Old' });
+    old.emit('close');
+    assert.equal(networkState.connections.get('guest'), current);
+    assert.equal(setupPlayers[1].name, 'GUEST');
+    assert.equal(gameState.players[1].isAI, false);
+  });
+
   describe('Host CLIENT_UPDATE_PROFILE', () => {
+    it('requires a guest seat and matching identity for edits and bids', () => {
+      setupPlayers[1].peerId = 'guest';
+      const guest = { peer: 'guest' };
+      const update = { type: 'CLIENT_UPDATE_PROFILE', playerIdx: 1, name: 'Changed' };
+      handleHostReceivedMessage({ peer: 'unknown' }, update);
+      handleHostReceivedMessage(guest, { ...update, playerIdx: 0 });
+      assert.equal(setupPlayers[0].name, 'HOST');
+      assert.equal(setupPlayers[1].name, 'BOT 1');
+      const bid = { type: 'ACTION_AUCTION_BID', bidderIdx: 1 };
+      assert.equal(isAuthorizedSender(guest, bid), true);
+      assert.equal(isAuthorizedSender(guest, { ...bid, bidderIdx: 0 }), false);
+    });
     it('sanitizes profile update and syncs customPlayers and PLAYER_THEMES', () => {
       setupPlayers[1].isOnlinePeer = true;
       setupPlayers[1].peerId = 'guest-1';
@@ -171,6 +247,43 @@ describe('P2P Host-Guest Lifecycle & State Sync', () => {
   });
 
   describe('broadcastFullGameState & Guest FULL_STATE_SYNC', () => {
+    it('accepts ordered snapshots only from the current host and scopes tokens to rooms', async t => {
+      const originalPeer = globalThis.Peer;
+      const originalSync = networkCallbacks.onSyncState;
+      t.after(() => {
+        globalThis.Peer = originalPeer;
+        networkState.peer = null;
+        networkCallbacks.onSyncState = originalSync;
+      });
+      const tokens = [];
+      globalThis.Peer = class extends EventEmitter {
+        destroy() {}
+        connect() {
+          return Object.assign(new EventEmitter(), { send: packet => tokens.push(packet.reconnectToken) });
+        }
+      };
+      async function connect(code) {
+        const joining = joinRoom(code);
+        networkState.peer.emit('open', 'guest');
+        networkState.hostConn.emit('open');
+        await joining;
+        return networkState.hostConn;
+      }
+      const old = await connect('TEST');
+      const current = await connect('TEST');
+      const received = [];
+      networkCallbacks.onSyncState = (_, seq) => received.push(seq);
+      const packet = { type: 'FULL_STATE_SYNC', gameState: {}, stateSeq: 1 };
+      old.emit('data', packet);
+      old.emit('close');
+      assert.equal(networkState.hostConn, current);
+      for (const stateSeq of [undefined, -1, 0, 1.5, 1]) current.emit('data', { ...packet, stateSeq });
+      assert.deepEqual(received, [1]);
+      await connect('NEXT');
+      assert.match(tokens[0], /^[a-f0-9]{32}$/);
+      assert.equal(tokens[0], tokens[1]);
+      assert.notEqual(tokens[0], tokens[2]);
+    });
     it('preserves festivalBoost and player states during broadcast and guest sync', () => {
       networkState.isHost = true;
       let broadcastedPayload = null;

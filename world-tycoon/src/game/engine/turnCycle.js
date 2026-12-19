@@ -134,7 +134,9 @@ export async function executePlayerRoll(forcedD1 = null, forcedD2 = null) {
   const playerIdx = gameState.currentPlayerIdx;
   const player = gameState.players[playerIdx];
   const turnNumber = gameState.turnNumber;
-  const isCurrent = () => gameState.gameStarted && gameState.currentPlayerIdx === playerIdx &&
+  const recoveryGeneration = networkState.recoveryGeneration;
+  const isCurrent = () => networkState.recoveryGeneration === recoveryGeneration &&
+    gameState.gameStarted && gameState.currentPlayerIdx === playerIdx &&
     gameState.players[playerIdx] === player && gameState.turnNumber === turnNumber &&
     gameState.phase !== 'SETUP' && gameState.phase !== 'VICTORY';
   if (!isCurrent() || !player || getPendingDiceRoll(playerIdx)) return;

@@ -47,7 +47,8 @@ describe('AI & Multiplayer Balance Fixes', () => {
       passedPlayerIndices: new Set()
     };
 
-    const bid = evaluateBotAuctionBid(gameState.players[1], 1);
+    const minimumIncrementRoll = () => 0.99;
+    const bid = evaluateBotAuctionBid(gameState.players[1], 1, minimumIncrementRoll);
     assert.equal(bid, city.price + 20000);
   });
 

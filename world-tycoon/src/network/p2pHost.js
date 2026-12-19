@@ -16,6 +16,34 @@ import { isValidPacket, sanitizeProfileUpdate, createSafeLobbyStatePacket } from
 import { CANDY_PALETTE, ensureBotsHaveUniqueColors } from '../ui/setup/playerCustomization.js';
 
 let fullStateSeq = 0;
+const hostSeatsKey = 'wt_host_reconnect_seats';
+const reconnectTokens = new WeakMap();
+
+function saveHostSeats() {
+  try {
+    const tokens = setupPlayers.map(seat => reconnectTokens.get(seat));
+    sessionStorage.setItem(hostSeatsKey, JSON.stringify({ room: networkState.roomCode, tokens }));
+  } catch {
+    console.warn('[P2P] Host seat recovery unavailable after refresh.');
+  }
+}
+
+function initializeHostSeats(resuming) {
+  for (const seat of setupPlayers) reconnectTokens.delete(seat);
+  if (!resuming) return saveHostSeats();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(hostSeatsKey));
+    if (saved?.room !== networkState.roomCode || !Array.isArray(saved.tokens)) return;
+    setupPlayers.forEach((seat, index) => {
+      const token = saved.tokens[index];
+      if (index > 0 && typeof token === 'string' && token.length >= 4 && token.length <= 64) {
+        reconnectTokens.set(seat, token);
+      }
+    });
+  } catch {
+    console.warn('[P2P] Could not restore host seats.');
+  }
+}
 let guestLivenessTimer = null;
 
 export function resetHostStateSeq() {
@@ -153,6 +181,7 @@ export function hostRoom(customCode = null) {
     networkState.localPlayerIdx = 0;
     setLocalPlayerIdx(0);
     networkState.connections.clear();
+    initializeHostSeats(Boolean(customCode && gameState.gameStarted));
     fullStateSeq = 0;
 
     const peer = new Peer(peerId, {
@@ -217,11 +246,13 @@ export function hostRoom(customCode = null) {
 }
 
 function handleGuestDisconnect(conn) {
-  if (!conn || conn._disconnectHandled) return;
+  if (!conn || conn._disconnectHandled || networkState.connections.get(conn.peer) !== conn) return;
   conn._disconnectHandled = true;
 
   networkState.connections.delete(conn.peer);
   networkState.connectedPeersCount = networkState.connections.size;
+
+  if (conn._assignedSlot !== undefined && setupPlayers[conn._assignedSlot]?.peerId !== conn.peer) return;
 
   // If game has already started, convert the disconnected player to an autonomous AI bot!
   if (gameState.gameStarted) {
@@ -252,6 +283,8 @@ function handleGuestDisconnect(conn) {
     ? conn._assignedSlot
     : setupPlayers.findIndex(p => p.peerId === conn.peer);
   if (leavingIdx !== -1 && setupPlayers[leavingIdx]) {
+    reconnectTokens.delete(setupPlayers[leavingIdx]);
+    saveHostSeats();
     setupPlayers[leavingIdx].isAI = true;
     setupPlayers[leavingIdx].isOnlinePeer = false;
     setupPlayers[leavingIdx].peerId = null;
@@ -279,19 +312,13 @@ function handleGuestDisconnect(conn) {
   if (networkCallbacks.onLobbyUpdate) networkCallbacks.onLobbyUpdate();
 }
 
-function initHostPeerConnection(conn) {
+export function initHostPeerConnection(conn) {
   const registerGuest = () => {
     conn._disconnectHandled = false;
     conn._lastPongAt = Date.now();
     networkState.connections.set(conn.peer, conn);
     networkState.connectedPeersCount = networkState.connections.size;
     updateMultiplayerUI();
-    if (gameState.gameStarted) {
-      setTimeout(() => {
-        broadcastFullGameState();
-        logEvent('🎉 <strong>Guest reconnected!</strong> Synchronized match state.');
-      }, 300);
-    }
     try {
       const pc = conn.peerConnection;
       if (pc && typeof pc.addEventListener === 'function') {
@@ -311,12 +338,8 @@ function initHostPeerConnection(conn) {
   }
 
   conn.on('data', (data) => {
+    if (!networkState.isHost || networkState.connections.get(conn.peer) !== conn) return;
     conn._lastPongAt = Date.now();
-    if (!networkState.connections.has(conn.peer)) {
-      networkState.connections.set(conn.peer, conn);
-      networkState.connectedPeersCount = networkState.connections.size;
-      updateMultiplayerUI();
-    }
     if (data && data.type === 'HEARTBEAT_PONG') {
       return;
     }
@@ -350,9 +373,9 @@ const TURN_GATED_ACTIONS = new Set([
  * @returns {boolean}
  */
 export function isAuthorizedSender(conn, msg) {
-  if (!conn || !msg) return false;
+  if (!conn?.peer || !msg) return false;
   const ownerIdx = setupPlayers.findIndex(p => p.peerId === conn.peer);
-  if (ownerIdx === -1) return false;
+  if (ownerIdx <= 0) return false;
 
   if (typeof msg.senderIdx === 'number' && msg.senderIdx !== ownerIdx) {
     return false;
@@ -391,10 +414,9 @@ export function handleHostReceivedMessage(conn, msg) {
 
   switch (msg.type) {
     case 'CLIENT_UPDATE_PROFILE': {
-      let idx = setupPlayers.findIndex(p => p.peerId === conn.peer);
-      if (idx === -1 && typeof msg.playerIdx === 'number') {
-        idx = msg.playerIdx;
-      }
+      if (!isAuthorizedSender(conn, msg)) return;
+      const idx = setupPlayers.findIndex(p => p.peerId === conn.peer);
+      if (msg.playerIdx !== undefined && msg.playerIdx !== idx) return;
       if (typeof idx === 'number' && idx >= 0 && idx < 8 && setupPlayers[idx]) {
         if (idx >= lobbyPlayerCount) {
           setLobbyPlayerCount(idx + 1);
@@ -461,19 +483,30 @@ export function handleHostReceivedMessage(conn, msg) {
         : null;
       let slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.peerId && p.peerId === conn.peer);
       if (slotIdx === -1 && incomingToken) {
-        slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.reconnectToken === incomingToken);
+        slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && reconnectTokens.get(p) === incomingToken);
       }
 
       // Otherwise find an available AI slot (slots 1 to 7)
       if (slotIdx === -1) {
-        slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.isAI && !p.isOnlinePeer);
+        slotIdx = setupPlayers.findIndex((p, idx) => idx > 0 && p.isAI && !p.isOnlinePeer &&
+          (!gameState.gameStarted || (gameState.players[idx] && !reconnectTokens.has(p))));
       }
       if (slotIdx === -1 && lobbyPlayerCount < 8 && setupPlayers[lobbyPlayerCount] &&
-          !setupPlayers[lobbyPlayerCount].isOnlinePeer) {
+          !setupPlayers[lobbyPlayerCount].isOnlinePeer && !gameState.gameStarted) {
         slotIdx = lobbyPlayerCount;
       }
 
       if (slotIdx !== -1) {
+        const seat = setupPlayers[slotIdx];
+        const previous = networkState.connections.get(seat.peerId);
+        if (previous && previous !== conn) {
+          networkState.connections.delete(previous.peer);
+          networkState.connectedPeersCount = networkState.connections.size;
+          previous.close?.();
+        }
+        if (!seat.peerId && !gameState.gameStarted) reconnectTokens.delete(seat);
+        if (incomingToken && !reconnectTokens.has(seat)) reconnectTokens.set(seat, incomingToken);
+        saveHostSeats();
         conn._assignedSlot = slotIdx;
         conn._lastPongAt = Date.now();
         if (slotIdx >= lobbyPlayerCount) {
@@ -482,9 +515,6 @@ export function handleHostReceivedMessage(conn, msg) {
         setupPlayers[slotIdx].isAI = false;
         setupPlayers[slotIdx].isOnlinePeer = true;
         setupPlayers[slotIdx].peerId = conn.peer;
-        if (incomingToken) {
-          setupPlayers[slotIdx].reconnectToken = incomingToken;
-        }
         const incomingName = (msg.name || '').trim().toUpperCase().slice(0, 14);
         const guestName = (incomingName && incomingName !== 'YOU') ? incomingName : `PLAYER ${slotIdx + 1}`;
         setupPlayers[slotIdx].name = guestName;

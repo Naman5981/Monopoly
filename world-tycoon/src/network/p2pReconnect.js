@@ -6,7 +6,7 @@
 import { gameState, setLocalPlayerIdx, isHumanTurnActionable } from '../game/state.js';
 import { networkState, stopHostHeartbeat } from './p2pState.js';
 import { hostRoom, broadcastFullGameState } from './p2pHost.js';
-import { joinRoom, getOrCreateReconnectToken } from './p2pGuest.js';
+import { joinRoom } from './p2pGuest.js';
 import { updateMultiplayerUI, handleMatchDisconnectReturnToLobby } from './p2pUI.js';
 import { renderCornerHUDs, updateRollButtonsUI, logEvent } from '../ui/hud.js';
 import { resumeActiveTurn } from '../game/engine.js';
@@ -17,7 +17,13 @@ import { playSFX } from '../game/audio.js';
 
 let reconnectIntervalId = null;
 let reconnectCountdownSeconds = 0;
-let activeReconnectRoomCode = null;
+
+function detachGuestPeer() {
+  const peer = networkState.peer;
+  networkState.hostConn = null;
+  networkState.peer = null;
+  peer?.destroy?.();
+}
 
 /**
  * Converts all remote human players into autonomous AI bots so the match can continue seamlessly offline.
@@ -38,6 +44,7 @@ export function convertRemotePlayersToBots() {
   }
 
   stopHostHeartbeat();
+  if (!networkState.isHost) detachGuestPeer();
   if (networkState.hostConn) {
     try { networkState.hostConn.close(); } catch (_) {}
   }
@@ -76,6 +83,7 @@ export function showReconnectGraceModal(roomCode, secondsRemaining) {
 
   updateModalSlice('reconnectGrace', {
     visible: true,
+    timedOut: false,
     roomCode: roomCode || 'ROOM',
     secondsRemaining: Math.max(0, secondsRemaining),
     statusDesc
@@ -94,7 +102,16 @@ export function cancelGuestReconnectGracePeriod() {
     reconnectIntervalId = null;
   }
   reconnectCountdownSeconds = 0;
-  activeReconnectRoomCode = null;
+}
+
+export function finishGuestReconnect() {
+  cancelGuestReconnectGracePeriod();
+  closeReconnectGraceModal();
+  networkState.status = 'connected';
+  networkState.statusText = `Joined Room: ${networkState.roomCode}`;
+  updateMultiplayerUI();
+  logEvent('🎉 Reconnected to the host. Match resumed.');
+  playSFX('win');
 }
 
 export function startGuestReconnectGracePeriod(roomCode, timeoutSeconds = 30) {
@@ -105,15 +122,17 @@ export function startGuestReconnectGracePeriod(roomCode, timeoutSeconds = 30) {
 
   cancelGuestReconnectGracePeriod();
   networkState.isReconnecting = true;
+  networkState.recoveryGeneration++;
+  gameState.isRentTransferring = false;
+  gameState.pendingRentCreditor = null;
   cancelAllGameTimers();
   closeTurnActionModals();
 
-  activeReconnectRoomCode = roomCode;
   reconnectCountdownSeconds = timeoutSeconds;
 
   showReconnectGraceModal(roomCode, reconnectCountdownSeconds);
   playSFX('hop');
-  logEvent(`⏳ Host connection lost. Entering 30-second reconnection window for Room <strong>${roomCode}</strong>...`);
+  logEvent(`⏳ Host connection lost. Reconnecting for up to ${timeoutSeconds} seconds.`);
 
   let isAttempting = false;
 
@@ -123,6 +142,10 @@ export function startGuestReconnectGracePeriod(roomCode, timeoutSeconds = 30) {
 
     if (reconnectCountdownSeconds <= 0) {
       cancelGuestReconnectGracePeriod();
+      detachGuestPeer();
+      networkState.status = 'offline';
+      networkState.statusText = 'Reconnection timed out.';
+      updateMultiplayerUI();
       updateModalSlice('reconnectGrace', {
         timedOut: true,
         statusDesc: 'Reconnection timed out. The host did not return.'
@@ -131,7 +154,7 @@ export function startGuestReconnectGracePeriod(roomCode, timeoutSeconds = 30) {
     }
 
     // Try re-connecting to host every ~3 seconds
-    if (!isAttempting && reconnectCountdownSeconds % 3 === 0) {
+    if (!isAttempting && !networkState.hostConn?._seatAccepted && reconnectCountdownSeconds % 3 === 0) {
       isAttempting = true;
       try {
         const myName = gameState.players[networkState.localPlayerIdx]?.name || 'Player';
@@ -139,13 +162,8 @@ export function startGuestReconnectGracePeriod(roomCode, timeoutSeconds = 30) {
 
         await joinRoom(roomCode, {
           name: myName,
-          colorHex: myColor,
-          reconnectToken: getOrCreateReconnectToken()
+          colorHex: myColor
         });
-        cancelGuestReconnectGracePeriod();
-        closeReconnectGraceModal();
-        logEvent(`🎉 <strong>Reconnected to Room ${roomCode}!</strong> Resuming match.`);
-        playSFX('win');
       } catch (err) {
         // Still waiting for host to resurrect peer room
       } finally {

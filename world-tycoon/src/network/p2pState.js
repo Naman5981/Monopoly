@@ -16,6 +16,7 @@ export const networkState = {
   status: 'offline',      // 'offline' | 'connecting' | 'hosting' | 'connected' | 'error'
   statusText: '',
   isReconnecting: false,
+  recoveryGeneration: 0,
   preJoinLobbySnapshot: null
 };
 

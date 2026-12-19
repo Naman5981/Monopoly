@@ -6,6 +6,10 @@
  */
 
 import { describe, it, beforeEach } from 'node:test';
+import { EventEmitter } from 'node:events';
+import { get } from 'svelte/store';
+import { modalStore } from '../../src/svelte/stores/modalStore.js';
+import { startGuestReconnectGracePeriod, cancelGuestReconnectGracePeriod } from '../../src/network/p2pReconnect.js';
 import assert from 'node:assert/strict';
 import { setupBrowserMocks } from '../setup.js';
 setupBrowserMocks();
@@ -79,6 +83,101 @@ describe('Multiplayer Sync Lifecycle & Hardening Tests', () => {
   });
 
   describe('1. Monotonic turnNumber & Idempotent Turn Advance', () => {
+    for (const action of ['rent', 'purchase', 'dice', 'auction']) {
+      it(`applies the host result after disconnect during ${action}`, () => {
+        networkState.isReconnecting = true;
+        gameState.currentPlayerIdx = 1;
+        gameState.phase = 'MODAL';
+        if (action === 'rent') {
+          gameState.isRentTransferring = true;
+          gameState.pendingRentCreditor = 0;
+        }
+        if (action === 'purchase') gameState.pendingBuyTile = { id: 1 };
+        if (action === 'dice') gameState.phase = 'MOVING';
+        if (action === 'auction') {
+          gameState.phase = 'AUCTION';
+          gameState.auction = { active: true, currentBid: 120000 };
+        }
+        const players = gameState.players.map(player => ({ ...player }));
+        players[1].position = 7;
+        players[1].cash -= 25000;
+        players[0].cash += 25000;
+        networkCallbacks.onSyncState({
+          players, phase: 'ROLL', currentPlayerIdx: 1, turnNumber: 1, auction: null,
+          properties: { 1: { owner: 1, level: 0 } }
+        }, 1);
+        assert.equal(gameState.phase, 'ROLL');
+        assert.equal(gameState.players[1].position, 7);
+        assert.equal(gameState.players[1].cash, players[1].cash);
+        assert.equal(gameState.players[0].cash, players[0].cash);
+        assert.equal(gameState.properties[1].owner, 1);
+        assert.equal(gameState.pendingBuyTile, null);
+        assert.equal(gameState.auction, null);
+        assert.equal(gameState.isRentTransferring, false);
+        networkCallbacks.onResetStateSeq();
+      });
+    }
+    for (const outcome of ['sync', 'timeout']) {
+      it(`keeps recovery pending until ${outcome} and ignores premature snapshots`, async t => {
+        const originalPeer = globalThis.Peer;
+        t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+        t.after(() => {
+          cancelGuestReconnectGracePeriod();
+          networkState.peer = null;
+          globalThis.Peer = originalPeer;
+        });
+        globalThis.Peer = class extends EventEmitter {
+          destroy() {}
+          connect() {
+            return Object.assign(new EventEmitter(), { send() {}, open: true });
+          }
+        };
+        startGuestReconnectGracePeriod('SYNC1', 7);
+        t.mock.timers.tick(1000);
+        networkState.peer.emit('open', 'guest');
+        const conn = networkState.hostConn;
+        conn.emit('open');
+        await Promise.resolve();
+        const snapshot = { type: 'FULL_STATE_SYNC', stateSeq: 1,
+          gameState: { phase: 'ROLL', currentPlayerIdx: 0, turnNumber: 1, festivalPot: 500 } };
+        conn.emit('data', snapshot);
+        assert.equal(gameState.festivalPot, 0);
+        conn.emit('data', { type: 'JOIN_ACCEPTED', assignedSlot: 1, gameStarted: true });
+        t.mock.timers.tick(3000);
+        assert.equal(networkState.hostConn, conn);
+        assert.equal(networkState.isReconnecting, true);
+        assert.equal(get(modalStore).reconnectGrace.visible, true);
+        if (outcome === 'timeout') t.mock.timers.tick(3000);
+        conn.emit('data', snapshot);
+        t.mock.timers.tick(4000);
+        assert.equal(networkState.isReconnecting, false);
+        assert.equal(gameState.festivalPot, outcome === 'sync' ? 500 : 0);
+        assert.equal(networkState.status, outcome === 'sync' ? 'connected' : 'offline');
+        assert.equal(get(modalStore).reconnectGrace.visible, outcome === 'timeout');
+        assert.equal(get(modalStore).reconnectGrace.timedOut, outcome === 'timeout');
+        networkCallbacks.onResetStateSeq();
+      });
+    }
+    it('only a fresh snapshot completes reconnect and a new session resets ordering', () => {
+      networkCallbacks.onResetStateSeq();
+      const sync = (festivalPot, seq) => networkCallbacks.onSyncState({
+        festivalPot, currentPlayerIdx: 0, turnNumber: 1, phase: 'ROLL'
+      }, seq);
+      sync(2, 8);
+      networkState.isReconnecting = true;
+      for (const seq of [7, 8, NaN, 8.5]) {
+        sync(3, seq);
+        assert.equal(gameState.festivalPot, 2);
+        assert.equal(networkState.isReconnecting, true);
+      }
+      sync(3, 9);
+      assert.equal(networkState.isReconnecting, false);
+      assert.equal(gameState.festivalPot, 3);
+      networkCallbacks.onResetStateSeq();
+      sync(4, 1);
+      assert.equal(gameState.festivalPot, 4);
+      networkCallbacks.onResetStateSeq();
+    });
     it('advances turn cleanly on FULL_STATE_SYNC with increased turnNumber', () => {
       assert.equal(gameState.turnNumber, 1);
       assert.equal(gameState.currentPlayerIdx, 0);

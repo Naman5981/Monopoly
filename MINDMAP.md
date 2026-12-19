@@ -16,6 +16,18 @@
 
 ## 1. High-Level System Mindmap
 
+During guest recovery, `p2pReconnect.js` advances `p2pState.js`’s recovery generation. `turnCycle.js` and `PropertyLandingStrategy.js` use it to discard stale dice and rent continuations. `engine.js` prepares the recovered turn before applying authoritative balances, positions, auction state and phase.
+
+The minimum-increment auction case in `world-tycoon/test/aiBalanceAndMultiplayer.test.js` injects a fixed roll through `evaluateBotAuctionBid` to keep the assertion deterministic.
+
+Guest recovery keeps the grace timer running through transport open and seat acceptance. `p2pGuest.js` waits for `JOIN_ACCEPTED` before forwarding recovery snapshots. The retry loop preserves the accepted connection while waiting for state. The engine calls `finishGuestReconnect()` in `p2pReconnect.js` after applying fresh state. Timeout and solo takeover detach the guest peer.
+
+Host refresh recovery in `p2pHost.js` restores the latest hosted room’s private seat tokens from tab-scoped `sessionStorage` only when resuming the same active room. Creating a fresh room clears the saved assignments. Tokens stay outside lobby packets and match saves.
+
+Multiplayer reconnects use a room-specific session token in `p2pGuest.js`. `p2pReconnect.js` retries through the same join flow. `p2pHost.js` keeps tokens in a private WeakMap keyed by lobby seat, reserves token-backed seats during play, and checks connection ownership before profile edits. Only the current connection delivers packets. `engine.js` checks snapshot sequence before reconnect and Chance effects. Regression tests live in `test/multiplayer/{p2pHostGuestSync,multiplayerSyncLifecycle}.test.js` and `test/multiplayerAuthorityAndReconnect.test.js` under `world-tycoon`.
+
+Both `vercel.json` and `world-tycoon/vercel.json` apply the same browser protections to host and guest pages. They disable MIME sniffing and referrer disclosure, restrict base URLs to the same origin, and block embedded objects. Keep both configs aligned with `world-tycoon/test/multiplayer/browserHeaders.test.js`.
+
 ```mermaid
 flowchart TD
     App["World Tycoon App (main.js)"]

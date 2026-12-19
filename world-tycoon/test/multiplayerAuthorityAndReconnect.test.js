@@ -28,12 +28,10 @@ describe('Multiplayer Authority, Validation & Reconnect (/multiplayer)', () => {
     setupPlayers[1].peerId = 'guest-1-peer';
     setupPlayers[1].isAI = false;
     setupPlayers[1].isOnlinePeer = true;
-    setupPlayers[1].reconnectToken = 'tok_guest_1';
 
     setupPlayers[2].peerId = 'guest-2-peer';
     setupPlayers[2].isAI = false;
     setupPlayers[2].isOnlinePeer = true;
-    setupPlayers[2].reconnectToken = 'tok_guest_2';
 
     networkState.isMultiplayer = true;
     networkState.isHost = true;
@@ -81,6 +79,9 @@ describe('Multiplayer Authority, Validation & Reconnect (/multiplayer)', () => {
   });
 
   it('GUEST_JOIN restores returning player to their exact original slot via reconnectToken', () => {
+    handleHostReceivedMessage({ peer: 'guest-2-peer', send() {} }, {
+      type: 'GUEST_JOIN', name: 'Guest2', reconnectToken: 'tok_guest_2'
+    });
     // Suppose Guest 2 (slot 2) disconnected and became AI, while slot 1 was also AI
     setupPlayers[1].isAI = true;
     setupPlayers[1].isOnlinePeer = false;

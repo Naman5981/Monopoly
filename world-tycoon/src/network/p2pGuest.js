@@ -16,13 +16,15 @@ import { executeIncomingNetworkAction } from './p2pActions.js';
 import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
 import { updateModalSlice } from '../svelte/stores/modalStore.js';
 
-export function getOrCreateReconnectToken() {
+export function getOrCreateReconnectToken(roomCode = networkState.roomCode) {
   try {
     if (typeof sessionStorage !== 'undefined') {
-      let token = sessionStorage.getItem('wt_reconnect_token');
+      const key = 'wt_reconnect_token_' + roomCode;
+      let token = sessionStorage.getItem(key);
       if (!token) {
-        token = `wt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-        sessionStorage.setItem('wt_reconnect_token', token);
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        token = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+        sessionStorage.setItem(key, token);
       }
       return token;
     }
@@ -37,6 +39,7 @@ export function joinRoom(roomCode, playerProfile = {}) {
       return;
     }
 
+    networkState.hostConn = null;
     if (networkState.peer) {
       try { networkState.peer.destroy(); } catch (_) {}
     }
@@ -64,6 +67,8 @@ export function joinRoom(roomCode, playerProfile = {}) {
       if (isSettled) return;
       isSettled = true;
       cleanupTimers();
+      if (networkState.peer !== peer) return reject(rejectErr);
+      networkState.hostConn = null;
       networkState.status = 'error';
       networkState.statusText = message;
       networkState.isMultiplayer = false;
@@ -106,19 +111,21 @@ export function joinRoom(roomCode, playerProfile = {}) {
     networkState.peer = peer;
 
     peer.on('open', (id) => {
+      if (networkState.peer !== peer || isSettled) return;
       networkState.peerId = id;
       const conn = peer.connect(targetPeerId);
       networkState.hostConn = conn;
+      const recovering = networkState.isReconnecting;
 
       conn.on('open', () => {
-        if (isSettled) return;
+        if (isSettled || networkState.hostConn !== conn) return;
         isSettled = true;
         cleanupTimers();
 
-        networkState.status = 'connected';
-        networkState.statusText = `Joined Room: ${code}`;
+        networkState.status = recovering ? 'connecting' : 'connected';
+        networkState.statusText = recovering ? 'Waiting for match state…' : `Joined Room: ${code}`;
         const safeProfile = (playerProfile && typeof playerProfile === 'object') ? playerProfile : {};
-        const reconnectToken = safeProfile.reconnectToken || getOrCreateReconnectToken();
+        const reconnectToken = safeProfile.reconnectToken || getOrCreateReconnectToken(code);
         conn.send({
           type: 'GUEST_JOIN',
           ...safeProfile,
@@ -144,10 +151,18 @@ export function joinRoom(roomCode, playerProfile = {}) {
       setTimeout(monitorIce, 400);
 
       conn.on('data', (data) => {
+        if (networkState.hostConn !== conn || networkState.isHost) return;
+        if (recovering && !conn._seatAccepted && data?.type !== 'HEARTBEAT_PING') {
+          if (data?.type !== 'JOIN_ACCEPTED' || !isValidPacket(data)) return;
+          conn._seatAccepted = true;
+        }
         handleGuestReceivedMessage(data);
       });
 
       conn.on('close', () => {
+        if (networkState.hostConn !== conn) return;
+        networkState.hostConn = null;
+        if (networkState.isReconnecting && isSettled) return;
         if (!isSettled) {
           failInitialJoin(`Connection to Room "${code}" was closed by host.`);
           return;
@@ -168,6 +183,7 @@ export function joinRoom(roomCode, playerProfile = {}) {
       });
 
       conn.on('error', (err) => {
+        if (networkState.hostConn !== conn) return;
         console.warn('[P2P Guest Conn Error]', err);
         failInitialJoin('Failed to connect to room.', err);
       });
@@ -313,6 +329,7 @@ export function handleGuestReceivedMessage(msg) {
       if (networkCallbacks.onResetStateSeq) {
         networkCallbacks.onResetStateSeq();
       }
+      if (networkState.isReconnecting) break;
       if (msg.gameStarted) {
         if (typeof window !== 'undefined' && typeof window.closeAllGameModals === 'function') {
           window.closeAllGameModals();
@@ -565,6 +582,7 @@ export function handleGuestReceivedMessage(msg) {
     }
 
     case 'FULL_STATE_SYNC': {
+      if (!Number.isSafeInteger(msg.stateSeq) || msg.stateSeq < 1) return;
       if (msg.gameState && networkCallbacks.onSyncState) {
         networkCallbacks.onSyncState(msg.gameState, msg.stateSeq);
       }

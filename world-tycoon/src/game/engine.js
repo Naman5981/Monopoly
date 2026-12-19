@@ -66,6 +66,7 @@ import { animateDoublesBurstBanner, animateBuyoutHostileStamp } from '../ui/anim
 import { saveCurrentMatchToStorage, clearSavedMatch } from './persistence.js';
 import {
   networkState,
+  finishGuestReconnect,
   broadcastAction,
   broadcastReturnToLobby,
   broadcastFullGameState,
@@ -92,6 +93,7 @@ import {
 } from '../ui/modals.js';
 
 import { executeWorldTourFlight } from './engine/flight.js';
+import { clearAuctionTimers } from './engine/auction.js';
 import { isDetentionPending } from './engine/detention.js';
 import { getChanceAirportArrival } from './engine/chanceAirport.js';
 import { applyChancePrize } from './engine/chance.js';
@@ -113,6 +115,24 @@ import {
 } from './engine/turnCycle.js';
 
 let lastProcessedStateSeq = 0;
+
+function prepareRecoveredTurn(snapshot) {
+  closeTurnActionModals();
+  gameState.isRentTransferring = false;
+  gameState.pendingRentCreditor = null;
+  if (gameState.auction?.active) {
+    clearAuctionTimers();
+    gameState.auction = null;
+    gameState.auctionQueueMeta = null;
+    gameState.pendingAuctions = [];
+  }
+  if (snapshot.phase && snapshot.phase !== 'MODAL') {
+    gameState.pendingBuyTile = null;
+    gameState.pendingBuyoutTile = null;
+    gameState.pendingUpgradeTile = null;
+    gameState.pendingRentDebt = null;
+  }
+}
 
 function resetStateSequenceTracker() {
   lastProcessedStateSeq = 0;
@@ -475,24 +495,15 @@ export function initEngine() {
       }
     },
     onSyncState: (incomingState, stateSeq = null) => {
-      if (!incomingState || deferChanceSync(incomingState, stateSeq)) return;
+      if (!incomingState || (stateSeq != null && (!Number.isSafeInteger(stateSeq) || stateSeq <= lastProcessedStateSeq))) return;
+      if (deferChanceSync(incomingState, stateSeq)) return;
+      if (stateSeq != null) lastProcessedStateSeq = stateSeq;
       const rollingPlayerIdx = gameState.currentPlayerIdx;
       const sameTurn = (incomingState.turnNumber ?? gameState.turnNumber) === gameState.turnNumber &&
         (incomingState.currentPlayerIdx ?? rollingPlayerIdx) === rollingPlayerIdx;
       const isRolling = sameTurn && Boolean(getPendingDiceRoll(rollingPlayerIdx));
       const wasReconnecting = Boolean(networkState.isReconnecting);
-      if (networkState && networkState.isReconnecting) {
-        networkState.isReconnecting = false;
-        if (typeof window !== 'undefined') {
-          if (typeof window.cancelGuestReconnectGracePeriod === 'function') window.cancelGuestReconnectGracePeriod();
-          if (typeof window.closeReconnectGraceModal === 'function') window.closeReconnectGraceModal();
-        }
-        closeTurnActionModals();
-      }
-      if (typeof stateSeq === 'number') {
-        if (stateSeq < lastProcessedStateSeq) return;
-        lastProcessedStateSeq = stateSeq;
-      }
+      if (wasReconnecting) prepareRecoveredTurn(incomingState);
       if (!networkState.isHost && Object.hasOwn(incomingState, 'economyBoost')) {
         const previous = gameState.economyBoost;
         const boost = incomingState.economyBoost;
@@ -532,7 +543,7 @@ export function initEngine() {
               p.cash = srcP.cash;
               if (displayedCash) displayedCash[idx] = p.cash;
             }
-            const isCurrentlyMoving = (gameState.phase === 'MOVING' && gameState.currentPlayerIdx === idx);
+            const isCurrentlyMoving = !wasReconnecting && gameState.phase === 'MOVING' && gameState.currentPlayerIdx === idx;
             if (!isCurrentlyMoving) {
               p.position = srcP.position;
             }
@@ -650,7 +661,9 @@ export function initEngine() {
           ));
           const isLocalPlayerInWorldTour = (gameState.phase === 'WORLD_TOUR' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
           const isLocalPlayerInFestivalSelect = (gameState.phase === 'FESTIVAL_SELECT' && gameState.currentPlayerIdx === networkState.localPlayerIdx);
-          if (isAuctionActive) {
+          if (wasReconnecting) {
+            gameState.phase = incomingState.phase;
+          } else if (isAuctionActive) {
             gameState.phase = 'AUCTION';
           } else if (isApproachingAirport) {
             gameState.phase = 'MOVING';
@@ -676,6 +689,7 @@ export function initEngine() {
       if (typeof incomingState.matchSeconds === 'number') {
         setMatchSeconds(incomingState.matchSeconds);
       }
+      if (wasReconnecting) finishGuestReconnect();
       renderCornerHUDs();
       refreshActivePlayerTurnStatus();
       updateRollButtonsUI(isHumanTurnActionable());
