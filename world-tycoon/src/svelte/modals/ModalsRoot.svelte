@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
-  import { isDocumentFullscreen, subscribeFullscreenChange } from '../../ui/fullscreen.js';
-  import { reserveModalEscape } from '../stores/modalStore.js';
+  import { isDocumentFullscreen, reserveFullscreenEscape, subscribeFullscreenChange, toggleFullscreen } from '../../ui/fullscreen.js';
+  import { isAnyModalOpen } from '../stores/modalStore.js';
   import BuyoutModal from './BuyoutModal.svelte';
   import InspectorModal from './InspectorModal.svelte';
   import ChanceWheelModal from './ChanceWheelModal.svelte';
@@ -20,16 +20,22 @@
   import MonopolyCelebrationModal from './MonopolyCelebrationModal.svelte';
   import EditNameModal from './EditNameModal.svelte';
 
-  let fullscreen = $state(false);
-  onMount(() => {
-    fullscreen = isDocumentFullscreen();
-    return subscribeFullscreenChange(active => fullscreen = active);
-  });
+  let fullscreen = $state(isDocumentFullscreen());
+  onMount(() => subscribeFullscreenChange(active => fullscreen = active));
 
   $effect(() => {
-    if (fullscreen) return reserveModalEscape(navigator.keyboard);
+    if (fullscreen) return reserveFullscreenEscape(navigator.keyboard);
   });
+
+  function handleFullscreenEscape(event) {
+    if (event.key !== 'Escape' || !isDocumentFullscreen()) return;
+    event.preventDefault();
+    if (event.repeat) event.stopImmediatePropagation();
+    else if (!isAnyModalOpen()) toggleFullscreen();
+  }
 </script>
+
+<svelte:window onkeydowncapture={handleFullscreenEscape} />
 
 <div class="game-modals-svelte-root">
   <BuyoutModal />

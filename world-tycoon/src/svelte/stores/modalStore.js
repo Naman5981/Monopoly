@@ -4,7 +4,7 @@
  * Bridges modal logic to declarative Svelte 5 modal components.
  */
 
-import { derived, writable } from 'svelte/store';
+import { writable } from 'svelte/store';
 
 const initialModalState = {
   buyout: {
@@ -208,36 +208,8 @@ export function isAnyModalOpen() {
   return false;
 }
 
-const escapeDialogs = [
-  'buyCity', 'upgradeCity', 'buyout', 'inspector', 'rules', 'leaderboard',
-  'confirmExitLobby', 'editName', 'festivalBoost', 'monopolyCelebration'
-];
-
-const handlesEscape = derived(modalStore, state => {
-  const { auction, festivalBoost } = state;
-  return escapeDialogs.some(key => state[key]?.visible) ||
-    Boolean(festivalBoost?.noPropertiesVisible ||
-      (auction?.visible && !auction.isLeading && !auction.hasPassed && !auction.isSeller));
-});
-
-export function reserveModalEscape(keyboard) {
-  if (!keyboard?.lock || !keyboard.unlock) return;
-  let requested = false;
-  function release() {
-    if (requested) keyboard.unlock();
-    requested = false;
-  }
-  const unsubscribe = handlesEscape.subscribe(active => {
-    if (!active) return release();
-    requested = true;
-    keyboard.lock(['Escape']).catch(() => {
-      // Browser denied keyboard lock. Keep the normal dialog controls available.
-    });
-  });
-  return () => {
-    unsubscribe();
-    release();
-  };
+export function canPassAuction(auction) {
+  return Boolean(auction?.visible && !auction.isLeading && !auction.hasPassed);
 }
 
 if (typeof window !== 'undefined') {

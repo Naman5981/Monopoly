@@ -3,6 +3,14 @@
  * Cross-browser Fullscreen API helper with resize sync and iOS Safari fallback hint.
  */
 
+export function reserveFullscreenEscape(keyboard) {
+  if (!keyboard?.lock || !keyboard.unlock) return;
+  keyboard.lock(['Escape']).catch(() => {
+    // Browsers may deny Keyboard Lock. Auction Pass also accepts P.
+  });
+  return () => keyboard.unlock();
+}
+
 export function isDocumentFullscreen() {
   if (typeof document === 'undefined') return false;
   return Boolean(

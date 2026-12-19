@@ -1,5 +1,5 @@
 <script>
-  import { modalStore } from '../stores/modalStore.js';
+  import { canPassAuction, modalStore } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
   import PushButton from '../components/PushButton.svelte';
 
@@ -27,8 +27,10 @@
     }
   }
 
+  const passEnabled = $derived(canPassAuction(state) && !isSubmitting);
+
   function onPass() {
-    if (isSubmitting || state.hasPassed) return;
+    if (!passEnabled) return;
     if (typeof window !== 'undefined' && typeof window.passAuctionBid === 'function') {
       isSubmitting = true;
       window.passAuctionBid();
@@ -49,7 +51,8 @@
         e.preventDefault();
         onBid(state.bidOptions[idx]);
       }
-    } else if (e.key === 'Escape' && !(state.isLeading || state.hasPassed || isSubmitting)) {
+    } else if (['Escape', 'p', 'P'].includes(e.key) && passEnabled) {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       onPass();
     }
@@ -184,15 +187,15 @@
       <!-- Pass Button -->
       <PushButton
         onclick={onPass}
-        disabled={state.isLeading || state.hasPassed || isSubmitting}
+        disabled={!passEnabled}
         variant="slate"
         showArrow={false}
         frontClass="flex-col py-2 px-2 gap-0 leading-tight"
-        title={state.hasPassed ? 'You have passed on this property auction' : 'Pass on this property auction [Esc]'}
+        title={state.hasPassed ? 'You have passed on this property auction' : 'Pass on this property auction [Esc or P]'}
       >
         <span class="text-[11px] sm:text-xs font-black">{state.hasPassed ? 'PASSED' : 'PASS'}</span>
         <span class="text-[10px] opacity-75 leading-tight">✕</span>
-        <kbd class="hidden sm:inline-block mt-0.5 text-[9px] font-mono px-1 rounded {isDarkTheme ? 'bg-white/10 text-slate-300' : 'bg-slate-300/80 text-slate-700'}">ESC</kbd>
+        <kbd class="hidden sm:inline-block mt-0.5 text-[9px] font-mono px-1 rounded {isDarkTheme ? 'bg-white/10 text-slate-300' : 'bg-slate-300/80 text-slate-700'}">ESC / P</kbd>
       </PushButton>
     </div>
 
