@@ -8,7 +8,7 @@ import { BOARD_TILES, GROUP_META, CHANCE_WHEEL_PRIZES, BOARD_EDITIONS } from '..
 import { gameState, displayedCash, debugState, matchSettings, isHumanTurnActionable } from '../state.js';
 import { fmtMoney } from '../utils.js';
 import { playSFX } from '../audio.js';
-import { checkVictoryConditions, buildTurnOrder } from '../rules.js';
+import { checkVictoryConditions, buildTurnOrder, markPlayerBankrupt } from '../rules.js';
 import {
   refreshTileTextureAndBuildings,
   refreshTileAndGroup,
@@ -657,7 +657,7 @@ export function debugBankruptPlayer(playerIdx) {
   const idx = parseInt(playerIdx, 10);
   const p = gameState.players[idx];
   if (!p) return;
-  p.bankrupt = true;
+  markPlayerBankrupt(p);
   p.cash = 0;
   displayedCash[idx] = 0;
   BOARD_TILES.forEach(t => {

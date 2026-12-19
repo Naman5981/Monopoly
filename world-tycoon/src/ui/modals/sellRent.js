@@ -19,6 +19,7 @@ import { cancelAllGameTimers } from '../../game/engine/turnCycle.js';
 import { cameraState } from '../../three/core/camera.js';
 import { getTileWorldPosition } from '../../three/board/coords.js';
 import { context } from '../../three/core/context.js';
+import { markPlayerBankrupt } from '../../game/rules.js';
 
 export function calculatePropertySaleValue(tile, propState) {
   if (!tile) return 0;
@@ -315,7 +316,7 @@ export function settleDebtDeficitWithoutProperties() {
   if (creditor) {
     creditor.cash += paid;
   }
-  p.bankrupt = true;
+  markPlayerBankrupt(p);
 
   // Transfer remaining properties to creditor if solvent, otherwise revert to bank
   const transferredTileIds = [];

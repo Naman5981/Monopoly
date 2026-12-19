@@ -548,6 +548,9 @@ export function initEngine() {
               p.position = srcP.position;
             }
             p.bankrupt = Boolean(srcP.bankrupt);
+            if (srcP.bankruptOrder !== undefined) {
+              p.bankruptOrder = srcP.bankruptOrder;
+            }
             if (!(isRolling && idx === rollingPlayerIdx) && !isDetentionPending(idx)) {
               p.inIsland = Boolean(srcP.inIsland);
               p.islandTurns = srcP.islandTurns || 0;

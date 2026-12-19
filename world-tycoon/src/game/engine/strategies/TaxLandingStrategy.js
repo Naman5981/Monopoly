@@ -16,6 +16,7 @@ import { animatePlayerEliminatedBanner, animateBankruptcyQuake } from '../../../
 import { networkState, broadcastAction, broadcastFullGameState, isResponsibleForLandingMutation } from '../../../network/p2p.js';
 import { concludeActionPhase } from '../turnCycle.js';
 import { scheduleSoldPropertiesAuction } from '../auction.js';
+import { markPlayerBankrupt } from '../../rules.js';
 
 export class TaxLandingStrategy extends ITileLandingStrategy {
   async execute(context) {
@@ -147,7 +148,7 @@ export class TaxLandingStrategy extends ITileLandingStrategy {
     const paid = Math.max(0, player.cash);
     player.cash = 0;
     gameState.festivalPot += paid;
-    player.bankrupt = true;
+    markPlayerBankrupt(player);
 
     // Reset any lingering properties
     BOARD_TILES.forEach(t => {

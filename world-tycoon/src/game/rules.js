@@ -175,6 +175,30 @@ export function calculateTileRent(tileId, landingPlayerIdx = null) {
   return (st && st.festivalBoost) ? base * 2 : base;
 }
 
+/** Marks a player bankrupt and assigns a monotonic elimination order once. */
+export function markPlayerBankrupt(player) {
+  if (!player) return;
+  player.bankrupt = true;
+  if (player.bankruptOrder != null) return;
+  const maxOrder = (gameState.players || []).reduce(
+    (max, p) => (p && typeof p.bankruptOrder === 'number' && p.bankruptOrder > max ? p.bankruptOrder : max),
+    0
+  );
+  player.bankruptOrder = maxOrder + 1;
+}
+
+/** Shared ranking comparator for Victory & Live Leaderboards (last eliminated ranks higher). */
+export function comparePlayerStandings(a, b) {
+  if (a.isWinner) return -1;
+  if (b.isWinner) return 1;
+  if (a.bankrupt && !b.bankrupt) return 1;
+  if (!a.bankrupt && b.bankrupt) return -1;
+  if (a.bankrupt && b.bankrupt) {
+    return (b.bankruptOrder ?? 0) - (a.bankruptOrder ?? 0);
+  }
+  return b.netWorth - a.netWorth;
+}
+
 /**
  * Auto-liquidate buildings to cover a debt, then declare bankruptcy
  * if still insolvent.
@@ -197,7 +221,7 @@ export function checkAndHandleNegativeCash(playerIdx, refreshCallbacks, creditor
   }
 
   if (p.cash < 0) {
-    p.bankrupt = true;
+    markPlayerBankrupt(p);
     p.cash = 0;
     const creditor = (creditorIdx !== null && creditorIdx !== undefined && creditorIdx !== playerIdx)
       ? gameState.players[creditorIdx]

@@ -7,7 +7,7 @@ import { BOARD_TILES, PLAYER_THEMES } from '../../game/data.js';
 import { gameState, matchSettings } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
 import { playSFX } from '../../game/audio.js';
-import { calculatePlayerNetWorth, calculateTeamNetWorth, countCompletedColorGroups } from '../../game/rules.js';
+import { calculatePlayerNetWorth, calculateTeamNetWorth, countCompletedColorGroups, comparePlayerStandings } from '../../game/rules.js';
 import { networkState } from '../../network/p2p.js';
 import { isLobbyScreenActive, closeOtherInformationalModals } from './common.js';
 import { animateModalSpringOpen, animateModalSpringClose } from '../anim.js';
@@ -47,16 +47,13 @@ export function renderLeaderboardModal() {
       ownedPropsCount,
       isLocal,
       bankrupt: !!p.bankrupt,
+      bankruptOrder: p.bankruptOrder ?? null,
       inIsland: !!p.inIsland
     };
   });
 
-  // Sort descending by netWorth (bankrupt players at the bottom)
-  standings.sort((a, b) => {
-    if (a.bankrupt && !b.bankrupt) return 1;
-    if (!a.bankrupt && b.bankrupt) return -1;
-    return b.netWorth - a.netWorth;
-  });
+  // Sort descending by netWorth; bankrupt players ordered last-eliminated first
+  standings.sort(comparePlayerStandings);
 
   // Update match timer pill in modal header
   const durationMins = matchSettings.matchDurationMinutes || 15;

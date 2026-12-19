@@ -9,7 +9,7 @@ import { BOARD_TILES, CHANCE_WHEEL_PRIZES, BOARD_EDITIONS } from '../data.js';
 import { gameState, matchSettings, displayedCash } from '../state.js';
 import { fmtMoney } from '../utils.js';
 import { playSFX } from '../audio.js';
-import { checkAndHandleNegativeCash } from '../rules.js';
+import { checkAndHandleNegativeCash, markPlayerBankrupt } from '../rules.js';
 import {
   resetTokenAfterHop,
   updatePlayerTokenPositions3D,
@@ -126,7 +126,7 @@ export async function applyChancePrize(playerIdx, prize, isDoubles, isRemote = f
             const paid = Math.max(0, p.cash);
             p.cash = 0;
             gameState.festivalPot += paid;
-            p.bankrupt = true;
+            markPlayerBankrupt(p);
             BOARD_TILES.forEach(t => {
               const st = gameState.properties[t.id];
               if (st && st.owner === playerIdx) {
@@ -200,7 +200,7 @@ export async function applyChancePrize(playerIdx, prize, isDoubles, isRemote = f
         const paid = Math.max(0, p.cash);
         p.cash = 0;
         gameState.festivalPot += paid;
-        p.bankrupt = true;
+        markPlayerBankrupt(p);
         playSFX('bankrupt');
         animatePlayerEliminatedBanner(p, null);
         animateBankruptcyQuake(playerIdx);

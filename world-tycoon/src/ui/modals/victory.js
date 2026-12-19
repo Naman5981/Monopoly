@@ -8,7 +8,7 @@ import { gameState, localPlayerIdx, matchSettings } from '../../game/state.js';
 import { fmtMoney } from '../../game/utils.js';
 import { syncEconomyBoostHUD } from '../hud/economyBoost.js';
 import { playSFX, stopAdaptiveMusic } from '../../game/audio.js';
-import { ownsFullColorGroup, checkNearMonopolyGroup, calculatePlayerNetWorth, calculateBaseTileRent } from '../../game/rules.js';
+import { ownsFullColorGroup, checkNearMonopolyGroup, calculatePlayerNetWorth, calculateBaseTileRent, comparePlayerStandings } from '../../game/rules.js';
 import { networkState, broadcastAction, broadcastReturnToLobby, broadcastStartOnlineMatch } from '../../network/p2p.js';
 import { setMonopolyTileHighlights, setMonopolyThreatBeacon, resetCameraView } from '../../three/scene.js';
 import { fireConfettiBurst, spawnAnimatedReaction, startVictoryCelebration, stopVictoryCelebration } from '../../three/effects.js';
@@ -92,17 +92,12 @@ export function showVictoryModal(winner, victoryDetails = null) {
       cashFormatted: fmtMoney(p.cash || 0),
       citiesCount: ownedPropsCount,
       bankrupt: Boolean(p.bankrupt),
+      bankruptOrder: p.bankruptOrder ?? null,
       isWinner: idx === winnerIndex
     };
   });
 
-  standings.sort((a, b) => {
-    if (a.isWinner) return -1;
-    if (b.isWinner) return 1;
-    if (a.bankrupt && !b.bankrupt) return 1;
-    if (!a.bankrupt && b.bankrupt) return -1;
-    return b.netWorth - a.netWorth;
-  });
+  standings.sort(comparePlayerStandings);
 
   const rankedStandings = standings.map((s, i) => ({
     ...s,

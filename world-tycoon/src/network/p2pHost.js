@@ -814,6 +814,7 @@ export function broadcastFullGameState() {
         cash: p.cash,
         position: p.position,
         bankrupt: Boolean(p.bankrupt),
+        bankruptOrder: p.bankruptOrder ?? null,
         inIsland: Boolean(p.inIsland),
         islandTurns: p.islandTurns || 0,
         isAI: Boolean(p.isAI),

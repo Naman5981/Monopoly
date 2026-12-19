@@ -22,7 +22,7 @@ import {
   getTileWorldPosition,
   setTileHighlightRing
 } from '../three/scene.js';
-import { checkVictoryConditions, calculateTileRent } from '../game/rules.js';
+import { checkVictoryConditions, calculateTileRent, markPlayerBankrupt } from '../game/rules.js';
 import { showVictoryModal } from '../ui/modals.js';
 import { animatePlayerEliminatedBanner, animateBankruptcyQuake, animateIslandJailbreak } from '../ui/anim.js';
 import { startSoldPropertiesAuctionSequence } from '../game/engine/auction.js';
@@ -270,7 +270,7 @@ export function executeIncomingNetworkAction(msg) {
       const creditorP = hasCreditor ? gameState.players[msg.creditorIdx] : null;
       if (bankruptP && !bankruptP.bankrupt) {
         bankruptP.cash = 0;
-        bankruptP.bankrupt = true;
+        markPlayerBankrupt(bankruptP);
         if (displayedCash) displayedCash[msg.bankruptIdx] = 0;
         if (creditorP && msg.paidCash) {
           creditorP.cash += msg.paidCash;

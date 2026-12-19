@@ -13,7 +13,7 @@ import { playSFX } from '../../audio.js';
 import { getTileWorldPosition } from '../../../three/board/coords.js';
 import { quoteCityPrice } from '../../economyBoost.js';
 import { recordMatchStat } from '../../matchStats.js';
-import { calculateTileRent, isTeammate, getTeamMembers } from '../../rules.js';
+import { calculateTileRent, isTeammate, getTeamMembers, markPlayerBankrupt } from '../../rules.js';
 import { showBotCallout } from '../../botCallouts.js';
 import {
   refreshTileTextureAndBuildings,
@@ -383,7 +383,7 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
     if (owner) {
       owner.cash += paid;
     }
-    player.bankrupt = true;
+    markPlayerBankrupt(player);
 
     BOARD_TILES.forEach(t => {
       const st = gameState.properties[t.id];

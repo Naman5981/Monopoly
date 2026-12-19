@@ -374,6 +374,7 @@ export function resetGameStateForNewMatch(count) {
       inIsland: false,
       islandTurns: 0,
       bankrupt: false,
+      bankruptOrder: null,
     });
     displayedCash[i] = startCash;
   }
