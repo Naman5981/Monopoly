@@ -482,9 +482,65 @@ body.theme-dark-ui #hud-mobile-utility-popover button:hover {
 }
 
 .wt-push-btn--green {
-  --wt-hi: #6ee7b7;
-  --wt-lo: #10b981;
-  --wt-lip: #047857;
+  --wt-hi: #059669;
+  --wt-lo: #047857;
+  --wt-lip: #064e3b;
+}
+
+/* Compositor-only dual-layer glowing aura for the active Roll button */
+.roll-btn-aura-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.roll-btn-aura-wrap.is-active::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(52, 211, 153, 0.65) 0%,
+    rgba(16, 185, 129, 0.32) 48%,
+    rgba(250, 204, 21, 0.16) 68%,
+    transparent 80%
+  );
+  opacity: 0.5;
+  pointer-events: none;
+  animation: wtRollAuraGlow 1.7s ease-in-out infinite alternate;
+}
+
+.roll-btn-aura-wrap.is-active::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid rgba(110, 231, 183, 0.72);
+  opacity: 0;
+  pointer-events: none;
+  animation: wtRollAuraRing 1.7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes wtRollAuraGlow {
+  from { opacity: 0.38; transform: scale(0.96); }
+  to { opacity: 0.92; transform: scale(1.06); }
+}
+
+@keyframes wtRollAuraRing {
+  0% { opacity: 0.72; transform: scale(0.99); }
+  100% { opacity: 0; transform: scale(1.16, 1.28); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roll-btn-aura-wrap.is-active::before {
+    animation: none !important;
+    opacity: 0.55;
+  }
+  .roll-btn-aura-wrap.is-active::after {
+    animation: none !important;
+    opacity: 0.35;
+  }
 }
 
 .wt-push-btn--blue {
