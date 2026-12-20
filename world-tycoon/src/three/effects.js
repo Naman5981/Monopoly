@@ -460,15 +460,33 @@ const THEME_COMBINATIONS = {
     sunPos: { x: 14, y: 32, z: 18 }
   },
 
-  // ── ⚡ CYBERPUNK BOARD STYLE (Day Only) ───────────────────────────────────
-  'cyberpunk:day': {
-    // High-tech neo-city daylight: sleek overcast slate with subtle cool ambient
-    bg: 'radial-gradient(ellipse 130% 90% at 50% 25%, #182232 0%, #0d1522 42%, #080d16 75%, #030710 100%)',
-    ambientColor: 0x64748b,
-    ambientIntensity: 0.42,
-    sunColor: 0xf1f5f9,
-    sunIntensity: 1.15,
-    sunPos: { x: 22, y: 32, z: 18 }
+  // ── 🌸 SAKURA COURT BOARD STYLE ──────────────────────────────────────────
+  'sakura:day': {
+    // Soft blush-ivory morning with warm cherry blossom air
+    bg: 'radial-gradient(ellipse 95% 80% at 50% 30%, #fff6f8 0%, #f5d8e2 50%, #e8bfd0 100%)',
+    ambientColor: 0xfff1f5,
+    ambientIntensity: 0.56,
+    sunColor: 0xfff7ed,
+    sunIntensity: 1.22,
+    sunPos: { x: 22, y: 34, z: 18 }
+  },
+  'sakura:sunset': {
+    // Warm plum-peach lantern dusk over Sakura Court
+    bg: 'radial-gradient(ellipse 110% 85% at 50% 28%, #ffe9d6 0%, #f5a7b8 48%, #6e304e 100%)',
+    ambientColor: 0xfce7f3,
+    ambientIntensity: 0.48,
+    sunColor: 0xfdba74,
+    sunIntensity: 0.90,
+    sunPos: { x: 28, y: 14, z: 18 }
+  },
+  'sakura:night': {
+    // Deep indigo-plum garden night with warm paper lantern glow
+    bg: 'radial-gradient(ellipse 90% 75% at 50% 38%, #311b3b 0%, #16122d 52%, #060612 100%)',
+    ambientColor: 0x3b1f47,
+    ambientIntensity: 0.30,
+    sunColor: 0xf5d0fe,
+    sunIntensity: 0.34,
+    sunPos: { x: 14, y: 32, z: 18 }
   },
 
   // ── ✨ ELEGANT BOARD STYLE ────────────────────────────────────────────────
@@ -519,11 +537,21 @@ const LOBBY_THEMES = {
     skyStyle: 'opacity: 0.75; filter: drop-shadow(0 0 16px rgba(255,255,255,0.4));'
   },
 
-  // ⚡ CYBERPUNK (Day Only)
-  'cyberpunk:day': {
-    bg: 'radial-gradient(ellipse 95% 65% at 50% 24%, #172542 0%, #0d1629 52%, #030712 100%)',
-    skyIcons: ['☁️', '⚡', '☁️'],
-    skyStyle: 'opacity: 0.35; filter: drop-shadow(0 0 10px rgba(56,189,248,0.3));'
+  // 🌸 SAKURA COURT
+  'sakura:day': {
+    bg: 'radial-gradient(circle at 50% 20%, #4c2340 0%, #2d1832 48%, #161026 88%)',
+    skyIcons: ['🌸', '☁️', '🌸'],
+    skyStyle: 'opacity: 0.42; filter: drop-shadow(0 4px 12px rgba(244,114,182,0.3));'
+  },
+  'sakura:sunset': {
+    bg: 'linear-gradient(180deg, #1b1026 0%, #3b1c3b 48%, #6e304e 80%, #9a4f67 100%)',
+    skyIcons: ['🌸', '🌇', '🏮'],
+    skyStyle: 'opacity: 0.55; filter: drop-shadow(0 4px 16px rgba(251,146,60,0.4));'
+  },
+  'sakura:night': {
+    bg: 'radial-gradient(ellipse 85% 55% at 50% 22%, #311b3b 0%, #16122d 55%, #060612 100%)',
+    skyIcons: ['🏮', '🌙', '✨'],
+    skyStyle: 'opacity: 0.78; filter: drop-shadow(0 0 16px rgba(244,114,182,0.45));'
   },
 
   // ✨ ELEGANT
@@ -551,9 +579,6 @@ export function applyLightingMode(key, threeSceneObjects) {
   if (!['day', 'sunset', 'night'].includes(key)) key = 'day';
 
   const boardStyle = matchSettings?.boardStyle || 'wood';
-  if (boardStyle === 'cyberpunk') {
-    key = 'day'; // Cyberpunk board style is dedicated to Day mode only
-  }
 
   currentLightingKey = key;
   if (matchSettings) matchSettings.lightingTheme = key;
@@ -570,12 +595,12 @@ export function applyLightingMode(key, threeSceneObjects) {
   }
 
   // Sync Svelte HUD and Lobby reactive stores
-  const modeLabel = boardStyle === 'cyberpunk' ? 'Day' : (key === 'night' ? 'Night' : (key === 'sunset' ? 'Sunset' : 'Morning'));
+  const modeLabel = key === 'night' ? 'Night' : (key === 'sunset' ? 'Sunset' : 'Morning');
   updateHudState({ lightingMode: modeLabel, boardStyle });
   updateLobbyStore({ lightingTheme: key });
 
   if (typeof document !== 'undefined' && document.body) {
-    document.body.classList.toggle('theme-dark-ui', key === 'night' || boardStyle === 'cyberpunk');
+    document.body.classList.toggle('theme-dark-ui', key === 'night');
     document.body.classList.toggle('theme-night-sky', key === 'night');
   }
 
@@ -625,8 +650,6 @@ export function applyLightingMode(key, threeSceneObjects) {
 }
 
 export function cycleLightingMode(threeSceneObjects) {
-  const boardStyle = matchSettings?.boardStyle || 'wood';
-  if (boardStyle === 'cyberpunk') return; // Cyberpunk style only supports Day mode
   const modes = ['day', 'sunset', 'night'];
   const cur = matchSettings?.lightingTheme || currentLightingKey || 'day';
   const nextIdx = (modes.indexOf(cur) + 1) % modes.length;

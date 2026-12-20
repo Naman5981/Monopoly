@@ -10,7 +10,7 @@
   tileTooltipStore.subscribe(val => { tip = val || {}; });
   hudStore.subscribe(val => { hud = val || {}; });
 
-  const isDarkUi = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkUi = $derived(hud.lightingMode === 'Night');
   const headerBorder = $derived(isDarkUi ? 'border-slate-700' : 'border-slate-200');
   const titleColor = $derived(isDarkUi ? 'text-white' : 'text-slate-900');
   const bodyColor = $derived(isDarkUi ? 'text-slate-200' : 'text-slate-700');

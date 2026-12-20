@@ -38,6 +38,40 @@ export function resolveBoardStyle(style) {
 const lacquer = new THREE.MeshStandardMaterial({ color: 0x5c223e, roughness: 0.32 });
 const trim = new THREE.MeshStandardMaterial({ color: 0xf5b36a, metalness: 0.45, roughness: 0.35 });
 const lawn = new THREE.MeshStandardMaterial({ color: 0x88b671, roughness: 0.8 });
+const sakuraBlossomMat = new THREE.MeshStandardMaterial({ color: 0xff9fb9, roughness: 0.72, flatShading: true });
+const sakuraTrunkMat = new THREE.MeshStandardMaterial({ color: 0x86442a, roughness: 0.78, flatShading: true });
+const sakuraWaterMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.88 });
+
+const cachedMaterials = {
+  marble: null,
+  goldCorner: null,
+  marbleRim: null,
+  marblePark: null,
+  marbleCone: null,
+  marbleTrunk: null,
+  marbleWater: null,
+  wood: null,
+  brassCorner: null,
+  woodRim: null,
+  woodPark: null,
+  woodCone: null,
+  woodTrunk: null,
+  woodWater: null
+};
+
+function applyTreeAndFountainMaterials(coneMat, trunkMat, waterMat) {
+  dioramaMeshes.treeClusters.forEach(cluster => {
+    cluster.traverse(child => {
+      if (child.isMesh && child.geometry?.type === 'ConeGeometry') child.material = coneMat;
+      else if (child.isMesh && child.geometry?.type === 'CylinderGeometry') child.material = trunkMat;
+    });
+  });
+  if (dioramaMeshes.fountain) {
+    dioramaMeshes.fountain.traverse(child => {
+      if (child.isMesh && child.material?.transparent) child.material = waterMat;
+    });
+  }
+}
 
 function applySakuraMaterials() {
   const { plinthMesh, earthMesh, lipMesh, rimMesh, innerMesh, cornerGroups } = dioramaMeshes;
@@ -47,6 +81,7 @@ function applySakuraMaterials() {
   for (const corner of cornerGroups) {
     for (const child of corner.children) child.material = trim;
   }
+  applyTreeAndFountainMaterials(sakuraBlossomMat, sakuraTrunkMat, sakuraWaterMat);
 }
 
 let cachedTextures = {
@@ -77,80 +112,31 @@ export function applyBoardStyle(styleName = 'wood') {
     if (!cachedTextures.marbleRim) cachedTextures.marbleRim = createInlaidRimTexture('elegant');
     if (!cachedTextures.marblePark) cachedTextures.marblePark = createElegantParkTexture();
 
-    const marbleMat = new THREE.MeshStandardMaterial({
-      map: cachedTextures.marbleBase,
-      bumpMap: cachedTextures.marbleRelief,
-      bumpScale: 0.018,
-      roughness: 0.15,
-      metalness: 0.15
-    });
-
-    if (dioramaMeshes.plinthMesh) dioramaMeshes.plinthMesh.material = marbleMat;
-    if (dioramaMeshes.earthMesh) dioramaMeshes.earthMesh.material = marbleMat;
-    if (dioramaMeshes.lipMesh) dioramaMeshes.lipMesh.material = marbleMat;
-
-    // Corner brackets: Mirror-polished 24K Gold
-    const goldCornerMat = new THREE.MeshStandardMaterial({
-      color: 0xffd700,
-      roughness: 0.12,
-      metalness: 0.95
-    });
-
-    dioramaMeshes.cornerGroups.forEach(cg => {
-      cg.children.forEach(child => { child.material = goldCornerMat; });
-    });
-
-    // Rim: Champagne Gold inlaid pearl marble
-    if (dioramaMeshes.rimMesh) {
-      dioramaMeshes.rimMesh.material = new THREE.MeshStandardMaterial({
-        map: cachedTextures.marbleRim,
-        roughness: 0.18,
-        metalness: 0.35
-      });
-    }
-
-    // Inner park: Pearl Promenade & Versailles garden
-    if (dioramaMeshes.innerMesh) {
-      dioramaMeshes.innerMesh.material = new THREE.MeshStandardMaterial({
-        map: cachedTextures.marblePark,
-        roughness: 0.28,
+    if (!cachedMaterials.marble) {
+      cachedMaterials.marble = new THREE.MeshStandardMaterial({
+        map: cachedTextures.marbleBase,
+        bumpMap: cachedTextures.marbleRelief,
+        bumpScale: 0.018,
+        roughness: 0.15,
         metalness: 0.15
       });
+      cachedMaterials.goldCorner = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.12, metalness: 0.95 });
+      cachedMaterials.marbleRim = new THREE.MeshStandardMaterial({ map: cachedTextures.marbleRim, roughness: 0.18, metalness: 0.35 });
+      cachedMaterials.marblePark = new THREE.MeshStandardMaterial({ map: cachedTextures.marblePark, roughness: 0.28, metalness: 0.15 });
+      cachedMaterials.marbleCone = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.35, metalness: 0.15 });
+      cachedMaterials.marbleTrunk = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.1 });
+      cachedMaterials.marbleWater = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.05, metalness: 0.55, transparent: true, opacity: 0.90 });
     }
 
-    // Royal topiary trees
-    dioramaMeshes.treeClusters.forEach(cluster => {
-      cluster.traverse(child => {
-        if (child.isMesh && child.geometry?.type === 'ConeGeometry') {
-          child.material = new THREE.MeshStandardMaterial({
-            color: 0x047857,
-            roughness: 0.35,
-            metalness: 0.15
-          });
-        } else if (child.isMesh && child.geometry?.type === 'CylinderGeometry') {
-          child.material = new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            roughness: 0.2,
-            metalness: 0.1
-          });
-        }
-      });
+    if (dioramaMeshes.plinthMesh) dioramaMeshes.plinthMesh.material = cachedMaterials.marble;
+    if (dioramaMeshes.earthMesh) dioramaMeshes.earthMesh.material = cachedMaterials.marble;
+    if (dioramaMeshes.lipMesh) dioramaMeshes.lipMesh.material = cachedMaterials.marble;
+    dioramaMeshes.cornerGroups.forEach(cg => {
+      cg.children.forEach(child => { child.material = cachedMaterials.goldCorner; });
     });
-
-    // Pristine marble fountain with azure crystal water
-    if (dioramaMeshes.fountain) {
-      dioramaMeshes.fountain.traverse(child => {
-        if (child.isMesh && child.material?.transparent) {
-          child.material = new THREE.MeshStandardMaterial({
-            color: 0x38bdf8,
-            roughness: 0.05,
-            metalness: 0.55,
-            transparent: true,
-            opacity: 0.90
-          });
-        }
-      });
-    }
+    if (dioramaMeshes.rimMesh) dioramaMeshes.rimMesh.material = cachedMaterials.marbleRim;
+    if (dioramaMeshes.innerMesh) dioramaMeshes.innerMesh.material = cachedMaterials.marblePark;
+    applyTreeAndFountainMaterials(cachedMaterials.marbleCone, cachedMaterials.marbleTrunk, cachedMaterials.marbleWater);
 
   } else {
     // Default: 'wood' (Mahogany & Brass)
@@ -159,74 +145,32 @@ export function applyBoardStyle(styleName = 'wood') {
     if (!cachedTextures.woodRim) cachedTextures.woodRim = createInlaidRimTexture('wood');
     if (!cachedTextures.woodPark) cachedTextures.woodPark = createWoodParkTexture();
 
-    const woodMat = new THREE.MeshStandardMaterial({
-      map: cachedTextures.woodBase,
-      bumpMap: cachedTextures.woodRelief,
-      bumpScale: 0.035,
-      roughnessMap: cachedTextures.woodRelief,
-      roughness: 0.34,
-      metalness: 0.06
-    });
+    if (!cachedMaterials.wood) {
+      cachedMaterials.wood = new THREE.MeshStandardMaterial({
+        map: cachedTextures.woodBase,
+        bumpMap: cachedTextures.woodRelief,
+        bumpScale: 0.035,
+        roughnessMap: cachedTextures.woodRelief,
+        roughness: 0.34,
+        metalness: 0.06
+      });
+      cachedMaterials.brassCorner = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.22, metalness: 0.85 });
+      cachedMaterials.woodRim = new THREE.MeshStandardMaterial({ map: cachedTextures.woodRim, roughness: 0.42, metalness: 0.08 });
+      cachedMaterials.woodPark = new THREE.MeshStandardMaterial({ map: cachedTextures.woodPark, roughness: 0.65, metalness: 0.05 });
+      cachedMaterials.woodCone = new THREE.MeshLambertMaterial({ color: 0x16a34a, flatShading: true });
+      cachedMaterials.woodTrunk = new THREE.MeshLambertMaterial({ color: 0x78350f, flatShading: true });
+      cachedMaterials.woodWater = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.88 });
+    }
 
-    if (dioramaMeshes.plinthMesh) dioramaMeshes.plinthMesh.material = woodMat;
-    if (dioramaMeshes.earthMesh) dioramaMeshes.earthMesh.material = woodMat;
-    if (dioramaMeshes.lipMesh) dioramaMeshes.lipMesh.material = woodMat;
-
-    const brassCornerMat = new THREE.MeshStandardMaterial({
-      color: 0xd4af37,
-      roughness: 0.22,
-      metalness: 0.85
-    });
-
+    if (dioramaMeshes.plinthMesh) dioramaMeshes.plinthMesh.material = cachedMaterials.wood;
+    if (dioramaMeshes.earthMesh) dioramaMeshes.earthMesh.material = cachedMaterials.wood;
+    if (dioramaMeshes.lipMesh) dioramaMeshes.lipMesh.material = cachedMaterials.wood;
     dioramaMeshes.cornerGroups.forEach(cg => {
-      cg.children.forEach(child => { child.material = brassCornerMat; });
+      cg.children.forEach(child => { child.material = cachedMaterials.brassCorner; });
     });
-
-    if (dioramaMeshes.rimMesh) {
-      dioramaMeshes.rimMesh.material = new THREE.MeshStandardMaterial({
-        map: cachedTextures.woodRim,
-        roughness: 0.42,
-        metalness: 0.08
-      });
-    }
-
-    if (dioramaMeshes.innerMesh) {
-      dioramaMeshes.innerMesh.material = new THREE.MeshStandardMaterial({
-        map: cachedTextures.woodPark,
-        roughness: 0.65,
-        metalness: 0.05
-      });
-    }
-
-    dioramaMeshes.treeClusters.forEach(cluster => {
-      cluster.traverse(child => {
-        if (child.isMesh && child.geometry?.type === 'ConeGeometry') {
-          child.material = new THREE.MeshLambertMaterial({
-            color: 0x16a34a,
-            flatShading: true
-          });
-        } else if (child.isMesh && child.geometry?.type === 'CylinderGeometry') {
-          child.material = new THREE.MeshLambertMaterial({
-            color: 0x78350f,
-            flatShading: true
-          });
-        }
-      });
-    });
-
-    if (dioramaMeshes.fountain) {
-      dioramaMeshes.fountain.traverse(child => {
-        if (child.isMesh && child.material?.transparent) {
-          child.material = new THREE.MeshStandardMaterial({
-            color: 0x06b6d4,
-            roughness: 0.08,
-            metalness: 0.45,
-            transparent: true,
-            opacity: 0.88
-          });
-        }
-      });
-    }
+    if (dioramaMeshes.rimMesh) dioramaMeshes.rimMesh.material = cachedMaterials.woodRim;
+    if (dioramaMeshes.innerMesh) dioramaMeshes.innerMesh.material = cachedMaterials.woodPark;
+    applyTreeAndFountainMaterials(cachedMaterials.woodCone, cachedMaterials.woodTrunk, cachedMaterials.woodWater);
   }
 
   // 2. Refresh all 32 tiles with new textures and block side styling

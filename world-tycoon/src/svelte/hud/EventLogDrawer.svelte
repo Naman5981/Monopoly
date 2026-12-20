@@ -6,20 +6,22 @@
   import { hudStore, updateHudState } from '../stores/hudStore.js';
   import { modalStore } from '../stores/modalStore.js';
   import { animateToastAccordionPush } from '../../ui/anim/common.js';
+  import { safeFly } from '../utils/motion.js';
   import EmojiReactionDock from './EmojiReactionDock.svelte';
 
   let isOpen = $state(false);
   let isDarkTheme = $state(false);
   let isLeaderboardOpen = $state(false);
   let localRank = $state(1);
-  let totalPlayers = $state('2');
+  let totalPlayers = $state(2);
   let localNetWorth = $state('$0');
 
   hudStore.subscribe(val => {
     isOpen = Boolean(val?.isEventLogOpen);
-    isDarkTheme = val?.lightingMode === 'Night' || val?.boardStyle === 'cyberpunk';
+    isDarkTheme = val?.lightingMode === 'Night';
     localRank = val?.localRank || 1;
-    totalPlayers = String(val?.playerCount || '2/2').split('/')[1] || '2';
+    const count = (val?.leftPlayers?.length || 0) + (val?.rightPlayers?.length || 0);
+    totalPlayers = count > 0 ? count : (Number(String(val?.playerCount || '2/2').split('/')[1]) || 2);
     localNetWorth = val?.localNetWorthFormatted || '$0';
   });
   modalStore.subscribe(val => {
@@ -61,11 +63,13 @@
   class="fixed bottom-3 sm:bottom-4 left-3 sm:left-4 z-40 {$hudStore.hudVisible ? 'flex' : 'hidden'} flex-col items-start gap-2 pointer-events-none select-none max-w-[calc(100vw-1.5rem)]"
 >
   <!-- Event Log Drawer (opens above button in bottom-left corner) -->
+  {#if isOpen}
   <div
     id="event-log-drawer"
     role="region"
     aria-label="Live Event Log"
-    class="{isOpen ? 'flex' : 'hidden'} w-72 sm:w-80 max-h-60 sm:max-h-72 backdrop-blur-xs border rounded-2xl shadow-2xl p-3 flex-col pointer-events-auto overscroll-contain transition-[transform,opacity] duration-200 {isDarkTheme ? 'bg-slate-900/95 border-white/15 text-slate-100' : 'bg-white/95 border-slate-200/90 text-slate-900'}"
+    transition:safeFly={{ y: 12, duration: 180 }}
+    class="flex w-72 sm:w-80 max-h-60 sm:max-h-72 border rounded-2xl shadow-2xl p-3 flex-col pointer-events-auto overscroll-contain {isDarkTheme ? 'bg-slate-900 border-white/15 text-slate-100' : 'bg-white border-slate-200/90 text-slate-900'}"
   >
     <div class="flex items-center justify-between border-b pb-2 mb-2 {isDarkTheme ? 'border-white/10' : 'border-slate-100'}">
       <span class="font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5 {isDarkTheme ? 'text-slate-100' : 'text-slate-800'}">
@@ -73,7 +77,7 @@
       </span>
       <button
         onclick={onClose}
-        class="text-xs p-1 cursor-pointer transition-colors {isDarkTheme ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-700'}"
+        class="text-xs p-1 cursor-pointer transition-colors {isDarkTheme ? 'text-slate-300 hover:text-white' : 'text-slate-500 hover:text-slate-950'}"
         title="Close Event Log"
         aria-label="Close Event Log"
       >
@@ -93,13 +97,14 @@
       {/each}
     </div>
   </div>
+  {/if}
 
   <!-- Bottom-Left Utility Pills (Event Log + Local Standing Leaderboard) -->
   <div class="flex items-center gap-2 pointer-events-auto">
     <button
       id="btn-hud-event-log"
       onclick={toggle}
-      class="hud-pill flex items-center gap-2 text-xs font-bold shadow-md transition-[transform,background-color,color,border-color] duration-150 ease-out hover:scale-[1.02] active:scale-[0.96] cursor-pointer {isOpen ? '!bg-indigo-600 !text-white !border-indigo-700 shadow-indigo-500/20' : ''}"
+      class="hud-pill flex items-center gap-2 text-xs font-bold shadow-md transition-[transform,background-color,color,border-color] duration-150 ease-out hover:scale-[1.02] enabled:active:scale-[0.96] cursor-pointer {isOpen ? '!bg-indigo-600 !text-white !border-indigo-700 shadow-indigo-500/20' : ''}"
       title="Toggle Match Event Log"
       aria-label="Toggle Match Event Log"
       aria-expanded={isOpen}
@@ -111,7 +116,7 @@
     <button
       id="btn-hud-leaderboard"
       onclick={onLeaderboard}
-      class="hud-pill flex items-center gap-1.5 text-xs font-bold shadow-md transition-[transform,background-color,color,border-color,box-shadow] duration-150 ease-out hover:scale-[1.02] active:scale-[0.96] cursor-pointer {isLeaderboardOpen ? '!bg-amber-400 !text-slate-950 !border-amber-300 ring-2 ring-amber-300' : ''}"
+      class="hud-pill flex items-center gap-1.5 text-xs font-bold shadow-md transition-[transform,background-color,color,border-color,box-shadow] duration-150 ease-out hover:scale-[1.02] enabled:active:scale-[0.96] cursor-pointer {isLeaderboardOpen ? '!bg-amber-400 !text-slate-950 !border-amber-300 ring-2 ring-amber-300' : ''}"
       title="View Empire Standings"
       aria-label="View Net Worth Leaderboard"
       aria-expanded={isLeaderboardOpen}

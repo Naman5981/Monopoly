@@ -10,12 +10,12 @@
   const showDebug = BUILD_CONFIG.DEBUG_ENABLED && isLocalDevEnvironment();
   hudStore.subscribe(val => { state = val; });
 
+  const isNight = $derived(state.lightingMode === 'Night');
   const skyModeClass = $derived(
-    state.boardStyle === 'cyberpunk'
-      ? 'is-cyberpunk'
-      : (state.lightingMode === 'Night' ? 'is-night' : (state.lightingMode === 'Sunset' ? 'is-sunset' : 'is-morning'))
+    isNight ? 'is-night' : (state.lightingMode === 'Sunset' ? 'is-sunset' : 'is-morning')
   );
-  const skyDotIdx = $derived(state.lightingMode === 'Sunset' ? 1 : (state.lightingMode === 'Night' ? 2 : 0));
+  const skyDotIdx = $derived(state.lightingMode === 'Sunset' ? 1 : (isNight ? 2 : 0));
+  const setsTarget = $derived(state.isTeamMode ? 4 : 3);
 
   onMount(() => {
     function onDocClick(e) {
@@ -141,7 +141,7 @@
     {#if !state.isMultiplayer}
       <span class="hud-capsule-divider hud-speed-divider"></span>
 
-      <button id="btn-game-speed" onclick={onSpeed} class="hud-capsule-btn px-2 py-0.5 rounded-full text-slate-700 hover:text-sky-600 hover:bg-slate-100 text-xs font-black cursor-pointer transition focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none" title="Game Speed (1x, 2x, 4x Turbo)" aria-label="Cycle Game Speed">
+      <button id="btn-game-speed" onclick={onSpeed} class="hud-capsule-btn px-2 py-0.5 rounded-full text-slate-700 hover:text-sky-600 hover:bg-slate-100 text-xs font-black cursor-pointer transition-[transform,color,background-color] duration-150 ease-out enabled:active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none" title="Game Speed (1x, 2x, 4x Turbo)" aria-label="Cycle Game Speed">
         <span id="game-speed-label" class="inline-flex items-center gap-1">
           {#if state.gameSpeed === 4}
             <i class="fa-solid fa-forward-fast text-sky-400" aria-hidden="true"></i> 4× Turbo
@@ -156,9 +156,9 @@
 
     <span class="hud-capsule-divider"></span>
 
-    <div class="flex items-center gap-1.5 text-xs font-bold text-amber-900" title="Completed Sets / 3 for Instant Win">
+    <div class="flex items-center gap-1.5 text-xs font-bold text-amber-900" title="Completed Sets / {setsTarget} for Instant Win">
       <i class="fa-solid fa-crown text-amber-500"></i>
-      <span id="hud-bonus-counter" class="tabular-nums font-black">{state.monopolySets || '0/3 Sets'}</span>
+      <span id="hud-bonus-counter" class="tabular-nums font-black">{state.monopolySets || `0/${setsTarget} Sets`}</span>
     </div>
   </div>
 
@@ -175,11 +175,7 @@
 
     <button id="btn-hud-lighting" onclick={onLight} class="hud-sky-pill {skyModeClass}" title="Cycle Sky & Lighting Atmosphere" aria-label="Cycle Sky and Lighting Atmosphere">
       <span class="sky-emblem" aria-hidden="true">
-        {#if state.boardStyle === 'cyberpunk'}
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-            <path d="M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z" fill="#38bdf8" stroke="#e879f9" stroke-width="1.2" stroke-linejoin="round"/>
-          </svg>
-        {:else if state.lightingMode === 'Night'}
+        {#if isNight}
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
             <path d="M14.5 3.5a8.5 8.5 0 1 0 6 14.5 7 7 0 0 1-6-14.5Z" fill="#fde68a"/>
             <circle cx="18.5" cy="6.5" r="1.3" fill="#bae6fd"/>
@@ -199,14 +195,12 @@
           </svg>
         {/if}
       </span>
-      <span class="hidden sm:inline text-xs font-extrabold">{state.boardStyle === 'cyberpunk' ? 'Cyberpunk' : (state.lightingMode || 'Morning')}</span>
-      {#if state.boardStyle !== 'cyberpunk'}
-        <span class="sky-dots hidden md:inline-flex" aria-hidden="true">
-          <span class="sky-dot {skyDotIdx === 0 ? 'active' : ''}"></span>
-          <span class="sky-dot {skyDotIdx === 1 ? 'active' : ''}"></span>
-          <span class="sky-dot {skyDotIdx === 2 ? 'active' : ''}"></span>
-        </span>
-      {/if}
+      <span class="hidden sm:inline text-xs font-extrabold">{state.lightingMode || 'Morning'}</span>
+      <span class="sky-dots hidden md:inline-flex" aria-hidden="true">
+        <span class="sky-dot {skyDotIdx === 0 ? 'active' : ''}"></span>
+        <span class="sky-dot {skyDotIdx === 1 ? 'active' : ''}"></span>
+        <span class="sky-dot {skyDotIdx === 2 ? 'active' : ''}"></span>
+      </span>
     </button>
 
     {#snippet audioSliders(desktop)}
@@ -315,7 +309,8 @@
           id="hud-mobile-utility-popover"
           role="group"
           aria-label="View, audio and rules"
-          class="absolute right-0 top-full mt-2 w-52 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-2xl p-2 flex flex-col gap-1.5 z-50 text-slate-800"
+          class="absolute right-0 top-full mt-2 w-52 rounded-2xl border shadow-2xl p-2 flex flex-col gap-1.5 z-50"
+          style="background-color: var(--wt-surface, rgba(255, 255, 255, 0.98)); color: var(--wt-text, #0f172a); border-color: var(--wt-border, rgba(226, 232, 240, 0.95));"
         >
           <div class="flex items-center justify-between px-1.5 py-1 rounded-xl bg-slate-100/90">
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Board</span>
@@ -345,8 +340,8 @@
           </button>
 
           <button type="button" onclick={() => { onLight(); mobileMenuOpen = false; }} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">
-            <span class="flex items-center gap-2"><i class="fa-solid {state.boardStyle === 'cyberpunk' ? 'fa-bolt text-fuchsia-400' : (state.lightingMode === 'Night' ? 'fa-moon text-indigo-400' : (state.lightingMode === 'Sunset' ? 'fa-cloud-sun text-orange-400' : 'fa-sun text-amber-500'))} w-4 text-center"></i> Atmosphere</span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-extrabold">{state.boardStyle === 'cyberpunk' ? 'Cyberpunk' : (state.lightingMode || 'Morning')}</span>
+            <span class="flex items-center gap-2"><i class="fa-solid {isNight ? 'fa-moon text-indigo-400' : (state.lightingMode === 'Sunset' ? 'fa-cloud-sun text-orange-400' : 'fa-sun text-amber-500')} w-4 text-center"></i> Atmosphere</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-extrabold">{state.lightingMode || 'Morning'}</span>
           </button>
 
           <button type="button" onclick={onToggleSound} class="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100 flex items-center justify-between text-xs font-bold cursor-pointer">

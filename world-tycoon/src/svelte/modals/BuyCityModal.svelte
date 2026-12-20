@@ -9,7 +9,7 @@
   modalStore.subscribe(val => { state = val.buyCity || {}; });
   hudStore.subscribe(val => { hud = val || {}; });
 
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
   const formatCurrency = (val) => {
     const str = String(val || '0');
     return str.startsWith('$') ? str : `$${str}`;

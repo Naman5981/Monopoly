@@ -22,7 +22,7 @@
   let activeSpotlightPlayerId = $state(null);
   hudStore.subscribe(val => { state = val; });
 
-  const isDarkTheme = $derived(state?.lightingMode === 'Night' || state?.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(state?.lightingMode === 'Night');
   const leftHasTurn = $derived((state.leftPlayers || []).some(p => p.isCurrent && !p.bankrupt));
   const rightHasTurn = $derived((state.rightPlayers || []).some(p => p.isCurrent && !p.bankrupt));
   const leftTeamColor = $derived.by(() => {

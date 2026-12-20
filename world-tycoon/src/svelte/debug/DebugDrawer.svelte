@@ -54,7 +54,7 @@
     toggleDebugStoreVisible();
   }
 
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
 
   // Re-evaluate live board edition, tiles, groups, and prizes whenever $debugStore.rev or edition changes
   let activeEditionId = $derived((void $debugStore.rev, matchSettings?.boardEdition || 'world'));

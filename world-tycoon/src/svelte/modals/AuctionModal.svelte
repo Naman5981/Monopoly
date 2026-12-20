@@ -9,7 +9,7 @@
   modalStore.subscribe(val => { state = val.auction || {}; });
   hudStore.subscribe(val => { hud = val || {}; });
 
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
   const isUrgent = $derived(typeof state.secondsLeft === 'number' && state.secondsLeft <= 2 && state.secondsLeft > 0);
   const bidTagMeta = $derived.by(() => {
     if (state.lastBidTag === 'jump') return { label: '⚡ JUMP BID', cls: 'bg-orange-500/20 text-orange-300 border-orange-400/50' };

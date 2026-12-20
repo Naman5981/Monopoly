@@ -9,7 +9,7 @@
   modalStore.subscribe(val => { state = val.upgradeCity || {}; });
   hudStore.subscribe(val => { hud = val || {}; });
 
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
 
   function onConfirmUpgrade() {
     window.confirmUpgradeFromModal?.();

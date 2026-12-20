@@ -5,7 +5,7 @@
 
   let hud = $state({});
   hudStore.subscribe(val => { hud = val || {}; });
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
 
   let svgEl = $state(null);
   let scrubIdx = $state(null);

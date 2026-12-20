@@ -63,14 +63,32 @@ const SKY_PALETTES = {
     horizonGlow: 0x312e81,
     horizonStrength: 0.18
   },
-  'cyberpunk:day': {
-    zenith: 0x030710,
-    mid: 0x080d16,
-    horizon: 0x182232,
-    glow: 0x38bdf8,
+  'sakura:day': {
+    zenith: 0xe8bfd0,
+    mid: 0xf5d8e2,
+    horizon: 0xfff6f8,
+    glow: 0xfda4af,
     glowStrength: 0.24,
-    horizonGlow: 0x0ea5e9,
-    horizonStrength: 0.18
+    horizonGlow: 0xfef3c7,
+    horizonStrength: 0.20
+  },
+  'sakura:sunset': {
+    zenith: 0x6e304e,
+    mid: 0xf5a7b8,
+    horizon: 0xffe9d6,
+    glow: 0xfdba74,
+    glowStrength: 0.36,
+    horizonGlow: 0xf472b6,
+    horizonStrength: 0.30
+  },
+  'sakura:night': {
+    zenith: 0x060612,
+    mid: 0x16122d,
+    horizon: 0x311b3b,
+    glow: 0xf5d0fe,
+    glowStrength: 0.24,
+    horizonGlow: 0x86198f,
+    horizonStrength: 0.20
   }
 };
 
@@ -283,14 +301,14 @@ export function buildSkyDome3D(scene) {
 /**
  * Updates the 3D Sky Dome palette and Night starfield visibility for the active theme.
  * @param {'day'|'sunset'|'night'} lightingKey
- * @param {'wood'|'elegant'|'cyberpunk'} boardStyle
+ * @param {'wood'|'sakura'|'elegant'} boardStyle
  */
 export function setSkyDomeTheme(lightingKey, boardStyle = 'wood') {
-  const effectiveKey = boardStyle === 'cyberpunk' ? 'day' : (lightingKey || 'day');
+  const effectiveKey = lightingKey || 'day';
   const combo = `${boardStyle}:${effectiveKey}`;
   const pal = SKY_PALETTES[combo] || SKY_PALETTES[`wood:${effectiveKey}`] || SKY_PALETTES['wood:day'];
 
-  currentShowStars = effectiveKey === 'night' && boardStyle !== 'cyberpunk';
+  currentShowStars = effectiveKey === 'night';
 
   if (skyUniforms) {
     skyUniforms.uZenith.value.setHex(pal.zenith);

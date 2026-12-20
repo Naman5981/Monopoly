@@ -14,7 +14,7 @@
 
   const speech = $derived(hud.speechBubble || {});
   const botCallout = $derived(hud.botCallout || {});
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
 
   function openFestivalBoostModal() {
     window.openFestivalBoostModalFromBanner?.();

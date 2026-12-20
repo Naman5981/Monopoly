@@ -19,13 +19,13 @@ import {
 
 /**
  * Street lamp organic glow and filament breathing across day, sunset, and night modes.
- * In morning / day mode on normal boards (wood/elegant), streetlamps stay turned off.
- * On cyber board or during sunset/night, active neon/warm filament breathing is animated.
+ * In morning / day mode, streetlamps stay turned off.
+ * During sunset/night, active warm filament breathing is animated.
  * @param {number} t - Time in seconds
  */
 export function updateStreetLampGlow(t) {
-  // Daytime on normal board: keep lights completely turned off
-  if (currentBulbMode === 'day' && currentBulbBoardStyle !== 'cyberpunk') {
+  // Daytime: keep lights completely turned off
+  if (currentBulbMode === 'day') {
     streetPointLights.forEach(pl => {
       pl.intensity = 0;
       pl.visible = false;
@@ -53,10 +53,6 @@ export function updateStreetLampGlow(t) {
     baseIntensity = 1.7;
     baseOpacity = 0.70;
     baseEmissive = 2.4;
-  } else if (currentBulbBoardStyle === 'cyberpunk') {
-    baseIntensity = 1.6;
-    baseOpacity = 0.70;
-    baseEmissive = 2.2;
   }
 
   streetPointLights.forEach((pl, idx) => {

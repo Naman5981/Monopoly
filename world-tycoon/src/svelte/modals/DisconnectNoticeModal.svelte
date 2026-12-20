@@ -8,7 +8,7 @@
   modalStore.subscribe(val => { state = val.disconnectNotice || {}; });
   hudStore.subscribe(val => { hud = val || {}; });
 
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
 
   function onReturnToLobby() {
     if (typeof window !== 'undefined' && typeof window.returnToLobbyFromDisconnect === 'function') {

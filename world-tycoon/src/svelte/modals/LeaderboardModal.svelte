@@ -1,5 +1,5 @@
 <script>
-  import { modalStore } from '../stores/modalStore.js';
+  import { modalStore, toggleLeaderboardPin } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
   import NetWorthChart from '../components/NetWorthChart.svelte';
 
@@ -20,7 +20,8 @@
   });
   hudStore.subscribe(val => { hud = val || {}; });
 
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
+  const isPinned = $derived(Boolean(state.pinned));
 
   function onClose() {
     if (typeof window !== 'undefined' && typeof window.closeLeaderboardModal === 'function') {
@@ -29,13 +30,14 @@
   }
 
   function onBackdropClick(e) {
+    if (isPinned) return;
     if (e.target === e.currentTarget || e.target.id === 'leaderboard-backdrop') {
       onClose();
     }
   }
 
   function handleWindowKeydown(e) {
-    if (!state.visible) return;
+    if (!state.visible || isPinned) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
@@ -48,27 +50,30 @@
 <!-- Bottom-Left Empire Standings Drawer (Unobstructed 3D Board, Anchored Above Local Standing Pill) -->
 <div
   id="modal-leaderboard"
-  class="fixed inset-0 z-[1200] flex flex-col items-start justify-end pb-[56px] sm:pb-[64px] px-3 sm:px-4 pointer-events-none select-none overscroll-contain {state.visible ? 'pointer-events-auto' : 'hidden pointer-events-none'}"
+  class="fixed inset-0 z-[1200] flex flex-col items-start justify-end pb-[56px] sm:pb-[64px] px-3 sm:px-4 pointer-events-none select-none overscroll-contain {state.visible ? '' : 'hidden'}"
   style="background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;"
 >
-  <!-- Transparent click-outside dismisser (board stays visible, clicking anywhere outside closes drawer) -->
+  <!-- Transparent click-outside dismisser (disabled when pinned so board stays clickable with zero blur) -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div
-    id="leaderboard-backdrop"
-    onclick={onBackdropClick}
-    class="absolute inset-0 bg-transparent pointer-events-auto cursor-default"
-    aria-hidden="true"
-  ></div>
+  {#if !isPinned}
+    <div
+      id="leaderboard-backdrop"
+      onclick={onBackdropClick}
+      class="absolute inset-0 bg-transparent pointer-events-auto cursor-default"
+      aria-hidden="true"
+    ></div>
+  {/if}
 
   <!-- Empire Standings Card -->
   <div
     id="modal-leaderboard-card"
     role="dialog"
-    aria-modal="true"
+    aria-modal={isPinned ? undefined : 'true'}
     aria-labelledby="leaderboard-title"
     data-mobile-tab={activeTab}
-    class="speech-bubble-pop-in relative z-10 w-full max-w-[380px] sm:max-w-[440px] max-h-[calc(100vh-76px)] border rounded-3xl shadow-2xl backdrop-blur-md flex flex-col overflow-hidden font-ui pointer-events-auto {isDarkTheme ? 'bg-[#0f172a] border-slate-400/30 text-white' : 'bg-white/95 border-slate-200/90 text-slate-900'}"
+    data-pinned={isPinned ? 'true' : 'false'}
+    class="speech-bubble-pop-in relative z-10 w-full max-w-[380px] sm:max-w-[440px] max-h-[calc(100vh-76px)] border rounded-3xl shadow-2xl flex flex-col overflow-hidden font-ui pointer-events-auto {isDarkTheme ? 'bg-[#0f172a] border-slate-400/30 text-white' : 'bg-white border-slate-200/90 text-slate-900'}"
   >
 
     <!-- Header -->
@@ -118,6 +123,21 @@
             Chart
           </button>
         </div>
+
+        <button
+          id="btn-pin-leaderboard"
+          type="button"
+          onclick={toggleLeaderboardPin}
+          aria-pressed={isPinned}
+          aria-label={isPinned ? 'Unpin Standings' : 'Pin Standings'}
+          title={isPinned ? 'Unpin Standings' : 'Pin Standings (stay open while clicking board)'}
+          class="w-9 h-9 rounded-full enabled:active:scale-[0.96] flex items-center justify-center cursor-pointer transition-[transform,background-color,color,border-color] duration-150 ease-out border shadow-xs shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 {isPinned ? 'bg-amber-400 text-slate-950 border-amber-300' : (isDarkTheme ? 'bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white border-white/15' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-950 border-slate-300')}"
+        >
+          <i
+            class="fa-solid fa-thumbtack text-sm transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)] {isPinned ? 'rotate-0 translate-y-[1px]' : 'rotate-45'}"
+            aria-hidden="true"
+          ></i>
+        </button>
 
         <button
           id="btn-close-leaderboard"

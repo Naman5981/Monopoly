@@ -158,6 +158,7 @@ const initialModalState = {
   },
   leaderboard: {
     visible: false,
+    pinned: false,
     matchTimerText: '15m match',
     summaryText: '',
     standings: [],
@@ -201,11 +202,16 @@ export function isAnyModalOpen() {
   for (const key of Object.keys(currentModalState)) {
     const slice = currentModalState[key];
     if (!slice) continue;
+    if (key === 'leaderboard' && slice.pinned) continue;
     if (slice.visible || slice.resultVisible || slice.noPropertiesVisible) {
       return true;
     }
   }
   return false;
+}
+
+export function toggleLeaderboardPin() {
+  updateModalSlice('leaderboard', { pinned: !currentModalState?.leaderboard?.pinned });
 }
 
 export function canPassAuction(auction) {
@@ -251,7 +257,7 @@ export function closeAllModalsInStore() {
       disconnectNotice: { ...state.disconnectNotice, visible: false },
       confirmExitLobby: { ...state.confirmExitLobby, visible: false },
       reconnectGrace: { ...state.reconnectGrace, visible: false },
-      leaderboard: { ...state.leaderboard, visible: false },
+      leaderboard: state.leaderboard?.pinned ? state.leaderboard : { ...state.leaderboard, visible: false },
       monopolyCelebration: { ...state.monopolyCelebration, visible: false },
       setup: { ...state.setup, visible: false }
     };

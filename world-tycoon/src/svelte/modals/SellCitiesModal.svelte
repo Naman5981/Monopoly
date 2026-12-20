@@ -7,7 +7,7 @@
   modalStore.subscribe(val => { state = val.sellCities || {}; });
   hudStore.subscribe(val => { hud = val || {}; });
 
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
 
   function onAutoSell() {
     window.autoSellCheapestForRent?.();

@@ -18,7 +18,7 @@ const initialHudState = {
   roomCode: '',
   isMultiplayer: false,
   isHost: false,
-  lightingMode: 'Day',
+  lightingMode: 'Morning',
   boardStyle: 'wood',
   soundVolume: 75,
   musicVolume: 100,

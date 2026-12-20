@@ -14,7 +14,7 @@
   let hud = $state({});
   hudStore.subscribe(val => { hud = val || {}; });
 
-  const isDarkTheme = $derived(hud.lightingMode === 'Night' || hud.boardStyle === 'cyberpunk');
+  const isDarkTheme = $derived(hud.lightingMode === 'Night');
 
   function onBackdropClick(e) {
     if (e.target === e.currentTarget && typeof window.handleModalBackdropClick === 'function') {

@@ -1,6 +1,6 @@
 /**
  * three/core/lighting/themes.js
- * Atmospheric bulb mode switching (day, sunset, night, cyberpunk), tile border emissives, and avatar lighting.
+ * Atmospheric bulb mode switching (day, sunset, night), tile border emissives, and avatar lighting.
  */
 
 import * as THREE from 'three';
@@ -44,15 +44,15 @@ export function updateTileBordersForCurrentMode() {
   const isNight = (currentBulbMode === 'night');
   const isSunset = (currentBulbMode === 'sunset');
   const boardStyle = matchSettings?.boardStyle || 'wood';
-  const isCyber = (boardStyle === 'cyberpunk');
+  const isSakura = (boardStyle === 'sakura');
   const isElegant = (boardStyle === 'elegant');
 
-  const unownedSideColor = isCyber
-    ? new THREE.Color(0x0b1220)
+  const unownedSideColor = isSakura
+    ? new THREE.Color(0x5c223e)
     : (isElegant ? new THREE.Color(0xfafaf9) : new THREE.Color(0xe2e8f0));
 
-  const roughness = isCyber ? 0.28 : (isElegant ? 0.18 : 0.42);
-  const metalness = isCyber ? 0.85 : (isElegant ? 0.25 : 0.04);
+  const roughness = isSakura ? 0.32 : (isElegant ? 0.18 : 0.42);
+  const metalness = isSakura ? 0.18 : (isElegant ? 0.25 : 0.04);
 
   BOARD_TILES.forEach(tile => {
     const frame = context.tileBorderFrames[tile.id];
@@ -81,8 +81,8 @@ export function updateTileBordersForCurrentMode() {
             }
           } else {
             mesh.material[idx].color.copy(unownedSideColor);
-            if (isCyber && (isNight || isSunset)) {
-              mesh.material[idx].emissive.setHex(0x002233);
+            if (isSakura && (isNight || isSunset)) {
+              mesh.material[idx].emissive.setHex(0x3b1228);
               mesh.material[idx].emissiveIntensity = 0.20;
             } else {
               mesh.material[idx].emissive.setHex(0x000000);
@@ -108,11 +108,11 @@ export function updateTileBordersForCurrentMode() {
           frame.visible = false;
           frame.userData.borderMat.emissiveIntensity = 0;
         }
-      } else if (isCyber && (isNight || isSunset)) {
+      } else if (isSakura && (isNight || isSunset)) {
         frame.visible = true;
-        frame.userData.borderMat.color.setHex(0x00f5ff);
-        frame.userData.borderMat.emissive.setHex(0x00f5ff);
-        frame.userData.borderMat.emissiveIntensity = isNight ? 0.65 : 0.35;
+        frame.userData.borderMat.color.setHex(0xf9a8d4);
+        frame.userData.borderMat.emissive.setHex(0xf9a8d4);
+        frame.userData.borderMat.emissiveIntensity = isNight ? 0.50 : 0.28;
       } else {
         frame.visible = false;
         frame.userData.borderMat.emissiveIntensity = 0;
@@ -155,7 +155,7 @@ export function setBulbLightingTheme(mode, boardStyle = matchSettings?.boardStyl
   setCurrentBulbBoardStyle(boardStyle);
   const isNight = (mode === 'night');
   const isSunset = (mode === 'sunset');
-  const isCyber = (boardStyle === 'cyberpunk');
+  const isSakura = (boardStyle === 'sakura');
   const isElegant = (boardStyle === 'elegant');
 
   if (context.scene) {
@@ -163,41 +163,41 @@ export function setBulbLightingTheme(mode, boardStyle = matchSettings?.boardStyl
   }
   if (context.rimLight) {
     context.rimLight.intensity = isNight ? 0.45 : (isSunset ? 0.35 : 0.26);
-    context.rimLight.color.setHex(isNight ? 0x93c5fd : (isSunset ? 0xfdba74 : 0x7dd3fc));
+    context.rimLight.color.setHex(isSakura ? 0xf9a8d4 : (isNight ? 0x93c5fd : (isSunset ? 0xfdba74 : 0x7dd3fc)));
   }
 
-  if (isCyber) {
-    // Cyberpunk board style features high-intensity neon cyan illumination in all modes
-    streetFilamentMaterials.forEach(mat => mat.color.setHex(0x38bdf8));
+  if (isSakura && (isNight || isSunset)) {
+    // Sakura Court warm rose-gold paper lantern illumination at dusk/night
+    streetFilamentMaterials.forEach(mat => mat.color.setHex(0xfdba74));
     streetBulbMaterials.forEach(mat => {
-      mat.emissive.setHex(0x00f5ff);
-      mat.emissiveIntensity = 2.2;
-      mat.opacity = 0.95;
+      mat.emissive.setHex(isNight ? 0xf472b6 : 0xfb923c);
+      mat.emissiveIntensity = isNight ? 2.4 : 2.0;
+      mat.opacity = 0.92;
     });
     streetGlassMaterials.forEach(mat => {
-      mat.emissive.setHex(0x0284c7);
-      mat.emissiveIntensity = 0.35;
-      mat.opacity = 0.35;
+      mat.emissive.setHex(0xf9a8d4);
+      mat.emissiveIntensity = 0.30;
+      mat.opacity = 0.38;
     });
     streetGlowSprites.forEach(mat => {
-      mat.color.setHex(0x38bdf8);
-      mat.opacity = 0.70;
+      mat.color.setHex(0xfbcfe8);
+      mat.opacity = isNight ? 0.72 : 0.55;
       mat.visible = true;
     });
     streetGroundLightPools.forEach(mat => {
-      mat.color.setHex(0x00f5ff);
-      mat.opacity = 0.45;
+      mat.color.setHex(0xf9a8d4);
+      mat.opacity = isNight ? 0.42 : 0.30;
       mat.visible = true;
     });
     streetLightBeams.forEach(mat => {
-      mat.color.setHex(0x38bdf8);
-      mat.opacity = 0.22;
+      mat.color.setHex(0xfbcfe8);
+      mat.opacity = isNight ? 0.10 : 0.06;
       mat.visible = true;
     });
     streetPointLights.forEach(pl => {
       pl.visible = true;
-      pl.color.setHex(0x00f5ff);
-      pl.intensity = 1.6;
+      pl.color.setHex(0xf9a8d4);
+      pl.intensity = isNight ? 1.55 : 1.25;
       pl.distance = 7.5;
       pl.decay = 1.6;
     });
@@ -411,7 +411,7 @@ export function setBulbLightingTheme(mode, boardStyle = matchSettings?.boardStyl
     context.tilePressPointLight.intensity = 0;
     context.tilePressPointLight.visible = true;
   }
-  if (!isNight && !isSunset && !isCyber) {
+  if (!isNight && !isSunset) {
     Object.values(context.tileGroundLightPools).forEach(pool => {
       if (pool) { pool.visible = false; pool.material.opacity = 0; }
     });
