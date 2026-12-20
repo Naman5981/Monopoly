@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { isDocumentFullscreen, subscribeFullscreenChange, toggleFullscreen } from '../../ui/fullscreen.js';
+  import { isDocumentFullscreen, subscribeFullscreenChange, toggleFullscreen, dismissFullscreenHintPermanently } from '../../ui/fullscreen.js';
   import { fullscreenMode } from '../stores/hudStore.js';
   import { isAnyModalOpen } from '../stores/modalStore.js';
   import BuyoutModal from './BuyoutModal.svelte';
@@ -28,11 +28,11 @@
   }));
 
   function dismissFullscreenHint() {
-    if ($fullscreenMode === 'offer-f11') fullscreenMode.set('windowed');
+    if ($fullscreenMode === 'offer-f11') dismissFullscreenHintPermanently();
   }
 
   async function enterWithoutEscape() {
-    dismissFullscreenHint();
+    dismissFullscreenHintPermanently();
     if (await toggleFullscreen()) fullscreenMode.set('browser-escape');
   }
 

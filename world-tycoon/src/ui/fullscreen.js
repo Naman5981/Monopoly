@@ -5,6 +5,23 @@
 
 import { fullscreenMode } from '../svelte/stores/hudStore.js';
 
+const FULLSCREEN_HINT_KEY = 'wt_fullscreen_hint_dismissed';
+
+function isHintDismissed() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(FULLSCREEN_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function dismissFullscreenHintPermanently() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(FULLSCREEN_HINT_KEY, '1');
+  } catch {}
+  fullscreenMode.set('windowed');
+}
+
 export async function reserveFullscreenEscape(keyboard) {
   if (!keyboard?.lock || !keyboard.unlock) return false;
   try {
@@ -20,6 +37,11 @@ export async function toggleGameFullscreen() {
   const keyboard = navigator.keyboard;
   if (navigator.platform.startsWith('Win')) {
     if (!await reserveFullscreenEscape(keyboard)) {
+      if (isHintDismissed()) {
+        if (!await toggleFullscreen()) return false;
+        fullscreenMode.set('browser-escape');
+        return true;
+      }
       fullscreenMode.set('offer-f11');
       return false;
     }
@@ -73,7 +95,9 @@ export async function toggleFullscreen() {
       }
       await reqFn.call(el, { navigationUI: 'hide' });
     }
-    setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+    setTimeout(() => {
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('resize'));
+    }, 120);
     return isDocumentFullscreen();
   } catch (err) {
     window.showTurnLockToast?.('Tap Share → Add to Home Screen for fullscreen');
