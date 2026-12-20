@@ -12,6 +12,7 @@ import { adaptiveMusic, updateEffectsVolume, updateMasterVolume, playSFX, startA
 import { clearHudEffects } from '../../svelte/stores/hudEffectsStore.js';
 import { dismissBanner } from '../../svelte/stores/bannerStore.js';
 import { updateHudState } from '../../svelte/stores/hudStore.js';
+import { updateModalSlice } from '../../svelte/stores/modalStore.js';
 
 let turnLockToastTimer = null;
 
@@ -149,4 +150,5 @@ export function hideGameHud() {
     isEventLogOpen: false,
     isEmotePopoverOpen: false
   });
+  updateModalSlice('leaderboard', { visible: false, pinned: false });
 }

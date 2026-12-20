@@ -22,6 +22,7 @@
 
   const isDarkTheme = $derived(hud.lightingMode === 'Night');
   const isPinned = $derived(Boolean(state.pinned));
+  const isVisible = $derived(Boolean(state.visible && hud.hudVisible));
 
   function onClose() {
     if (typeof window !== 'undefined' && typeof window.closeLeaderboardModal === 'function') {
@@ -37,7 +38,7 @@
   }
 
   function handleWindowKeydown(e) {
-    if (!state.visible || isPinned) return;
+    if (!isVisible || isPinned) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
@@ -50,7 +51,7 @@
 <!-- Bottom-Left Empire Standings Drawer (Unobstructed 3D Board, Anchored Above Local Standing Pill) -->
 <div
   id="modal-leaderboard"
-  class="fixed inset-0 z-[1200] flex flex-col items-start justify-end pb-[56px] sm:pb-[64px] px-3 sm:px-4 pointer-events-none select-none overscroll-contain {state.visible ? '' : 'hidden'}"
+  class="fixed inset-0 z-[1200] flex flex-col items-start justify-end pb-[56px] sm:pb-[64px] px-3 sm:px-4 pointer-events-none select-none overscroll-contain {isVisible ? '' : 'hidden'}"
   style="background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;"
 >
   <!-- Transparent click-outside dismisser (disabled when pinned so board stays clickable with zero blur) -->

@@ -118,7 +118,7 @@ export function openLeaderboardModal() {
 }
 
 export function closeLeaderboardModal() {
-  updateModalSlice('leaderboard', { visible: false });
+  updateModalSlice('leaderboard', { visible: false, pinned: false });
   animateModalSpringClose('#modal-leaderboard');
 }
 
