@@ -1,7 +1,7 @@
 <script>
   import { modalStore } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
-  import { fly } from 'svelte/transition';
+  import { safeFly } from '../utils/motion.js';
   import { backOut } from 'svelte/easing';
 
   let state = $state({});
@@ -41,11 +41,12 @@
   <div class="absolute inset-0 bg-transparent" aria-hidden="true"></div>
 
   <!-- Bottom Action Dock (or Top Dock during active Auction): Playfield Aligned, Dual-Hue Semantic Palette -->
+  {#if state.visible}
   <div
     id="modal-monopoly-card"
     class="fixed {isAuctionActive ? 'top-16 sm:top-20' : 'bottom-4 sm:bottom-6'} left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-3xl z-20 pointer-events-auto cursor-default font-ui"
     onclick={(e) => e.stopPropagation()}
-    transition:fly={{ duration: 380, y: isAuctionActive ? -40 : 40, easing: backOut }}
+    transition:safeFly={{ duration: 360, y: isAuctionActive ? -36 : 36, easing: backOut }}
   >
     <div
       class="monopoly-card-surface relative w-full rounded-2xl border-2 p-3 sm:p-4 shadow-2xl flex flex-col backdrop-blur-sm {isDarkTheme ? 'bg-slate-950/95 text-white' : 'bg-white text-slate-900'}"
@@ -103,7 +104,7 @@
             id="monopoly-close-btn"
             type="button"
             onclick={onClose}
-            class="w-7 h-7 rounded-full active:scale-95 transition flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer ml-1 {isDarkTheme ? 'bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'}"
+            class="w-7 h-7 rounded-full enabled:active:scale-[0.96] transition flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer ml-1 {isDarkTheme ? 'bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900'}"
             aria-label="Dismiss celebration"
           >
             ✕
@@ -126,4 +127,5 @@
       </div>
     </div>
   </div>
+  {/if}
 </div>

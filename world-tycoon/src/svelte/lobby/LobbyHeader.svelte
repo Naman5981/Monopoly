@@ -60,7 +60,7 @@
   <!-- Left: Navigation & Player Profile Capsule (Unified 38px Height) -->
   <div class="flex items-center gap-1.5 sm:gap-2 md:justify-self-start">
     {#if !isTitle}
-      <button id="btn-lobby-back-to-title" onclick={backToTitle} class="h-[38px] px-2.5 sm:px-3 rounded-full bg-white hover:bg-slate-50 text-slate-800 font-black text-xs shadow-md border-2 border-slate-200 cursor-pointer inline-flex items-center justify-center gap-1.5 flex-shrink-0 whitespace-nowrap transition-transform hover:scale-[1.02] active:scale-[0.98]" title="Return to Title Menu" aria-label="Return to Title Menu">
+      <button id="btn-lobby-back-to-title" onclick={backToTitle} class="h-[38px] px-2.5 sm:px-3 rounded-full bg-white hover:bg-slate-50 text-slate-800 font-black text-xs shadow-md border-2 border-slate-200 cursor-pointer inline-flex items-center justify-center gap-1.5 flex-shrink-0 whitespace-nowrap transition-transform hover:scale-[1.02] enabled:active:scale-[0.96]" title="Return to Title Menu" aria-label="Return to Title Menu">
         <i class="fa-solid fa-arrow-left text-sky-600 text-xs"></i>
         <span class="hidden sm:inline font-black text-xs uppercase tracking-wider">Back</span>
       </button>
@@ -120,17 +120,17 @@
   <!-- Right: Rules, Audio & Quick Action Buttons (Unified 38px Height) -->
   <div class="flex items-center gap-1 sm:gap-2 md:justify-self-end">
     {#if showDebug}
-      <button data-debug-ui="true" onclick={toggleDebug} class="h-[38px] top-pill px-2.5 sm:px-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-md border-2 border-white cursor-pointer flex items-center gap-1 flex-shrink-0 transition-transform hover:scale-105 active:scale-95" title="Open Debug & QA Suite [Key: ~ or F2]" aria-label="Open Debug & QA Suite">
+      <button data-debug-ui="true" onclick={toggleDebug} class="h-[38px] top-pill px-2.5 sm:px-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-md border-2 border-white cursor-pointer flex items-center gap-1 flex-shrink-0 transition-transform hover:scale-105 enabled:active:scale-[0.96]" title="Open Debug & QA Suite [Key: ~ or F2]" aria-label="Open Debug & QA Suite">
         <i class="fa-solid fa-bug text-slate-900 text-xs"></i>
         <span class="hidden sm:inline">DEBUG</span>
       </button>
     {/if}
-    <button onclick={openRules} class="h-[38px] top-pill px-2.5 sm:px-3.5 bg-white hover:bg-slate-50 text-slate-800 font-extrabold text-xs shadow-md border-2 border-white cursor-pointer flex items-center gap-1.5 flex-shrink-0 transition-transform hover:scale-105 active:scale-95" title="How to Play & Rules" aria-label="How to Play & Rules">
+    <button onclick={openRules} class="h-[38px] top-pill px-2.5 sm:px-3.5 bg-white hover:bg-slate-50 text-slate-800 font-extrabold text-xs shadow-md border-2 border-white cursor-pointer flex items-center gap-1.5 flex-shrink-0 transition-transform hover:scale-105 enabled:active:scale-[0.96]" title="How to Play & Rules" aria-label="How to Play & Rules">
       <i class="fa-solid fa-book-open text-sky-600 text-xs"></i>
       <span class="hidden sm:inline">RULES</span>
     </button>
     <div class="h-[38px] flex items-center gap-1.5 bg-white/95 backdrop-blur-xs px-2.5 rounded-full shadow-md border-2 border-white flex-shrink-0" title="Adjust Sound Volume">
-      <button onclick={toggleSound} id="setup-btn-sound" class="text-slate-700 hover:text-slate-900 cursor-pointer flex items-center justify-center p-1 rounded-full hover:bg-slate-100/80 active:scale-95 flex-shrink-0" title="Mute / Unmute Sound" aria-label="Mute or Unmute Sound">
+      <button onclick={toggleSound} id="setup-btn-sound" class="text-slate-700 hover:text-slate-900 cursor-pointer flex items-center justify-center p-1 rounded-full hover:bg-slate-100/80 enabled:active:scale-[0.96] flex-shrink-0" title="Mute / Unmute Sound" aria-label="Mute or Unmute Sound">
         <i id="setup-btn-sound-icon" class="fa-solid {$hudStore.soundEnabled && $hudStore.soundVolume > 0 ? ($hudStore.soundVolume >= 50 ? 'fa-volume-high' : 'fa-volume-low') : 'fa-volume-xmark text-rose-500'} text-xs"></i>
       </button>
       <input type="range" id="setup-sound-slider" min="0" max="100" value={$hudStore.soundVolume ?? 75} oninput={onVolumeInput} class="sound-slider hidden sm:inline-block w-14 sm:w-18 flex-shrink-0" title="Slide to adjust volume" aria-label="Volume Slider" />
@@ -140,7 +140,7 @@
       id="btn-lobby-fullscreen"
       type="button"
       onclick={toggleGameFullscreen}
-      class="h-[38px] w-[38px] rounded-full bg-white hover:bg-slate-50 text-slate-800 shadow-md border-2 border-white flex items-center justify-center flex-shrink-0 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+      class="h-[38px] w-[38px] rounded-full bg-white hover:bg-slate-50 text-slate-800 shadow-md border-2 border-white flex items-center justify-center flex-shrink-0 transition-transform hover:scale-105 enabled:active:scale-[0.96] cursor-pointer"
       title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
       aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
       aria-pressed={isFullscreen}
@@ -149,7 +149,7 @@
     </button>
     <button
       onclick={resetLobby}
-      class="h-[38px] rounded-full border-2 border-white text-white shadow-md flex items-center justify-center flex-shrink-0 transition-[transform,background-color] duration-150 hover:scale-105 active:scale-95 cursor-pointer {confirmReset ? 'px-3 bg-rose-600 hover:bg-rose-700 gap-1.5 text-xs font-black' : 'w-[38px] bg-rose-500 hover:bg-rose-600'}"
+      class="h-[38px] rounded-full border-2 border-white text-white shadow-md flex items-center justify-center flex-shrink-0 transition-[transform,background-color] duration-150 hover:scale-105 enabled:active:scale-[0.96] cursor-pointer {confirmReset ? 'px-3 bg-rose-600 hover:bg-rose-700 gap-1.5 text-xs font-black' : 'w-[38px] bg-rose-500 hover:bg-rose-600'}"
       title="Reset Match Settings"
       aria-label={confirmReset ? 'Click again to confirm match reset' : 'Reset Match Settings'}
     >

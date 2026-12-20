@@ -74,7 +74,7 @@
       <button
         id="btn-auto-sell-cheapest"
         onclick={onAutoSell}
-        class="w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all duration-150 hover:brightness-105 active:scale-[0.99]"
+        class="w-full py-2 px-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md cursor-pointer transition-[transform,filter] duration-150 ease-out hover:brightness-105 enabled:active:scale-[0.96]"
       >
         <i class="fa-solid fa-bolt-lightning text-slate-950"></i>
         <span>AUTO-SELL CHEAPEST TO COVER RENT</span>
@@ -95,7 +95,7 @@
             role="button"
             data-tile-id="{prop.id}"
             aria-label="Sell {prop.name} for {prop.saleValFormatted}"
-            class="group border active:scale-[0.99] rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-3 transition-all duration-150 cursor-pointer select-none {isDarkTheme ? 'bg-slate-900/90 border-white/10 hover:border-rose-500/80 hover:bg-rose-950/30' : 'bg-slate-50 border-slate-200 hover:border-rose-400 hover:bg-rose-50/60'}"
+            class="group border enabled:active:scale-[0.96] rounded-2xl p-2.5 sm:p-3 flex items-center justify-between gap-3 transition-[transform,border-color,background-color] duration-150 ease-out cursor-pointer select-none {isDarkTheme ? 'bg-slate-900/90 border-white/10 hover:border-rose-500/80 hover:bg-rose-950/30' : 'bg-slate-50 border-slate-200 hover:border-rose-400 hover:bg-rose-50/60'}"
           >
             <div class="flex items-center gap-2.5 min-w-0">
               <span
@@ -119,7 +119,7 @@
               <button
                 type="button"
                 onclick={(e) => { e.stopPropagation(); onSell(prop.id); }}
-                class="py-1.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-black text-xs shadow-sm cursor-pointer transition-all duration-150"
+                class="py-1.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-black text-xs shadow-sm cursor-pointer transition-[transform,background-color] duration-150 ease-out enabled:active:scale-[0.96]"
               >
                 <i class="fa-solid fa-tag mr-1 text-[10px]"></i> SELL
               </button>

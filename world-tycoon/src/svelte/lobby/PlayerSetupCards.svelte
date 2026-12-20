@@ -136,7 +136,7 @@
           type="button"
           onclick={(e) => toggleTeam(idx, e)}
           aria-label="Switch {p.name} team"
-          class="text-xs font-black px-2.5 py-1 rounded-xl border-2 transition-[transform,background-color,border-color] duration-150 cursor-pointer shadow-xs active:scale-95 flex items-center gap-1 {p.teamId === 0 ? 'bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100' : 'bg-sky-50 border-sky-300 text-sky-800 hover:bg-sky-100'}"
+          class="text-xs font-black px-2.5 py-1 rounded-xl border-2 transition-[transform,background-color,border-color] duration-150 cursor-pointer shadow-xs enabled:active:scale-[0.96] flex items-center gap-1 {p.teamId === 0 ? 'bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100' : 'bg-sky-50 border-sky-300 text-sky-800 hover:bg-sky-100'}"
           title="Click to switch Team (Red ↔ Blue)"
         >
           <span class="team-badge-full">{p.teamId === 0 ? '🔴 RED' : '🔵 BLUE'}</span>
@@ -155,7 +155,7 @@
           onclick={(e) => toggleRole(idx, e)}
           aria-pressed={!p.isAI}
           aria-label="Toggle {p.name} between Human and Bot"
-          class="text-xs font-black px-2.5 py-1 rounded-xl border-2 transition-[transform,background-color,border-color] duration-150 cursor-pointer active:scale-95 {p.isAI ? 'bg-slate-100 border-slate-300 text-slate-800 hover:bg-slate-200' : 'bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100 shadow-2xs'}"
+          class="text-xs font-black px-2.5 py-1 rounded-xl border-2 transition-[transform,background-color,border-color] duration-150 cursor-pointer enabled:active:scale-[0.96] {p.isAI ? 'bg-slate-100 border-slate-300 text-slate-800 hover:bg-slate-200' : 'bg-amber-50 border-amber-300 text-amber-950 hover:bg-amber-100 shadow-2xs'}"
           title="Toggle Human / Bot"
         >
           <i class="fa-solid {p.isAI ? 'fa-robot' : 'fa-user'} mr-1 text-[10px]"></i>
@@ -167,7 +167,7 @@
             type="button"
             onclick={(e) => removeSlot(idx, e)}
             aria-label="Remove {p.name}"
-            class="w-7 h-7 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:border-rose-300 flex items-center justify-center transition-[transform,background-color,border-color] duration-150 cursor-pointer shadow-2xs active:scale-90 text-xs font-black"
+            class="w-7 h-7 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:border-rose-300 flex items-center justify-center transition-[transform,background-color,border-color] duration-150 cursor-pointer shadow-2xs enabled:active:scale-[0.96] text-xs font-black"
             title="Remove Player Slot"
           >
             ✕

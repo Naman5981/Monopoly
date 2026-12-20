@@ -130,8 +130,8 @@
       <!-- Animated Countdown Progress Bar -->
       <div class="w-full h-1.5 rounded-full overflow-hidden border {isDarkTheme ? 'bg-slate-950 border-white/5' : 'bg-slate-200 border-slate-200'}">
         <div
-          class="h-full rounded-full transition-all duration-100 ease-linear {state.secondsLeft <= 2 ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-400 to-yellow-400'}"
-          style="width: {state.timerPercent || 100}%;"
+          class="h-full w-full origin-left rounded-full transition-transform duration-100 ease-linear {state.secondsLeft <= 2 ? 'bg-rose-500' : 'bg-gradient-to-r from-amber-400 to-yellow-400'}"
+          style="transform: scaleX({Math.max(0, Math.min(100, state.timerPercent ?? 100)) / 100});"
         ></div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 <script>
-  import { scale } from 'svelte/transition';
+  import { safeScale } from '../utils/motion.js';
   /**
    * svelte/hud/FloatingOverlays.svelte
    * Declarative floating 3D canvas overlays: token speech bubble, tile hover tooltip,
@@ -84,6 +84,6 @@
     id="dice-sum-badge"
     role="status"
     class="fixed left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded-full bg-slate-900 text-white px-4 py-2 font-black shadow-lg"
-    transition:scale={{ start: 0.85, duration: 220 }}
+    transition:safeScale={{ start: 0.85, duration: 220 }}
   >{hud.diceSum}</div>
 {/if}

@@ -222,7 +222,7 @@
       <button
         type="button"
         onclick={handleStepAI}
-        class="wt-btn-secondary px-2 py-1.5 rounded-xl text-[10px] font-black cursor-pointer transition-[transform,opacity] duration-150 active:scale-[0.96]"
+        class="wt-btn-secondary px-2 py-1.5 rounded-xl text-[10px] font-black cursor-pointer transition-[transform,opacity] duration-150 enabled:active:scale-[0.96]"
         title="Step AI Turn Once"
       >
         Step AI
@@ -230,7 +230,7 @@
       <button
         type="button"
         onclick={handleToggleFreeze}
-        class="px-2.5 py-1.5 rounded-xl text-[10px] font-black cursor-pointer transition-[transform,background-color] duration-150 active:scale-[0.96] {$debugStore.freezeAI ? 'bg-rose-500 text-white' : 'wt-btn-secondary'}"
+        class="px-2.5 py-1.5 rounded-xl text-[10px] font-black cursor-pointer transition-[transform,background-color] duration-150 enabled:active:scale-[0.96] {$debugStore.freezeAI ? 'bg-rose-500 text-white' : 'wt-btn-secondary'}"
         title="Toggle AI Automation Pause"
       >
         <span id="quick-freeze-label">{$debugStore.freezeAI ? 'Resume' : 'Freeze AI'}</span>
@@ -238,7 +238,7 @@
       <button
         type="button"
         onclick={() => toggleDebugStoreVisible(false)}
-        class="wt-btn-secondary w-7 h-7 rounded-xl flex items-center justify-center cursor-pointer transition-[transform,opacity] duration-150 active:scale-[0.96]"
+        class="wt-btn-secondary w-7 h-7 rounded-xl flex items-center justify-center cursor-pointer transition-[transform,opacity] duration-150 enabled:active:scale-[0.96]"
         title="Close Panel (~ or F2)"
         aria-label="Close Debug Panel"
       >
@@ -260,7 +260,7 @@
         id="debug-tab-btn-{tab.id}"
         type="button"
         onclick={() => setDebugStoreTab(tab.id)}
-        class="flex-1 py-1.5 px-2 rounded-xl text-center transition-[transform,background-color,color] duration-150 flex items-center justify-center gap-1 text-[11px] font-extrabold whitespace-nowrap cursor-pointer active:scale-[0.96] {$debugStore.activeTab === tab.id ? 'bg-indigo-600 text-white shadow-xs' : 'wt-muted hover:opacity-80'}"
+        class="flex-1 py-1.5 px-2 rounded-xl text-center transition-[transform,background-color,color] duration-150 flex items-center justify-center gap-1 text-[11px] font-extrabold whitespace-nowrap cursor-pointer enabled:active:scale-[0.96] {$debugStore.activeTab === tab.id ? 'bg-indigo-600 text-white shadow-xs' : 'wt-muted hover:opacity-80'}"
       >
         {tab.label}
       </button>
@@ -299,7 +299,7 @@
             <button
               type="button"
               onclick={handleRoll}
-              class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black cursor-pointer shadow-xs active:scale-[0.96] transition"
+              class="px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black cursor-pointer shadow-xs enabled:active:scale-[0.96] transition"
             >
               Roll
             </button>
@@ -351,7 +351,7 @@
             <button
               type="button"
               onclick={handleTeleport}
-              class="px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-black cursor-pointer shadow-xs active:scale-[0.96] transition shrink-0"
+              class="px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-black cursor-pointer shadow-xs enabled:active:scale-[0.96] transition shrink-0"
             >
               Go
             </button>
@@ -629,7 +629,7 @@
         <button
           type="button"
           onclick={() => debugTriggerVictory(gameState?.currentPlayerIdx ?? 0)}
-          class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs cursor-pointer shadow-xs active:scale-[0.98] transition"
+          class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs cursor-pointer shadow-xs enabled:active:scale-[0.96] transition"
         >
           🏆 Instant Victory Trigger
         </button>
@@ -654,7 +654,7 @@
           <button
             type="button"
             onclick={() => handleScenario(sc.key)}
-            class="wt-subtle-row w-full py-2 px-3 rounded-xl text-left font-bold flex items-center justify-between cursor-pointer transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.98] border"
+            class="wt-subtle-row w-full py-2 px-3 rounded-xl text-left font-bold flex items-center justify-between cursor-pointer transition-[transform,opacity] duration-150 hover:opacity-90 enabled:active:scale-[0.96] border"
             style="border-color: var(--wt-divider); color: {sc.accent};"
           >
             <span>{sc.label}</span>

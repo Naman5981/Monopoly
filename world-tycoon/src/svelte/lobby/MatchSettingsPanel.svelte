@@ -78,12 +78,12 @@
         {#if !state.isRoomActive}
           <!-- Unconnected Controls -->
           <div id="p2p-unconnected-controls" class="space-y-2">
-            <button id="btn-p2p-create-room" onclick={() => window.hostP2PRoom?.()} class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-98 text-white font-black text-xs shadow-sm cursor-pointer transition">
+            <button id="btn-p2p-create-room" onclick={() => window.hostP2PRoom?.()} class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 enabled:active:scale-[0.96] text-white font-black text-xs shadow-sm cursor-pointer transition">
               <i class="fa-solid fa-crown text-amber-300 mr-1.5"></i> Host Room
             </button>
             <div class="flex gap-2">
               <input id="input-p2p-room-code" type="text" maxlength="6" aria-label="Room Code" autocomplete="off" autocapitalize="characters" placeholder="ENTER ROOM CODE" onkeydown={(e) => e.key === 'Enter' && window.joinP2PRoom?.()} class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-black uppercase bg-white tracking-wider focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200" />
-              <button id="btn-p2p-join-room" onclick={() => window.joinP2PRoom?.()} class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black text-xs shadow-sm cursor-pointer transition-[transform,background-color] duration-150">
+              <button id="btn-p2p-join-room" onclick={() => window.joinP2PRoom?.()} class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 enabled:active:scale-[0.96] text-white font-black text-xs shadow-sm cursor-pointer transition-[transform,background-color] duration-150">
                 Join
               </button>
             </div>
@@ -156,9 +156,9 @@
         <div class="flex items-center justify-between bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs">
           <span class="text-[11px] font-black uppercase text-slate-700 tracking-wider">Timer</span>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick={() => stepDecision(-1)} disabled={isGuest} aria-label="Decrease turn timer" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-90 transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
+            <button type="button" onclick={() => stepDecision(-1)} disabled={isGuest} aria-label="Decrease turn timer" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer enabled:active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
             <span id="setup-decision-time-text" class="text-xs font-black text-slate-900 font-mono tabular-nums min-w-[28px] text-center">{state.decisionTime || 20}s</span>
-            <button type="button" onclick={() => stepDecision(1)} disabled={isGuest} aria-label="Increase turn timer" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-90 transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
+            <button type="button" onclick={() => stepDecision(1)} disabled={isGuest} aria-label="Increase turn timer" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer enabled:active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
           </div>
         </div>
 
@@ -166,9 +166,9 @@
         <div class="flex items-center justify-between bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs">
           <span class="text-[11px] font-black uppercase text-slate-700 tracking-wider">Limit</span>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick={() => stepDuration(-1)} disabled={isGuest} aria-label="Decrease match duration" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-90 transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
+            <button type="button" onclick={() => stepDuration(-1)} disabled={isGuest} aria-label="Decrease match duration" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer enabled:active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
             <span id="setup-match-duration-text" class="text-xs font-black text-slate-900 font-mono tabular-nums min-w-[34px] text-center">{state.matchDuration || 15}m</span>
-            <button type="button" onclick={() => stepDuration(1)} disabled={isGuest} aria-label="Increase match duration" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-90 transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
+            <button type="button" onclick={() => stepDuration(1)} disabled={isGuest} aria-label="Increase match duration" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer enabled:active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
           </div>
         </div>
       </div>
@@ -231,7 +231,7 @@
                 onclick={() => setStyle(styleOpt.id)}
                 disabled={isGuest}
                 aria-label="Board style: {styleOpt.label}"
-                class="py-1 px-2 rounded-lg text-[11px] font-black transition-[transform,background-color,color] duration-150 cursor-pointer flex items-center justify-center gap-1 active:scale-[0.96] {state.boardStyle === styleOpt.id ? 'bg-slate-900 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'} {isGuest ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}"
+                class="py-1 px-2 rounded-lg text-[11px] font-black transition-[transform,background-color,color] duration-150 cursor-pointer flex items-center justify-center gap-1 enabled:active:scale-[0.96] {state.boardStyle === styleOpt.id ? 'bg-slate-900 text-white shadow-2xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'} {isGuest ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}"
                 title={styleOpt.label}
               >
                 <i class="fa-solid {styleOpt.icon} text-[10px]" aria-hidden="true"></i>
@@ -245,11 +245,11 @@
         <div class="flex items-center justify-between bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs">
           <span class="text-[11px] font-black uppercase text-slate-700 tracking-wider">Light</span>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick={() => stepAtmo(-1)} disabled={isGuest} aria-label="Previous lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
+            <button type="button" onclick={() => stepAtmo(-1)} disabled={isGuest} aria-label="Previous lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer enabled:active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">-</button>
             <span id="setup-atmosphere-text" class="text-xs font-black text-slate-900 font-mono tabular-nums truncate min-w-[64px] text-center">
               {getAtmoLabel(state.lightingTheme)}
             </span>
-            <button type="button" onclick={() => stepAtmo(1)} disabled={isGuest} aria-label="Next lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
+            <button type="button" onclick={() => stepAtmo(1)} disabled={isGuest} aria-label="Next lighting theme" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-black text-xs flex items-center justify-center cursor-pointer enabled:active:scale-[0.96] transition-[transform,background-color] duration-150 {isGuest ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''}">+</button>
           </div>
         </div>
       </div>

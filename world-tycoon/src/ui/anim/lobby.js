@@ -62,12 +62,18 @@ export function animatePlayerJoinRadarPing(slotIndex = 0) {
   if (!slot) return;
 
   anime.remove(slot);
+  slot.style.outline = '2px solid rgba(56, 189, 248, 0.75)';
+  slot.style.outlineOffset = '2px';
   anime({
     targets: slot,
-    scale: [0.92, 1.04, 1],
-    backgroundColor: ['rgba(56, 189, 248, 0.35)', 'rgba(255, 255, 255, 1)'],
-    duration: 600,
-    easing: 'easeOutBack'
+    scale: [0.95, 1.03, 1],
+    opacity: [0.75, 1],
+    duration: 320,
+    easing: 'cubicBezier(0.2, 0, 0, 1)',
+    complete: () => {
+      slot.style.removeProperty('outline');
+      slot.style.removeProperty('outline-offset');
+    }
   });
 }
 

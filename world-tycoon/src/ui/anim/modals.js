@@ -14,10 +14,11 @@ import { isReducedMotion } from './common.js';
  */
 export function animateModalPunchIn(target) {
   const el = typeof target === 'string' ? document.querySelector(target) : target;
-  if (!el) return;
+  if (!el || isReducedMotion()) return;
   el.classList.remove('modal-instant-pop');
-  void el.offsetWidth;
-  el.classList.add('modal-instant-pop');
+  requestAnimationFrame(() => {
+    if (el.isConnected) el.classList.add('modal-instant-pop');
+  });
 }
 
 /**

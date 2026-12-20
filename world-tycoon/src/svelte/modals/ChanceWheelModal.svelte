@@ -254,7 +254,7 @@
 
     <!-- Header Tag -->
     <div
-      class="chance-modal-header-tag inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider mb-2 shadow-lg transition-all"
+      class="chance-modal-header-tag inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider mb-2 shadow-lg transition-[transform,opacity,background-color] duration-150"
       style="
         background: {state.wonPrize ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)'};
         border: 1px solid {state.wonPrize ? 'rgba(16, 185, 129, 0.45)' : 'rgba(245, 158, 11, 0.45)'};

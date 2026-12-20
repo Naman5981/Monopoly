@@ -12,6 +12,10 @@ import { matchSettings } from '../../game/state.js';
 import { playSFX } from '../../game/audio.js';
 import { triggerBoardShockwave } from '../physics/physicsEngine.js';
 
+function shortestAngleDelta(fromAngle, toAngle) {
+  return Math.atan2(Math.sin(toAngle - fromAngle), Math.cos(toAngle - fromAngle));
+}
+
 /**
  * Animates a single tile-to-tile parabolic hopping jump.
  * @param {number} playerIdx
@@ -31,7 +35,7 @@ export function hopPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
     const hopStart = performance.now();
     const startYaw = mesh ? mesh.rotation.y : getTileFacingAngle(destTileId);
     const targetYaw = getTileFacingAngle(destTileId);
-    const deltaYaw = Math.atan2(Math.sin(targetYaw - startYaw), Math.cos(targetYaw - startYaw));
+    const deltaYaw = shortestAngleDelta(startYaw, targetYaw);
     let pressedTriggered = false;
 
     function stepHop(now) {
@@ -204,7 +208,7 @@ export function flyPlayerDirectFlightAnimation(playerIdx, startTileId, destTileI
           // Touchdown deceleration: smoothly align with destination facing
           const landT = (rawT - 0.86) / 0.14;
           const destFacing = getTileFacingAngle(destTileId);
-          mesh.rotation.y = heading + (destFacing - heading) * landT;
+          mesh.rotation.y = heading + shortestAngleDelta(heading, destFacing) * landT;
           mesh.rotation.x = (1 - landT) * -0.28;
           mesh.rotation.z = 0;
 
@@ -303,7 +307,7 @@ export function flyPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
         const destFacing = getTileFacingAngle(destTileId);
         if (isFinalTouchdown && rawT > 0.65) {
           const landFactor = Math.max(0, (1 - rawT) / 0.35);
-          mesh.rotation.y = destFacing + (heading - destFacing) * landFactor;
+          mesh.rotation.y = destFacing + shortestAngleDelta(destFacing, heading) * landFactor;
         } else {
           mesh.rotation.y = heading;
         }

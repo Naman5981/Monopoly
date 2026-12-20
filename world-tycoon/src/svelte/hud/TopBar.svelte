@@ -115,7 +115,7 @@
 <header id="main-game-hud-bar" class="fixed top-2.5 sm:top-3 inset-x-3 sm:inset-x-5 z-40 {state.hudVisible ? 'flex md:grid md:grid-cols-[1fr_auto_1fr]' : 'hidden'} items-center justify-between pointer-events-none select-none gap-2 flex-nowrap">
   <!-- Left Pod: Navigation & Primary Actions -->
   <div class="hud-top-left-pod flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-shrink-0 md:justify-self-start">
-    <button id="btn-top-lobby" onclick={onLobby} class="hud-pill text-indigo-950 font-bold cursor-pointer transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.96]" title="Return to Lobby" aria-label="Return to Lobby">
+    <button id="btn-top-lobby" onclick={onLobby} class="hud-pill text-indigo-950 font-bold cursor-pointer transition-transform duration-150 ease-out hover:scale-[1.02] enabled:active:scale-[0.96]" title="Return to Lobby" aria-label="Return to Lobby">
       <i class="fa-solid fa-house text-indigo-600"></i>
       <span class="text-xs">Lobby</span>
     </button>
@@ -243,7 +243,7 @@
       <button
         id="btn-hud-camera-rotate-left"
         onclick={onRotateLeft}
-        class="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        class="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out enabled:active:scale-[0.96] cursor-pointer"
         title="Turn Board Left (90°)"
         aria-label="Turn Board Left"
       >
@@ -255,7 +255,7 @@
       <button
         id="btn-hud-camera-reset"
         onclick={onResetCam}
-        class="flex items-center justify-center rounded-full transition-[transform,background-color,color,padding] duration-150 ease-out active:scale-[0.96] cursor-pointer {state.isCameraOffCenter ? 'hud-cam-reset-chip h-7 px-2.5 gap-1.5 text-[11px] font-extrabold bg-sky-500/15 text-sky-600 border border-sky-400/40 hover:bg-sky-500/25' : 'h-8 w-8 sm:h-9 sm:w-9 text-slate-600 hover:text-indigo-600 hover:bg-slate-100'}"
+        class="flex items-center justify-center rounded-full transition-[transform,background-color,color,padding] duration-150 ease-out enabled:active:scale-[0.96] cursor-pointer {state.isCameraOffCenter ? 'hud-cam-reset-chip h-7 px-2.5 gap-1.5 text-[11px] font-extrabold bg-sky-500/15 text-sky-600 border border-sky-400/40 hover:bg-sky-500/25' : 'h-8 w-8 sm:h-9 sm:w-9 text-slate-600 hover:text-indigo-600 hover:bg-slate-100'}"
         title="Reset Board View (Home)"
         aria-label="Reset Board View"
       >
@@ -270,7 +270,7 @@
       <button
         id="btn-hud-camera-rotate-right"
         onclick={onRotateRight}
-        class="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.96] cursor-pointer"
+        class="h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-full transition-[transform,background-color,color] duration-150 ease-out enabled:active:scale-[0.96] cursor-pointer"
         title="Turn Board Right (90°)"
         aria-label="Turn Board Right"
       >
@@ -279,7 +279,7 @@
     </div>
 
     <!-- Quick Utilities -->
-    <button id="btn-hud-rules" onclick={onRules} class="hud-circle-icon-btn transition-transform duration-150 ease-out active:scale-[0.96]" title="How to Play & Game Rules" aria-label="How to Play and Rules">
+    <button id="btn-hud-rules" onclick={onRules} class="hud-circle-icon-btn transition-transform duration-150 ease-out enabled:active:scale-[0.96]" title="How to Play & Game Rules" aria-label="How to Play and Rules">
       <i class="fa-regular fa-circle-question text-slate-700 text-sm"></i>
     </button>
 
@@ -288,7 +288,7 @@
       id="btn-hud-fullscreen"
       type="button"
       onclick={toggleGameFullscreen}
-      class="hud-circle-icon-btn transition-transform duration-150 ease-out active:scale-[0.96]"
+      class="hud-circle-icon-btn transition-transform duration-150 ease-out enabled:active:scale-[0.96]"
       title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
       aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
       aria-pressed={isFullscreen}
@@ -302,7 +302,7 @@
         id="btn-hud-mobile-menu"
         type="button"
         onclick={(e) => { e.stopPropagation(); mobileMenuOpen = !mobileMenuOpen; }}
-        class="hud-circle-icon-btn transition-transform duration-150 ease-out active:scale-[0.96] {mobileMenuOpen ? '!bg-indigo-600 !text-white !border-indigo-700' : ''}"
+        class="hud-circle-icon-btn transition-transform duration-150 ease-out enabled:active:scale-[0.96] {mobileMenuOpen ? '!bg-indigo-600 !text-white !border-indigo-700' : ''}"
         title="View, Audio & Rules Menu"
         aria-label="Open View, Audio and Rules Menu"
         aria-expanded={mobileMenuOpen}
@@ -320,13 +320,13 @@
           <div class="flex items-center justify-between px-1.5 py-1 rounded-xl bg-slate-100/90">
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Board</span>
             <div class="flex items-center gap-1">
-              <button type="button" onclick={onRotateLeft} class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95 cursor-pointer" title="Turn Board Left" aria-label="Turn Board Left">
+              <button type="button" onclick={onRotateLeft} class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 enabled:active:scale-[0.96] cursor-pointer" title="Turn Board Left" aria-label="Turn Board Left">
                 <i class="fa-solid fa-rotate-left text-xs"></i>
               </button>
-              <button type="button" onclick={onResetCam} class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-indigo-600 active:scale-95 cursor-pointer" title="Reset Board View" aria-label="Reset Board View">
+              <button type="button" onclick={onResetCam} class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-indigo-600 enabled:active:scale-[0.96] cursor-pointer" title="Reset Board View" aria-label="Reset Board View">
                 <i class="fa-solid fa-compass text-xs"></i>
               </button>
-              <button type="button" onclick={onRotateRight} class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:scale-95 cursor-pointer" title="Turn Board Right" aria-label="Turn Board Right">
+              <button type="button" onclick={onRotateRight} class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 enabled:active:scale-[0.96] cursor-pointer" title="Turn Board Right" aria-label="Turn Board Right">
                 <i class="fa-solid fa-rotate-right text-xs"></i>
               </button>
             </div>

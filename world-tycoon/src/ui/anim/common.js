@@ -4,12 +4,9 @@
  */
 
 import { addHudEffect } from '../../svelte/stores/hudEffectsStore.js';
+import { isReducedMotion } from './tokens.js';
 
-export function isReducedMotion() {
-  return typeof window !== 'undefined' &&
-    window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
+export { isReducedMotion };
 
 /**
  * Interpolates numeric counters (Cash, Stars, Rent) with an odometer rolling effect.

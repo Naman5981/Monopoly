@@ -76,7 +76,7 @@ flowchart TD
         UIHUD["ui/hud/ (Cards, Controls, Status Pills)"]
         UIModals["ui/modals/ (Buy, Upgrade, Auction, Chance, Victory)"]
         UISetup["ui/setup/ (Lobby, Match Settings, Customizer)"]
-        UIAnim["ui/anim/ (GSAP Transitions & Modal Unfolds)"]
+        UIAnim["ui/anim/ (Anime.js Tokens, Transitions & Modals)"]
         SvelteLayer["svelte/ (Svelte 5 Reactive Overlays & Stores)"]
     end
 
@@ -353,7 +353,9 @@ sequenceDiagram
   - [`world-tycoon/src/ui/setup/matchSettingsUI.js`](world-tycoon/src/ui/setup/matchSettingsUI.js): Match customization panel and human-only color collision locking.
   - [`world-tycoon/src/ui/setup/playerCustomization.js`](world-tycoon/src/ui/setup/playerCustomization.js): Player color/archetype configuration, Team Mode strict Red (#ef4444) / Blue (#3b82f6) locking, `setLocalPlayerColor` & `setPlayerColor` automatic hex-to-int numeric synchronization (`charColor`), and `ensureBotsHaveUniqueColors()` dynamic bot re-rolling.
   - [`world-tycoon/test/playerColorSync.test.js`](world-tycoon/test/playerColorSync.test.js): Comprehensive test suite verifying player color swatch selection, hex-to-charColor numeric conversion, `resetGameStateForNewMatch` propagation, and 3D avatar pawn suit material color parity.
-- **Animation Engine (`src/ui/anim/`)**:
+- **Animation Engine (`src/ui/anim/` & `src/svelte/utils/motion.js`)**:
+  - [`world-tycoon/src/ui/anim/tokens.js`](world-tycoon/src/ui/anim/tokens.js): Shared JS/Anime.js/Svelte motion tokens (`MOTION_DURATION`, `MOTION_EASING`, `isReducedMotion`).
+  - [`world-tycoon/src/svelte/utils/motion.js`](world-tycoon/src/svelte/utils/motion.js): Reduced-motion-safe Svelte transition wrappers (`safeFade`, `safeFly`, `safeScale`).
   - [`world-tycoon/src/ui/anim/events.js`](world-tycoon/src/ui/anim/events.js): Animation facade routing events to specialized submodules.
   - [`world-tycoon/src/ui/anim/banners.js`](world-tycoon/src/ui/anim/banners.js): Doubles comic banners, boarding pass zooms, hostile takeover stamps, player elimination banners, Monopoly Threat alert banners (`animateMonopolyThreatBannerEntrance`), and World Festival 2× Rent Grand Hero banners (`#festival-hero-banner`) paired with 3D property cinematic glide (`playFestivalCinematicFocus`) in `theatre.js`, dispatched cleanly to reactive Svelte `bannerStore` (`GameBanners.svelte`) with safe `isSvelteMounted()` guard preventing leaked raw body elements.
   - [`world-tycoon/src/ui/anim/lobby.js`](world-tycoon/src/ui/anim/lobby.js): Staggered arcade entrance choreography (`animateLobbyEntrance`), team pill toggle spring animation (`animateTeamPillToggle`), and player slot radar insertion ping (`animatePlayerJoinRadarPing`).
@@ -379,6 +381,7 @@ sequenceDiagram
 - [`vercel.json`](vercel.json) & [`world-tycoon/vercel.json`](world-tycoon/vercel.json): Vercel CI deployment configuration with automated Vite production builds.
 - **Vercel Web Analytics (`@vercel/analytics`)**: Integrated into [`world-tycoon/src/main.js`](world-tycoon/src/main.js) via `inject()` and `track()`, capturing real-time page views and semantic game telemetry (`match_started`, `match_victory`) over `eventBus`.
 - [`world-tycoon/package.json`](world-tycoon/package.json): NPM run scripts (`test`, `dev`, `build`, `typecheck`).
+- [`GAME_SHOWCASE.md`](GAME_SHOWCASE.md): Compact game overview, engineering highlights, and LinkedIn showcase cheat sheet.
 
 ---
 

@@ -176,7 +176,7 @@
           stroke-linecap="round"
           stroke-linejoin="round"
           opacity={op}
-          class="transition-all duration-200"
+          class="transition-opacity duration-200"
         />
 
         <!-- Accessible Shape Markers (Start & End) -->
