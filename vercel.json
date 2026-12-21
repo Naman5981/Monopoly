@@ -5,6 +5,19 @@
   "buildCommand": "npm --prefix world-tycoon run build",
   "outputDirectory": "world-tycoon/dist",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "worldtycoon-delta.vercel.app"
+        }
+      ],
+      "destination": "https://worldtycoon.vercel.app/$1",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
