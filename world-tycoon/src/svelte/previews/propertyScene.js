@@ -2,8 +2,8 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createPropertyModel } from '../../three/assets/propertyModels.js';
 import { BOARD_EDITIONS } from '../../game/data.js';
-import { createOwnershipFlag } from './ownershipFlag.js';
-import { createResortModel } from './resortModel.js';
+import { createOwnershipFlag } from '../../three/assets/ownershipFlag.js';
+import { createResortModel } from '../../three/assets/resortModel.js';
 
 function sampleTile({ level, ownerColor, resort, owned }) {
   const city = BOARD_EDITIONS.world.tiles[resort ? 7 : 1];

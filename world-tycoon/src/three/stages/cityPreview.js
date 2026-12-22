@@ -10,6 +10,7 @@ import { gameState, matchSettings } from '../../game/state.js';
 import { resolveOwnerTheme } from '../board/tiles/cityTileRenderer.js';
 import {
   createDetailedFlagMesh,
+  createDetailedResortMesh,
   createDetailedHouseMesh,
   createDetailedSkyscraperMesh
 } from '../assets/buildings.js';
@@ -98,7 +99,11 @@ export function populateCityPreview3DScene(tile, targetCanvasId) {
     const ownerColorNum = owner.isOwned ? owner.charColor : accentColor.getHex();
     const skin = (matchSettings.customPlayers?.[propState?.owner] || owner.ownerPlayer)?.buildingSkin || 'bldg_classic';
 
-    if (lvl >= 4) {
+    if (tile.type === 'resort') {
+      const resort = createDetailedResortMesh(ownerColorNum, owner.isOwned);
+      resort.scale.setScalar(0.86);
+      cityPreviewGroup.add(resort);
+    } else if (lvl >= 4) {
       const tower = createDetailedSkyscraperMesh(ownerColorNum, skin);
       tower.scale.setScalar(0.46);
       tower.position.set(0, 0, 0);

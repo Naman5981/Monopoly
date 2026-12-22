@@ -6,7 +6,9 @@ const navy = 0x18334c;
 const cream = 0xfff3ce;
 
 function bannerTexture(ownerColor) {
-  const canvas = new OffscreenCanvas(768, 480);
+  const canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(768, 480) : T.createCanvasElement();
+  canvas.width = 768;
+  canvas.height = 480;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#' + new T.Color(ownerColor).getHexString();
   ctx.fillRect(0, 0, 768, 480);
@@ -35,7 +37,7 @@ function bannerTexture(ownerColor) {
   return map;
 }
 
-function ripple(geometry, time) {
+export function ripple(geometry, time) {
   const { position, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
     const u = uv.getX(i),
@@ -80,10 +82,17 @@ function mast(group, ownerColor) {
   lathe(gold, { y: 2.142, radius: 0.117, top: 0.001, height: 0.186, sides: 6 });
 }
 
-export function createOwnershipFlag(ownerColor) {
+export function createFlagFabric() {
+  const fabric = new T.PlaneGeometry(1, 1, 36, 12);
+  fabric.attributes.position.setUsage(T.DynamicDrawUsage);
+  fabric.attributes.normal.setUsage(T.DynamicDrawUsage);
+  ripple(fabric, 0);
+  return fabric;
+}
+
+export function createOwnershipFlag(ownerColor, fabric = createFlagFabric()) {
   const flag = new T.Group();
   mast(flag, ownerColor);
-  const fabric = new T.PlaneGeometry(1, 1, 36, 12);
   const cloth = new T.Mesh(
     fabric,
     new T.MeshStandardMaterial({
@@ -95,6 +104,5 @@ export function createOwnershipFlag(ownerColor) {
   cloth.castShadow = true;
   flag.add(cloth);
   flag.updateWind = (time) => ripple(fabric, time);
-  flag.updateWind(0);
   return flag;
 }
