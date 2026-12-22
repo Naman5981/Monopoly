@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Box3, Group } from 'three';
 import '../setup.js';
 import { PLAYER_THEMES } from '../../src/game/data.js';
-import { createOwnershipFlag } from '../../src/three/assets/ownershipFlag.js';
+import { BOARD_FLAG_SCALE, createOwnershipFlag } from '../../src/three/assets/ownershipFlag.js';
 import { createResortModel } from '../../src/three/assets/resortModel.js';
 import { gameState, matchSettings } from '../../src/game/state.js';
 import { networkState } from '../../src/network/p2pState.js';
@@ -33,6 +33,7 @@ for (const isHost of [true, false]) {
     const flag = refreshProperty(1, 0);
     const resort = refreshProperty(7, 0);
     checkFootprint(flag);
+    assert.deepEqual(flag.scale.toArray(), [0.89, 0.89, 0.89]);
     checkFootprint(resort);
     assert.notEqual(neutral.geometry, resort.geometry);
     const cloth = flag.children.at(-1);
@@ -90,7 +91,7 @@ test('both peers keep the waving banner clear of the city face throughout a cycl
   const host = createOwnershipFlag(PLAYER_THEMES[0].charColor);
   const guest = createOwnershipFlag(PLAYER_THEMES[0].colorHex);
   host.position.set(-0.48, 0, -1.35);
-  host.scale.setScalar(1.05);
+  host.scale.setScalar(BOARD_FLAG_SCALE);
   for (let frame = 0; frame < 48; frame++) {
     const time = frame / 16;
     host.updateWind(time);

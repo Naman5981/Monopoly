@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createPropertyModel } from '../../three/assets/propertyModels.js';
 import { BOARD_EDITIONS } from '../../game/data.js';
-import { createOwnershipFlag } from '../../three/assets/ownershipFlag.js';
+import { BOARD_FLAG_SCALE, createOwnershipFlag } from '../../three/assets/ownershipFlag.js';
 import { createResortModel } from '../../three/assets/resortModel.js';
 
 function sampleTile({ level, ownerColor, resort, owned }) {
@@ -63,7 +63,7 @@ function assemble(params) {
   if (params.tile) {
     root.add(sampleTile(params));
     model.position.z = -1.35;
-    model.scale.setScalar(params.resort ? 1 : flag ? 1.05 : params.level === 4 ? 0.85 : 0.92);
+    model.scale.setScalar(params.resort ? 1 : flag ? BOARD_FLAG_SCALE : params.level === 4 ? 0.85 : 0.92);
   }
   root.add(model);
   return root;

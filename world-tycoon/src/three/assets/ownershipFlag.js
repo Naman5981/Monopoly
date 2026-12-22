@@ -1,5 +1,7 @@
 import * as T from 'three';
 
+export const BOARD_FLAG_SCALE = 0.89;
+
 const gold = 0xf9b640;
 const brass = 0xb5611d;
 const navy = 0x18334c;

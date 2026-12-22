@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three';
+import { BOARD_FLAG_SCALE } from '../assets/ownershipFlag.js';
 import { context } from '../core/context.js';
 import { BOARD_TILES, GROUP_META, PLAYER_THEMES } from '../../game/data.js';
 import { gameState, matchSettings } from '../../game/state.js';
@@ -433,7 +434,7 @@ export function refreshTileTextureAndBuildings(tileId) {
     flagMesh.position.set(-0.48, 0, -1.35);
     flagMesh.scale.set(0.01, 0.01, 0.01);
     bGroup.add(flagMesh);
-    animatedBuildingPopups.push({ mesh: flagMesh, startTime: performance.now(), duration: 400, targetScale: 1.05 });
+    animatedBuildingPopups.push({ mesh: flagMesh, startTime: performance.now(), duration: 400, targetScale: BOARD_FLAG_SCALE });
   } else if (lvl >= 1 && lvl <= 3) {
     const hGroup = createDetailedHouseMesh(ownerColor, lvl - 1, buildingSkin);
     // House sits comfortably on upper rim of tile with generous margin

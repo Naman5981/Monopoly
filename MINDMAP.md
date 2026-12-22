@@ -1,5 +1,7 @@
 # World Tycoon: Codebase Architecture & Mindmap
 
+Board ownership flags use `BOARD_FLAG_SCALE` (0.89) from `ownershipFlag.js` for both the live placement animation and the on-tile view. Inspector sizing is independent.
+
 - **Ownership flags and resorts** — [buildings.js](world-tycoon/src/three/assets/buildings.js) supplies the board and city inspector with [crown flags](world-tycoon/src/three/assets/ownershipFlag.js) and [beach resorts](world-tycoon/src/three/assets/resortModel.js). Live flags share one animated cloth geometry. Resorts use teal trim until claimed, then add a pennant and owner or team accents. Both peers render from the existing ownership state. [Asset tests](world-tycoon/test/multiplayer/flagResortAssets.test.js) cover tile fit, color and ownership changes.
 
 - **Classic city buildings** — [buildings.js](world-tycoon/src/three/assets/buildings.js) wraps [propertyModels.js](world-tycoon/src/three/assets/propertyModels.js) for board tiles, city inspection and lobby displays. The four levels are Cottage, flat-roof Villa, clock-tower Manor and Skyscraper. Classic meshes share cached geometry and vertex colors. Smoke and beacon animations remain separate. Custom skins keep their own models. [propertyPreview.test.js](world-tycoon/test/multiplayer/propertyPreview.test.js) checks level separation, tile fit and host/guest refreshes using owner and team colors.
