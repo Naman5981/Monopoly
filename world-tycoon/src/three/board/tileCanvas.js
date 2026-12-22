@@ -10,11 +10,11 @@
  */
 
 import { matchSettings } from '../../game/state.js';
-import { getTileWorldPosition, getWorldCornerArtSide } from './coords.js';
+import { hasPawn, getTileWorldPosition, getWorldCornerArtSide } from './coords.js';
 import { currentBulbMode } from '../core/lighting.js';
 
 import { drawCityTile, drawResortTile, resolveOwnerTheme } from './tiles/cityTileRenderer.js';
-import { drawChanceTile, drawTaxTile, drawCornerTile } from './tiles/specialTileRenderer.js';
+import { drawSpecialPanel, drawChanceTile, drawTaxTile, drawCornerTile } from './tiles/specialTileRenderer.js';
 import { drawRajasthanCornerFace } from './tiles/rajasthanCornerFace.js';
 import { drawWorldCornerFace } from './tiles/worldCornerFace.js';
 
@@ -116,11 +116,14 @@ export function drawTileToCanvas(canvas, tile, propState, isUpright = false) {
     ctx.translate(-256, -256);
   }
 
+  const occupied = !isUpright && hasPawn(tile.id);
   // 4. Inner Content
   if (tile.type === 'city') {
-    drawCityTile(ctx, tile, propState, isOwned, isNight, isSunset, isCyber);
+    drawCityTile(ctx, tile, propState, isOwned, isNight, occupied, isCyber);
   } else if (tile.type === 'resort') {
-    drawResortTile(ctx, tile, propState, isOwned, isNight, isSunset, isCyber);
+    drawResortTile(ctx, tile, propState, isOwned, isNight, occupied, isCyber);
+  } else if (!isUpright && (tile.type === 'chance' || tile.type === 'tax')) {
+    drawSpecialPanel(ctx, tile, isCyber);
   } else if (tile.type === 'chance') {
     drawChanceTile(ctx, isCyber);
   } else if (tile.type === 'tax') {

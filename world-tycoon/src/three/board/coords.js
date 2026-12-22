@@ -2,6 +2,7 @@
  * three/board/coords.js
  * Geometric layout constants and Cartesian board-coordinate calculations.
  */
+import { gameState } from '../../game/state.js';
 
 export const STEP = 3.15;
 export const HALF_SPAN = 4 * STEP; // 12.6
@@ -18,6 +19,10 @@ const TILE_GAP = (SIDE_SPAN - CORNER_TILE_SIZE - (TILES_PER_SIDE - 1) * TILE_WID
 function getSideDistance(index) {
   if (index === 0 || index === TILES_PER_SIDE) return index === 0 ? 0 : SIDE_SPAN;
   return (CORNER_TILE_SIZE + TILE_WIDTH) / 2 + TILE_GAP + (index - 1) * (TILE_WIDTH + TILE_GAP);
+}
+
+export function hasPawn(tileId) {
+  return gameState.players.some(player => !player.bankrupt && player.position === tileId);
 }
 
 function isCornerTile(tileId) {
@@ -59,7 +64,7 @@ export function getTileWorldPosition(id) {
  * Calculates dedicated curbside pawn standing offsets so pawns never step on or cover deed text.
  * @param {number} tileId
  * @param {number} playerIdx
- * @returns {{ x: number, z: number }}
+ * @returns {{ x: number, z: number, scale: number, lift: number }}
  */
 export function getPawnTileOffset(tileId, playerIdx = 0) {
   if (isCornerTile(tileId)) {
@@ -73,27 +78,37 @@ export function getPawnTileOffset(tileId, playerIdx = 0) {
       { x: 0.0, z: 0.52 },
       { x: 0.0, z: -0.52 }
     ];
-    return cornerOffsets[playerIdx % cornerOffsets.length];
+    return { ...cornerOffsets[playerIdx % cornerOffsets.length], scale: 0.775, lift: 0 };
   }
 
-  const pos = getTileWorldPosition(tileId);
-  const spreadVariants = [-0.65, 0.65, -0.40, 0.40, -0.15, 0.15, -0.82, 0.82];
-  const spread = spreadVariants[playerIdx % spreadVariants.length];
-  const curbDist = 0.85; // positioned towards the inner avenue curb
-
-  if (pos.side === 0) return { x: spread, z: -curbDist };
-  if (pos.side === 1) return { x: curbDist, z: spread };
-  if (pos.side === 2) return { x: spread, z: curbDist };
-  return { x: -curbDist, z: spread };
+  const seats = gameState.players.flatMap((player, seat) =>
+    seat === playerIdx || (!player.bankrupt && player.position === tileId) ? [seat] : []);
+  const count = Math.max(1, seats.length);
+  const rank = Math.max(0, seats.indexOf(playerIdx));
+  const crowded = count > 4;
+  const columns = crowded ? Math.ceil(count / 2) : count;
+  const front = rank >= columns;
+  const width = front ? count - columns : columns;
+  const stride = Math.min(0.84, 2.72 / columns);
+  const stagger = crowded ? (front ? -0.093 : 0.093) : 0;
+  const spread = (rank % columns - (width - 1) / 2) * stride + stagger;
+  const depth = crowded ? (front ? 0.067 : -0.54) : -0.22;
+  const scale = crowded ? 0.513 : (count === 4 ? 0.69 : 0.775);
+  const lift = crowded && !front ? 0.309 : 0;
+  const { side } = getTileWorldPosition(tileId);
+  const x = [spread, -depth, -spread, depth][side];
+  const z = [depth, spread, -depth, -spread][side];
+  return { x, z, scale, lift };
 }
 
 /**
- * Returns the Y-axis rotation in radians required for an object on a tile to face the center/street.
+ * Returns the Y-axis rotation in radians required for an object on a tile to face the printed tile label.
  * @param {number} tileId
  * @returns {number}
  */
 export function getTileFacingAngle(tileId) {
   const pos = getTileWorldPosition(tileId);
+  if (!isCornerTile(tileId)) return -pos.side * Math.PI / 2;
   if (pos.side === 0) return -Math.PI / 2;
   if (pos.side === 1) return Math.PI;
   if (pos.side === 2) return Math.PI / 2;

@@ -4,6 +4,7 @@
  */
 
 import * as THREE from 'three';
+import { refreshPawnLanes } from '../board/tiles.js';
 import { context } from '../core/context.js';
 import { gameState } from '../../game/state.js';
 import { getTileWorldPosition, getTileFacingAngle, BASE_BUILDING_Y, getPawnTileOffset } from '../board/coords.js';
@@ -117,7 +118,6 @@ export function spawnAllPlayerTokens3D(boardGroup = context.boardGroup) {
 
   gameState.players.forEach((p, idx) => {
     const mesh = createDetailed3DAvatarMesh(idx, false, p.hatStyle, null, p.charColor);
-    mesh.scale.setScalar(0.88);
     boardGroup.add(mesh);
     context.playerMeshes.push(mesh);
   });
@@ -126,10 +126,38 @@ export function spawnAllPlayerTokens3D(boardGroup = context.boardGroup) {
   updateAvatarLightingForCurrentMode();
 }
 
+function showRearStep(tileId, side, lift) {
+  const tile = context.tilesMeshMap[tileId];
+  if (!tile?.add) return;
+  let step = tile.getObjectByName('pawn-step');
+  if (!step) {
+    step = new THREE.Mesh(
+      new THREE.BoxGeometry(2.72, lift, 0.52),
+      new THREE.MeshStandardMaterial({ color: 0x25455a })
+    );
+    step.name = 'pawn-step';
+    step.rotation.y = -side * Math.PI / 2;
+    step.position.set(0.093, 0.12 + lift / 2, -0.54).applyEuler(step.rotation);
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(2.73, 0.04, 0.53),
+      new THREE.MeshStandardMaterial({ color: 0xffcf59 })
+    );
+    trim.position.y = lift / 2 - 0.03;
+    step.add(trim);
+    tile.add(step);
+  }
+  step.visible = true;
+}
+
 /**
  * Repositions all player tokens with offset spacing when multiple players occupy the same tile.
  */
 export function updatePlayerTokenPositions3D() {
+  refreshPawnLanes();
+  for (const tile of Object.values(context.tilesMeshMap)) {
+    const step = tile.getObjectByName?.('pawn-step');
+    if (step) step.visible = false;
+  }
   gameState.players.forEach((p, idx) => {
     const mesh = context.playerMeshes[idx];
     if (!mesh) return;
@@ -141,7 +169,11 @@ export function updatePlayerTokenPositions3D() {
     const pos = getTileWorldPosition(p.position);
     const tilePress = context.activeTileDepressions[p.position]?.currentOffset ?? 0;
     const off = getPawnTileOffset(p.position, idx);
-    mesh.position.set(pos.x + off.x, BASE_BUILDING_Y + tilePress, pos.z + off.z);
+    if (off.lift) showRearStep(p.position, pos.side, off.lift);
+    mesh.userData.restScale = off.scale;
+    mesh.userData.restLift = off.lift;
+    mesh.scale.setScalar(off.scale);
+    mesh.position.set(pos.x + off.x, BASE_BUILDING_Y + tilePress + off.lift, pos.z + off.z);
     mesh.rotation.y = getTileFacingAngle(p.position);
   });
 }
@@ -171,23 +203,23 @@ export function updateAvatarIdleAnimations(t) {
     if (ud.reactionHopUntil && performance.now() < ud.reactionHopUntil) {
       const rem = (ud.reactionHopUntil - performance.now()) / 520;
       const arc = Math.sin((1 - rem) * Math.PI);
-      const baseScale = 0.88;
+      const baseScale = mesh.userData.restScale ?? 0.775;
       const stretch = 1 + arc * 0.18;
       mesh.scale.set(baseScale / Math.sqrt(stretch), baseScale * stretch, baseScale / Math.sqrt(stretch));
       const baseTilePress = context.activeTileDepressions[gameState.players[idx]?.position]?.currentOffset ?? 0;
-      mesh.position.y = BASE_BUILDING_Y + baseTilePress + arc * 0.42;
+      mesh.position.y = BASE_BUILDING_Y + (ud.restLift ?? 0) + baseTilePress + arc * 0.42;
       return;
     }
 
     if (gameState.phase === 'ROLL' || gameState.phase === 'END') {
-      const baseScale = 0.88;
+      const baseScale = mesh.userData.restScale ?? 0.775;
       const breath = isTurn ? (1 + Math.sin(t * 3.4) * 0.045) : (1 + Math.sin(t * 2.0 + ph) * 0.018);
       mesh.scale.set(baseScale / Math.sqrt(breath), baseScale * breath, baseScale / Math.sqrt(breath));
 
       // Subtle weightless micro-bob when waiting for roll
       if (isTurn && !context.activeTileDepressions[gameState.players[idx]?.position]) {
         const baseTilePress = context.activeTileDepressions[gameState.players[idx]?.position]?.currentOffset ?? 0;
-        mesh.position.y = BASE_BUILDING_Y + baseTilePress + Math.sin(t * 3.0) * 0.022;
+        mesh.position.y = BASE_BUILDING_Y + (ud.restLift ?? 0) + baseTilePress + Math.sin(t * 3.0) * 0.022;
       }
     }
   });
@@ -348,7 +380,7 @@ export function triggerTokenHurtAnimation(playerIdx) {
 
     // Squash on impact then elastic spring back
     const squash = 1 - Math.sin(rawT * Math.PI) * 0.22;
-    const baseScale = 0.88;
+    const baseScale = mesh.userData.restScale ?? 0.775;
     mesh.scale.set(baseScale / Math.sqrt(squash), baseScale * squash, baseScale / Math.sqrt(squash));
 
     // Head recoil and dizzy shake
@@ -378,7 +410,7 @@ export function triggerTokenHurtAnimation(playerIdx) {
       // Reset to pristine rest pose
       mesh.rotation.x = origRotX;
       mesh.rotation.z = origRotZ;
-      mesh.scale.setScalar(0.88);
+      mesh.scale.setScalar(mesh.userData.restScale ?? 0.775);
       if (ud.headGroup) {
         ud.headGroup.rotation.x = origHeadRotX;
         ud.headGroup.rotation.y = origHeadRotY;

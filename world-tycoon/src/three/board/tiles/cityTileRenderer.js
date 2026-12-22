@@ -118,23 +118,25 @@ function drawRentFade(ctx, centerY) {
   ctx.restore();
 }
 
-function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber }) {
+function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber, occupied }) {
   const nameLen = tile.name.length;
-  const nameFontSize = nameLen <= 6 ? 88 : (nameLen <= 9 ? 74 : (nameLen <= 11 ? 62 : 52));
+  const fullSize = nameLen <= 6 ? 88 : (nameLen <= 9 ? 74 : (nameLen <= 11 ? 62 : 52));
+  const nameFontSize = occupied ? Math.min(60, fullSize) : fullSize;
   const nameFont = `900 ${nameFontSize}px ${BOARD_FONT_FAMILY}`;
   const maxTextW = isOwned ? 424 : 452;
 
   const valStr = isOwned ? fmtMoney(calculateTileRent(tile.id)) : fmtMoney(tile.price);
   const valLen = valStr.length;
-  const valFontSize = valLen <= 4 ? 122 : (valLen <= 5 ? 110 : (valLen <= 6 ? 98 : 86));
+  const isFestivalBoost = Boolean(isOwned && propState?.festivalBoost);
+  const priceSize = valLen <= 4 ? 122 : (valLen <= 5 ? 110 : (valLen <= 6 ? 98 : 86));
+  const valFontSize = occupied ? Math.min(isFestivalBoost ? 84 : 98, priceSize) : priceSize;
   const valFont = `900 ${valFontSize}px ${BOARD_FONT_FAMILY}`;
 
-  const isFestivalBoost = Boolean(isOwned && propState?.festivalBoost);
-  const nameY = isOwned ? 242 : 210;
-  const valY = isFestivalBoost ? 402 : (isOwned ? 378 : 368);
+  const nameY = occupied ? (isFestivalBoost ? 306 : 323) : (isOwned ? 242 : 210);
+  const valY = occupied ? (isFestivalBoost ? 419 : 406) : (isFestivalBoost ? 402 : (isOwned ? 378 : 368));
   if (isFestivalBoost) {
     drawFestivalCornerSash(ctx);
-    drawFestivalBadge(ctx, 294);
+    drawFestivalBadge(ctx, occupied ? 334 : 294);
     drawWhiteNeonText(ctx, tile.name, 256, nameY, nameFont, maxTextW);
     drawCrispNeonPrice(ctx, valStr, 256, valY, valFont, '#fde047');
     return;
@@ -173,7 +175,7 @@ function drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber }) {
   ctx.fillText(valStr, 256, valY + 2, 392);
 }
 
-export function drawCityTile(ctx, tile, propState, isOwned, isNight, isSunset, isCyber) {
+export function drawCityTile(ctx, tile, propState, isOwned, isNight, occupied, isCyber) {
   const groupColor = (tile.group && GROUP_META[tile.group]) ? GROUP_META[tile.group].hex : '#38bdf8';
 
   drawCadastralGrid(ctx, isCyber);
@@ -200,10 +202,10 @@ export function drawCityTile(ctx, tile, propState, isOwned, isNight, isSunset, i
   ctx.fillStyle = dividerColor;
   ctx.fillRect(stripX, footerY - 4, stripW, 4);
 
-  drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber });
+  drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber, occupied });
 }
 
-export function drawResortTile(ctx, tile, propState, isOwned, isNight, isSunset, isCyber) {
+export function drawResortTile(ctx, tile, propState, isOwned, isNight, occupied, isCyber) {
   const resortColor = '#0ea5e9';
   const bgInset = isOwned ? 29 : 22;
 
@@ -247,5 +249,5 @@ export function drawResortTile(ctx, tile, propState, isOwned, isNight, isSunset,
   ctx.textBaseline = 'middle';
   ctx.fillText('RESORT', 256, stripY + 29);
 
-  drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber });
+  drawPropertyTitleAndPrice(ctx, { tile, propState, isOwned, isCyber, occupied });
 }

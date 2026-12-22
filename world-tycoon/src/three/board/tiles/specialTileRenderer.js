@@ -6,6 +6,27 @@
 import { fmtMoney } from '../../../game/utils.js';
 import { BOARD_FONT_FAMILY, ICON_PATHS, fillRoundRect } from './canvasUtils.js';
 
+export function drawSpecialPanel(ctx, tile, isCyber) {
+  const chance = tile.type === 'chance';
+  const title = tile.name === 'TAX' ? 'WORLD TAX' : tile.name;
+  ctx.fillStyle = isCyber ? '#131933' : (chance ? '#162543' : '#812c39');
+  ctx.strokeStyle = isCyber ? '#5eead4' : '#ffd772';
+  ctx.lineWidth = 5;
+  fillRoundRect(ctx, 24, 24, 464, 464, 24, true, true);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff9ea';
+  ctx.font = `900 ${chance ? 74 : 48}px ${BOARD_FONT_FAMILY}`;
+  ctx.fillText(title, 256, chance ? 353 : 324, 421);
+  ctx.fillStyle = '#ffe19a';
+  ctx.font = `900 ${chance ? 32 : 70}px ${BOARD_FONT_FAMILY}`;
+  ctx.fillText(chance ? tile.subtitle.toUpperCase() : '-' + fmtMoney(tile.amount), 256, chance ? 426 : 388, 410);
+  if (!chance) {
+    ctx.font = `800 24px ${BOARD_FONT_FAMILY}`;
+    ctx.fillText((tile.subtitle || 'Fees fund festival').toUpperCase(), 256, 449, 410);
+  }
+}
+
 export function drawChanceTile(ctx, isCyber) {
   const cx = 256;
   const cy = 175;

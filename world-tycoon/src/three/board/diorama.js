@@ -4,6 +4,7 @@
  * stepped mahogany plinth, procedural wood grain texture, brass corner brackets,
  * inner asphalt roadway, manicured central lawn, fountain, and pine tree clusters.
  */
+import { createParkGarden } from '../assets/parkGarden.js';
 
 import { buildSakuraCourt } from './sakuraCourt.js';
 import * as THREE from 'three';
@@ -200,22 +201,15 @@ export function createWorldParkTexture() {
     }
   });
 
-  const pm = 104, ps = 1024 - pm * 2, gc = 6, cw = ps / gc;
+  const pm = 104, ps = 1024 - pm * 2;
   rctx.fillStyle = '#e2e8f0';
   rctx.fillRect(pm - 8, pm - 8, ps + 16, ps + 16);
   rctx.strokeStyle = '#cbd5e1';
   rctx.lineWidth = 4;
   rctx.strokeRect(pm - 8, pm - 8, ps + 16, ps + 16);
 
-  for (let gx = 0; gx < gc; gx++) {
-    for (let gz = 0; gz < gc; gz++) {
-      rctx.fillStyle = (gx + gz) % 2 === 0 ? '#4ade80' : '#22c55e';
-      rctx.fillRect(pm + gx * cw, pm + gz * cw, cw, cw);
-      rctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      rctx.lineWidth = 3;
-      rctx.strokeRect(pm + gx * cw, pm + gz * cw, cw, cw);
-    }
-  }
+  rctx.fillStyle = '#87bc61';
+  rctx.fillRect(pm, pm, ps, ps);
 
   rctx.strokeStyle = '#fef08a';
   rctx.lineWidth = 8;
@@ -371,78 +365,13 @@ export function buildDioramaBaseAndPark(boardGroup) {
   boardGroup.add(worldCenterGroup);
   dioramaMeshes.worldCenterGroup = worldCenterGroup;
 
-  const treeClusters = [
-    { x: -4.6, z: 1.5 },
-    { x: 1.5, z: -4.8 },
-    { x: 4.8, z: 1.2 },
-    { x: -4.8, z: 5.2 }
-  ];
-  treeClusters.forEach(pos => {
-    const cluster = createPineTreeCluster3D();
-    cluster.position.set(pos.x, 0.35, pos.z);
-    worldCenterGroup.add(cluster);
-    dioramaMeshes.treeClusters.push(cluster);
-  });
-
-  // Centerpiece: Grand Cascading Central Park Fountain at board center (0, 0)
-  const centerPiece = buildCenterpiece3D(worldCenterGroup);
-  dioramaMeshes.fountain = centerPiece;
-
-  // North-West garden corner trees to balance park quadrants
-  const nwGarden = createPineTreeCluster3D();
-  nwGarden.position.set(-3.6, 0.35, -3.2);
-  worldCenterGroup.add(nwGarden);
-  dioramaMeshes.treeClusters.push(nwGarden);
+  const garden = createParkGarden();
+  garden.position.y = 0.355;
+  worldCenterGroup.add(garden);
+  dioramaMeshes.fountain = buildCenterpiece3D(worldCenterGroup);
 }
 
 export function buildLowPolyParkDecor3D(boardGroup) {
-  const worldCenterGroup = dioramaMeshes.worldCenterGroup || boardGroup;
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, flatShading: true });
-  const mossMat = new THREE.MeshLambertMaterial({ color: 0x4ade80, flatShading: true });
-  [
-    { x: -5.0, z: -4.2, s: 0.42 },
-    { x: 4.2, z: 3.8, s: 0.45 },
-    { x: -5.4, z: 4.0, s: 0.38 },
-    { x: 4.6, z: -2.8, s: 0.40 }
-  ].forEach(rp => {
-    const rg = new THREE.Group();
-    const mr = new THREE.Mesh(new THREE.DodecahedronGeometry(rp.s, 0), stoneMat);
-    mr.scale.set(1.15, 0.75, 0.95);
-    mr.position.y = rp.s * 0.45;
-    mr.castShadow = true;
-    mr.receiveShadow = true;
-    rg.add(mr);
-    const moss = new THREE.Mesh(new THREE.IcosahedronGeometry(rp.s * 0.48, 0), mossMat);
-    moss.position.set(rp.s * 0.35, rp.s * 0.55, 0);
-    moss.castShadow = true;
-    rg.add(moss);
-    rg.position.set(rp.x, 0.35, rp.z);
-    worldCenterGroup.add(rg);
-  });
-
-  const bushMat = new THREE.MeshLambertMaterial({ color: 0x22c55e, flatShading: true });
-  const woodMat = new THREE.MeshLambertMaterial({ color: 0x92400e, flatShading: true });
-  [
-    { x: -2.2, z: -5.6, rot: 0 },
-    { x: 2.5, z: 5.6, rot: Math.PI },
-    { x: -5.8, z: -0.8, rot: Math.PI / 2 },
-    { x: 5.8, z: -1.2, rot: -Math.PI / 2 }
-  ].forEach(bs => {
-    const bench = new THREE.Group();
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.42), woodMat);
-    seat.position.y = 0.25;
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 0.08), woodMat);
-    back.position.set(0, 0.42, -0.18);
-    bench.add(seat, back);
-    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 0), bushMat);
-    bush.position.set(0.85, 0.32, 0);
-    bush.castShadow = true;
-    bench.add(bush);
-    bench.position.set(bs.x, 0.35, bs.z);
-    bench.rotation.y = bs.rot;
-    worldCenterGroup.add(bench);
-  });
-
   // Festival hot-air balloon floats above the board
   buildFestivalBalloon3D(boardGroup);
 

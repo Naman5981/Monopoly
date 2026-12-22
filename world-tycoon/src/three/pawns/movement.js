@@ -4,6 +4,7 @@
  * and aerial cruise flight trajectories for World Tour.
  */
 
+import { MathUtils } from 'three';
 import { context } from '../core/context.js';
 import { getTileFacingAngle, getTileWorldPosition, BASE_BUILDING_Y, getPawnTileOffset } from '../board/coords.js';
 import { triggerTileButtonPress, setMovingHopDestTileId } from '../board/tilePress.js';
@@ -30,6 +31,7 @@ export function hopPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
   return new Promise(resolveHop => {
     const mesh = context.playerMeshes[playerIdx];
     const off = getPawnTileOffset(destTileId, playerIdx);
+    const origin = mesh?.position.clone?.() ?? startPos;
     const speed = matchSettings.gameSpeed || 1;
     const hopDuration = Math.max(85, Math.round(340 / speed));
     const hopStart = performance.now();
@@ -41,8 +43,8 @@ export function hopPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
     function stepHop(now) {
       const rawT = Math.min(1, (now - hopStart) / hopDuration);
       const easeT = -(Math.cos(Math.PI * rawT) - 1) / 2;
-      const curX = startPos.x + (endPos.x - startPos.x) * easeT + off.x;
-      const curZ = startPos.z + (endPos.z - startPos.z) * easeT + off.z;
+      const curX = origin.x + (endPos.x + off.x - origin.x) * easeT;
+      const curZ = origin.z + (endPos.z + off.z - origin.z) * easeT;
       const isFinalTouchdown = (step === totalSteps - 1);
 
       if (isFinalTouchdown && rawT >= 0.70) {
@@ -64,7 +66,7 @@ export function hopPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
       const arcHeight = Math.sin(rawT * Math.PI) * 0.95;
 
       if (mesh) {
-        mesh.position.set(curX, BASE_BUILDING_Y + arcHeight + (rawT > 0.8 ? tilePressOffset : 0), curZ);
+        mesh.position.set(curX, MathUtils.lerp(origin.y, BASE_BUILDING_Y + off.lift, easeT) + arcHeight + (rawT > 0.8 ? tilePressOffset : 0), curZ);
         mesh.rotation.y = startYaw + deltaYaw * easeT;
 
         const ud = mesh.userData;
@@ -78,7 +80,8 @@ export function hopPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
           }
         }
 
-        const baseScale = 0.88;
+        const baseScale = MathUtils.lerp(mesh.userData.restScale ?? 0.775, off.scale, easeT);
+        if (rawT === 1) mesh.userData.restScale = off.scale;
         const stretch = rawT < 0.85
           ? 1 + Math.sin(rawT * Math.PI) * 0.09
           : 0.93 + (1 - rawT) * 0.35;
@@ -105,7 +108,7 @@ export function hopPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
 export function resetTokenAfterHop(playerIdx) {
   const mesh = context.playerMeshes[playerIdx];
   if (!mesh) return;
-  mesh.scale.setScalar(0.88);
+  mesh.scale.setScalar(mesh.userData.restScale ?? 0.775);
   mesh.rotation.x = 0;
   mesh.rotation.z = 0;
   const ud = mesh.userData;
@@ -144,6 +147,7 @@ export function flyPlayerDirectFlightAnimation(playerIdx, startTileId, destTileI
     const startPos = getTileWorldPosition(startTileId);
     const endPos = getTileWorldPosition(destTileId);
     const off = getPawnTileOffset(destTileId, playerIdx);
+    const origin = mesh?.position.clone?.() ?? startPos;
 
     const totalSteps = (destTileId - startTileId + 32) % 32;
     const speed = matchSettings.gameSpeed || 1;
@@ -164,8 +168,8 @@ export function flyPlayerDirectFlightAnimation(playerIdx, startTileId, destTileI
       // Smooth sinusoidal trajectory
       const easeT = -(Math.cos(Math.PI * rawT) - 1) / 2;
 
-      const curX = startPos.x + dx * easeT + off.x;
-      const curZ = startPos.z + dz * easeT + off.z;
+      const curX = origin.x + (endPos.x + off.x - origin.x) * easeT;
+      const curZ = origin.z + (endPos.z + off.z - origin.z) * easeT;
 
       // High-altitude parabolic flight arc reaching ~3.8 units above diorama
       const flightAltitude = Math.sin(rawT * Math.PI) * 3.8;
@@ -183,7 +187,7 @@ export function flyPlayerDirectFlightAnimation(playerIdx, startTileId, destTileI
       const tilePressOffset = context.activeTileDepressions[destTileId]?.currentOffset ?? 0;
 
       if (mesh) {
-        mesh.position.set(curX, BASE_BUILDING_Y + flightAltitude + (rawT > 0.86 ? tilePressOffset : 0), curZ);
+        mesh.position.set(curX, BASE_BUILDING_Y + off.lift * easeT + flightAltitude + (rawT > 0.86 ? tilePressOffset : 0), curZ);
 
         const ud = mesh.userData;
         if (rawT < 0.86) {
@@ -229,7 +233,7 @@ export function flyPlayerDirectFlightAnimation(playerIdx, startTileId, destTileI
         requestAnimationFrame(stepFly);
       } else {
         if (mesh) {
-          mesh.position.set(endPos.x + off.x, BASE_BUILDING_Y + tilePressOffset, endPos.z + off.z);
+          mesh.position.set(endPos.x + off.x, BASE_BUILDING_Y + off.lift + tilePressOffset, endPos.z + off.z);
           mesh.rotation.y = getTileFacingAngle(destTileId);
           mesh.rotation.x = 0;
           mesh.rotation.z = 0;
@@ -267,6 +271,7 @@ export function flyPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
   return new Promise(resolveFly => {
     const mesh = context.playerMeshes[playerIdx];
     const off = getPawnTileOffset(destTileId, playerIdx);
+    const origin = mesh?.position.clone?.() ?? startPos;
     const flyDuration = flightStepDuration(totalSteps);
     const flyStart = performance.now();
     let pressedTriggered = false;
@@ -278,8 +283,8 @@ export function flyPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
     function stepFly(now) {
       const rawT = Math.min(1, (now - flyStart) / flyDuration);
       const easeT = -(Math.cos(Math.PI * rawT) - 1) / 2;
-      const curX = startPos.x + dx * easeT + off.x;
-      const curZ = startPos.z + dz * easeT + off.z;
+      const curX = origin.x + (endPos.x + off.x - origin.x) * easeT;
+      const curZ = origin.z + (endPos.z + off.z - origin.z) * easeT;
       const isFinalTouchdown = (step === totalSteps - 1);
 
       let flightAltitude;
@@ -302,7 +307,7 @@ export function flyPlayerStepAnimation(playerIdx, startPos, endPos, step, totalS
       const tilePressOffset = context.activeTileDepressions[destTileId]?.currentOffset ?? 0;
 
       if (mesh) {
-        mesh.position.set(curX, BASE_BUILDING_Y + flightAltitude + (isFinalTouchdown && rawT > 0.8 ? tilePressOffset : 0), curZ);
+        mesh.position.set(curX, BASE_BUILDING_Y + off.lift * easeT + flightAltitude + (isFinalTouchdown && rawT > 0.8 ? tilePressOffset : 0), curZ);
 
         const destFacing = getTileFacingAngle(destTileId);
         if (isFinalTouchdown && rawT > 0.65) {

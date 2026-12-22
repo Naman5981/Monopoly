@@ -1,3 +1,4 @@
+import { createRajasthanResort } from './rajasthanResorts.js';
 import * as THREE from 'three';
 import { createFlagFabric, createOwnershipFlag, ripple } from './ownershipFlag.js';
 import { createResortModel } from './resortModel.js';
@@ -102,10 +103,14 @@ export function createDetailedFlagMesh(ownerColor) {
   return flag;
 }
 
-export function createDetailedResortMesh(ownerColor, isOwned) {
+export function createDetailedResortMesh(ownerColor, isOwned, { boardEdition, id } = {}) {
+  const regional = boardEdition === 'rajasthan' && (id === 7 || id === 27);
+  const accent = isOwned ? new THREE.Color(ownerColor).getHex() : 'unowned';
   return cachedModel(resortTemplates, {
-    key: isOwned ? new THREE.Color(ownerColor).getHex() : 'unowned',
-    create: () => createResortModel({ ownerColor, owned: isOwned })
+    key: (regional ? id : 'beach') + ':' + accent,
+    create: () => regional
+      ? createRajasthanResort({ tileId: id, ownerColor, owned: isOwned })
+      : createResortModel({ ownerColor, owned: isOwned })
   });
 }
 

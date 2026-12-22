@@ -5,6 +5,7 @@
  * - Procedural bevel borders and illuminated glass frames.
  * - Building group placement and dynamic upgrade tier switching (Flag, Cottages, Skyscrapers).
  */
+import { createSpecialPiece, positionSpecialPiece } from '../assets/specialPieces.js';
 
 import * as THREE from 'three';
 import { BOARD_FLAG_SCALE } from '../assets/ownershipFlag.js';
@@ -12,7 +13,7 @@ import { context } from '../core/context.js';
 import { BOARD_TILES, GROUP_META, PLAYER_THEMES } from '../../game/data.js';
 import { gameState, matchSettings } from '../../game/state.js';
 import { ownsFullColorGroup } from '../../game/rules.js';
-import { getTileWorldPosition, getTileFootprint, BASE_TILE_Y, BASE_BUILDING_Y, TILE_WIDTH, TILE_DEPTH } from './coords.js';
+import { hasPawn, getTileWorldPosition, getTileFootprint, BASE_TILE_Y, BASE_BUILDING_Y, TILE_WIDTH, TILE_DEPTH } from './coords.js';
 import { currentBulbMode, getLightPlayerAccent, getGroundPoolTexture, setLightingThemeCallback } from '../core/lighting.js';
 import {
   createDetailedFlagMesh,
@@ -26,6 +27,24 @@ import { refreshCornerLandmarks3D } from '../assets/landmarks.js';
 import { updateDioramaCenterForEdition } from './diorama.js';
 import { drawTileToCanvas, createTileEmissiveTexture, resolveOwnerTheme } from './tileCanvas.js';
 import { createLinenCardstockBumpTexture, configureCrispTexture } from './skinTextures.js';
+
+export function refreshPawnLanes() {
+  for (const tile of BOARD_TILES) {
+    if (tile.type === 'chance' || tile.type === 'tax') {
+      const piece = context.tileBuildingGroups[tile.id]?.children[0];
+      if (piece) positionSpecialPiece(piece, hasPawn(tile.id));
+      continue;
+    }
+    if (tile.type !== 'city' && tile.type !== 'resort') continue;
+    const data = context.tilesMeshMap[tile.id]?.userData;
+    const texture = data?.topMat?.map;
+    const occupied = hasPawn(tile.id);
+    if (!texture || data.occupied === occupied) continue;
+    data.occupied = occupied;
+    drawTileToCanvas(texture.image, tile, gameState.properties[tile.id]);
+    texture.needsUpdate = true;
+  }
+}
 
 let cachedFestivalSpriteTex = null;
 let pendingTileRefreshRaf = 0;
@@ -238,6 +257,7 @@ export function buildAllBoardTiles3D(boardGroup) {
       tileId: tile.id,
       topMat,
       sideMat,
+      occupied: hasPawn(tile.id),
       lastTileVisualKey: getTileVisualKey(tile, propState)
     };
 
@@ -276,6 +296,7 @@ export function buildAllBoardTiles3D(boardGroup) {
     else if (pos.side === 2) bGroup.rotation.y = Math.PI;
     else if (pos.side === 3) bGroup.rotation.y = Math.PI / 2;
     bGroup.userData = { tileId: tile.id };
+    if (tile.type === 'chance' || tile.type === 'tax') bGroup.add(createSpecialPiece(tile.type, tileMesh.userData.occupied));
     boardGroup.add(bGroup);
     context.tileBuildingGroups[tile.id] = bGroup;
     context.activeTileDepressions[tile.id] = { currentOffset: 0, targetOffset: 0 };
@@ -323,6 +344,7 @@ export function refreshTileTextureAndBuildings(tileId) {
       }
     }
     topMat.needsUpdate = true;
+    mesh.userData.occupied = hasPawn(tileId);
     mesh.userData.lastTileVisualKey = visualKey;
   }
   const isNight = (currentBulbMode === 'night');
@@ -397,7 +419,7 @@ export function refreshTileTextureAndBuildings(tileId) {
   if ([0, 8, 16, 24].includes(tileId)) return;
 
   const bGroup = context.tileBuildingGroups[tileId];
-  if (!bGroup) return;
+  if (!bGroup || tile.type === 'chance' || tile.type === 'tax') return;
   while (bGroup.children.length > 0) {
     const child = bGroup.children[0];
     disposeHierarchy(child);
@@ -409,11 +431,10 @@ export function refreshTileTextureAndBuildings(tileId) {
   else if (pos.side === 3) bGroup.rotation.y = Math.PI / 2;
   else bGroup.rotation.y = 0;
 
-  // Dedicated Resort Architecture (Beach Cabana & Palm Oasis)
   if (tile.type === 'resort') {
     const isOwned = Boolean(propState && propState.owner !== null);
     const resortOwnerColor = isOwned ? ownerColor : null;
-    const resortMesh = createDetailedResortMesh(resortOwnerColor, isOwned);
+    const resortMesh = createDetailedResortMesh(resortOwnerColor, isOwned, { boardEdition: matchSettings.boardEdition, id: tile.id });
     resortMesh.position.set(0, 0, -1.35);
     bGroup.add(resortMesh);
     if (isOwned) {

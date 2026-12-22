@@ -100,7 +100,7 @@ export function populateCityPreview3DScene(tile, targetCanvasId) {
     const skin = (matchSettings.customPlayers?.[propState?.owner] || owner.ownerPlayer)?.buildingSkin || 'bldg_classic';
 
     if (tile.type === 'resort') {
-      const resort = createDetailedResortMesh(ownerColorNum, owner.isOwned);
+      const resort = createDetailedResortMesh(ownerColorNum, owner.isOwned, { boardEdition: matchSettings.boardEdition, id: tile.id });
       resort.scale.setScalar(0.86);
       cityPreviewGroup.add(resort);
     } else if (lvl >= 4) {

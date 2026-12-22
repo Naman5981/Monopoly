@@ -9,7 +9,7 @@
  */
 
 import * as THREE from 'three';
-import { createFountainWaterShaderMaterial } from '../core/shaders.js';
+import { createParkFountain } from '../assets/parkFountain.js';
 
 let activeCenterpieceGroup = null;
 let currentConceptId = 2; // Concept 2: Grand Cascading Central Park Fountain (Default)
@@ -162,74 +162,9 @@ function createArmillaryGlobeConcept() {
  * concentric ripple foam rings, and ambient water dome pulse.
  */
 function createParkFountainConcept() {
-  const g = new THREE.Group();
-  g.name = 'centerpiece-concept-2-fountain';
-
-  const stoneMat = new THREE.MeshStandardMaterial({
-    color: 0xf8fafc,
-    roughness: 0.22,
-    metalness: 0.05
-  });
-  const darkStoneMat = new THREE.MeshStandardMaterial({
-    color: 0x94a3b8,
-    roughness: 0.35
-  });
-  const waterMat = createFountainWaterShaderMaterial();
-  const foamMat = new THREE.MeshBasicMaterial({
-    color: 0xe0f2fe,
-    transparent: true,
-    opacity: 0.7
-  });
-
-  // 1. Foundation: Stepped Carrara Marble Octagonal Plinth
-  const basePlinth = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, 0.16, 8), stoneMat);
-  basePlinth.position.y = 0.08;
-  basePlinth.receiveShadow = true;
-  basePlinth.castShadow = true;
-
-  const baseRim = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.04, 8), darkStoneMat);
-  baseRim.position.y = 0.16;
-
-  // 2. Large Basin (Tier 1)
-  const basin1 = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.28, 24), stoneMat);
-  basin1.position.y = 0.3;
-  basin1.receiveShadow = true;
-  basin1.castShadow = true;
-
-  const water1 = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, 0.22, 24), waterMat);
-  water1.position.y = 0.35;
-
-  const rippleRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.015, 6, 24), foamMat);
-  rippleRing1.rotation.x = Math.PI / 2;
-  rippleRing1.position.y = 0.46;
-
-  // 3. Central Fluted Pillar
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.55, 16), stoneMat);
-  col.position.y = 0.65;
-  col.castShadow = true;
-
-  // 4. Small Elevated Basin (Tier 2)
-  const basin2 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.24, 20), stoneMat);
-  basin2.position.y = 0.98;
-  basin2.receiveShadow = true;
-  basin2.castShadow = true;
-
-  const water2 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.18, 20), waterMat);
-  water2.position.y = 1.04;
-
-  const rippleRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.012, 6, 20), foamMat);
-  rippleRing2.rotation.x = Math.PI / 2;
-  rippleRing2.position.y = 1.13;
-
-  // 5. Spout & Water Dome
-  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.32, 12), stoneMat);
-  spout.position.y = 1.22;
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), waterMat);
-  dome.position.y = 1.45;
-
-  g.add(basePlinth, baseRim, basin1, water1, rippleRing1, col, basin2, water2, rippleRing2, spout, dome);
-  fountainWater = { water1, water2, dome, rippleRing1, rippleRing2 };
-  return g;
+  const fountain = createParkFountain();
+  fountainWater = fountain.water;
+  return fountain.root;
 }
 
 /**

@@ -408,7 +408,7 @@ export function createDetailed3DAvatarMesh(idx, isPortrait = false, customHatSty
 
   // 1. Beveled Pedestal Base
   if (!isPortrait) {
-    const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.48, 0.11, 48), darkMat);
+    const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.412, 0.11, 48), suitMat);
     pedBase.position.y = 0.055;
     pedBase.castShadow = true;
     root.add(pedBase);
@@ -422,7 +422,7 @@ export function createDetailed3DAvatarMesh(idx, isPortrait = false, customHatSty
           metalness: 0.80
         })
       : goldMat;
-    const pedRing = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.024, 16, 48), pedRingMat);
+    const pedRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.024, 16, 48), pedRingMat);
     pedRing.rotation.x = Math.PI / 2;
     pedRing.position.y = 0.115;
     root.add(pedRing);
