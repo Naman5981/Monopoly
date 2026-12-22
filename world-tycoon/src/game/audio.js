@@ -1,6 +1,6 @@
 /**
  * game/audio.js
- * Unified audio subsystem facade re-exporting Web Audio context, procedural SFX, and adaptive music.
+ * Unified audio subsystem facade for Web Audio, sound effects and adaptive music.
  * Refactored following Clean Code Single Responsibility Principles (SRP).
  */
 

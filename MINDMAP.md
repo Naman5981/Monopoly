@@ -379,7 +379,7 @@ sequenceDiagram
 ### 2.7 Audio Subsystem
 
 - [`context.js`](world-tycoon/src/game/audio/context.js) manages the shared Web Audio context, retryable gesture unlock, and camera-relative spatial audio. Master, Music, and Effects have independent controls in the match HUD, with saved channel levels.
-- [`sfx.js`](world-tycoon/src/game/audio/sfx.js) routes procedural board, UI, and event effects. Dice clacks track physical board contact and soften on weaker rebounds. Pawn steps vary in pitch and level, with a distinct final landing. The Economy Boost opening chime plays through Effects.
+- [`sfx.js`](world-tycoon/src/game/audio/sfx.js) routes shared host and guest cues through [`tabletop.js`](world-tycoon/src/game/audio/sfx/tabletop.js). It preloads 12 cues from [tabletop.wav](world-tycoon/src/game/audio/sfx/tabletop.wav), a mono 32 kHz recording assembled from Kenney's CC0 Casino Audio and Impact Sounds. Procedural effects cover other cues and loading failures. Dice impacts track board contact, pawn taps vary in pitch, and landings have a distinct knock. The Economy Boost opening chime plays through Effects.
 - [`music.js`](world-tycoon/src/game/audio/music.js) adapts the regular score to match tension, ducks under the auction-win cue, and skips expired notes after a scheduler stall. Economy Boost crossfades to a plucked arrangement at the same tempo over one bar. The arrangement follows the synced boost state, while reconnecting can restore it without replaying the opening chime. Economy Boost leaves board lighting steady.
 
 ---

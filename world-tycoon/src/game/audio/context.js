@@ -5,6 +5,7 @@
 
 import { audioChannelVolumes, soundEnabled, soundVolume, gameState } from '../state.js';
 import { startAdaptiveMusic } from './music.js';
+import { preloadTabletop } from './sfx/tabletop.js';
 
 let audioCtx = null;
 let masterGainNode = null;
@@ -41,10 +42,12 @@ export function getMasterGainNode() {
  */
 export function initAudioUnlock() {
   if (typeof window === 'undefined') return;
+  preloadTabletop();
   const unlock = async () => {
     try {
       const ctx = getCtx();
       if (!unlocked || ctx.state !== 'running') {
+        preloadTabletop();
         // iOS WebKit audio unlock requirement: play 1-sample silent buffer
         const buf = ctx.createBuffer(1, 1, 22050);
         const src = ctx.createBufferSource();

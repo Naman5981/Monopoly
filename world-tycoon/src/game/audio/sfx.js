@@ -1,7 +1,6 @@
 /**
  * game/audio/sfx.js
- * Procedural Web Audio sound effects synthesizer facade.
- * Delegates synthesis to focused submodules: ./sfx/uiSfx.js, ./sfx/boardSfx.js, ./sfx/eventSfx.js.
+ * Shared routing for sampled and procedural Web Audio effects.
  */
 
 import { audioChannelVolumes, soundEnabled, soundVolume } from '../state.js';
@@ -10,6 +9,7 @@ import { adaptiveMusic } from './music.js';
 import { playUiSFX } from './sfx/uiSfx.js';
 import { playBoardSFX } from './sfx/boardSfx.js';
 import { playEventSFX } from './sfx/eventSfx.js';
+import { playTabletop } from './sfx/tabletop.js';
 
 const HIGH_FREQ_COOLDOWN_MS = 25;
 const HIGH_FREQ_SFX = new Set(['hop', 'pawnStep', 'wheelTick', 'click', 'uiTap']);
@@ -20,7 +20,7 @@ export function resetSfxCooldowns() {
 }
 
 /**
- * Play a synthesized SFX.
+ * Play a tabletop sample or a procedural effect.
  * Pawn traversal uses the pawnStep and pawnLand cues.
  * @param {'gameStart'|'economyBoost'|'pawnStep'|'pawnLand'|'click'|'dice'|'diceShuffle'|'diceBounce'|'hop'|'cash'|'build'|'monopoly'|'monopolyThreat'|'festivalBoost'|'festival'|'bankrupt'|'gavel'|'win'|'victory'|'flight'|'whoosh'|'hurt'|'flinch'|'wheelTick'|'wheelLock'|'jail'|'jailDoor'|'island'|'islandDetained'|'jailbreak'|'jailRattle'|'jackpot'|'chanceReward'|'payRent'|'receiveRent'|'auctionWon'|'doubles'|'uiTap'|'pop'|'fireworkLaunch'|'fireworkBoom'|'takeover'|'buyout'} type
  * @param {number} [volumeMultiplier=1.0]
@@ -42,10 +42,10 @@ export function playSFX(type, volumeMultiplier = 1.0, worldPos = null) {
     const soundOutput = (worldPos && ctx.createPanner) ? createSpatialPanner(ctx, worldPos, dest) : dest;
     const vol = Math.max(0.01, volumeMultiplier);
 
-    if (playUiSFX(ctx, now, soundOutput, vol, type)) return;
-    if (playBoardSFX(ctx, now, soundOutput, vol, type)) return;
-    if (playEventSFX(ctx, now, soundOutput, vol, type) && type === 'auctionWon') {
-      adaptiveMusic.duck();
-    }
+    const played = playTabletop(ctx, { type, volume: vol, output: soundOutput })
+      || playUiSFX(ctx, now, soundOutput, vol, type)
+      || playBoardSFX(ctx, now, soundOutput, vol, type)
+      || playEventSFX(ctx, now, soundOutput, vol, type);
+    if (played && type === 'auctionWon') adaptiveMusic.duck();
   } catch (_) { /* silently ignore audio errors */ }
 }
