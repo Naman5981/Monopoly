@@ -2,15 +2,21 @@
   import { PLAYER_THEMES } from '../../game/data.js';
   import { propertyScene } from './propertyScene.js';
 
-  const levels = ['Cottage','Villa','Manor','Skyscraper'];
+  const levels = ['Flag','Cottage','Villa','Manor','Skyscraper'];
+  const views = ['Flag','Resort','Models','On tile'];
   let player = $state(PLAYER_THEMES[0]);
-  let tile = $state(false);
-  let angle = $state(28);
-  let tilt = $state(26);
-  function setView(board) {
-    tile = board;
-    angle = board ? 18 : 28;
-    tilt = board ? 48 : 26;
+  let view = $state(window.location.hash === '#resort' ? 'Resort' : 'Flag');
+  let owned = $state(true);
+  const resort = $derived(view==='Resort');
+  const focus = $derived(view==='Flag'||resort);
+  const names = $derived(focus ? [resort ? 'Beach resort' : 'Player flag','On the board'] : levels);
+  let wind = $state(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let angle = $state(16);
+  let tilt = $state(19);
+  function setView(next) {
+    view = next;
+    angle = focus ? 16 : next === 'Models' ? 28 : 18;
+    tilt = focus ? 19 : next === 'Models' ? 26 : 48;
   }
 </script>
 
@@ -23,28 +29,31 @@
       World Tycoon
     </div>
     <div class="switch" role="group" aria-label="View">
-      <button aria-pressed={!tile} onclick={()=>setView(false)}>Models</button>
-      <button aria-pressed={tile} onclick={()=>setView(true)}>On tile</button>
+      {#each views as option}
+        <button aria-pressed={view===option} onclick={()=>setView(option)}>{option}</button>
+      {/each}
     </div>
   </header>
   <div class="intro">
-    <h1>Property levels</h1>
+    <h1>{resort ? 'Bali resort' : view==='Flag' ? 'Ownership flag' : 'Property levels'}</h1>
     <section aria-label="Player color">
       <div class="owner">Player color <b>{player.name}</b></div>
       <div class="colors">
         {#each PLAYER_THEMES as theme}
           <button aria-label={theme.name} title={theme.name} aria-pressed={player.name===theme.name}
-            style:--swatch={theme.colorHex} onclick={()=>player=theme}></button>
+            style:--swatch={theme.colorHex} onclick={()=>{player=theme; owned=true}}></button>
         {/each}
       </div>
     </section>
   </div>
-  <div class="gallery">
-    {#each levels as name, index}
+  <div class="gallery" class:focus>
+    {#each names as name, index (name)}
+      {@const level = focus ? 0 : index}
+      {@const tile = view==='On tile' || (focus && index===1)}
       <figure>
-        <canvas aria-label={name} use:propertyScene={{level:index+1,ownerColor:player.colorHex,angle,tilt,tile}}></canvas>
+        <canvas aria-label={name} use:propertyScene={{level,ownerColor:player.colorHex,angle,tilt:tile && focus ? Math.min(78,tilt+26) : tilt,tile,wind,resort,owned:!resort||owned}}></canvas>
         <figcaption>
-          <span>Level {String(index+1).padStart(2,'0')}</span>
+          <span>{resort ? (owned ? 'Owned' : 'Unowned') : 'Level '+String(level).padStart(2,'0')}</span>
           <h2>{name}</h2>
         </figcaption>
       </figure>
@@ -53,7 +62,12 @@
   <footer>
     <label>Rotation <input type="range" min="-180" max="180" bind:value={angle}/><output>{angle}°</output></label>
     <label>Elevation <input type="range" min="10" max="78" bind:value={tilt}/><output>{tilt}°</output></label>
-    <button class="reset" onclick={()=>setView(tile)}>↺　Reset view</button>
+    {#if resort}
+      <button class="reset" onclick={()=>owned=!owned}>{owned ? 'Show unowned' : 'Show owned'}</button>
+    {:else}
+      <button class="reset" onclick={()=>wind=!wind}>{wind ? 'Pause wind' : 'Play wind'}</button>
+    {/if}
+    <button class="reset" onclick={()=>setView(view)}>↺　Reset view</button>
   </footer>
 </main>
 
@@ -77,7 +91,9 @@
   .colors button{width:33px;height:33px;border-radius:50%;border:4px solid #f5f4ed;background:var(--swatch);box-shadow:inset 0 -3px 0 #0001}
   .colors button:hover{transform:translateY(-2px)}
   .colors [aria-pressed=true]{outline:2px solid #173e39}
-  .gallery{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #cbd6cc;border-radius:22px;overflow:hidden;background:linear-gradient(#edf3ed,#dce8df)}
+  .gallery{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #cbd6cc;border-radius:22px;overflow:hidden;background:linear-gradient(#edf3ed,#dce8df)}
+  .gallery.focus{grid-template-columns:repeat(2,1fr)}
+  .focus canvas{height:clamp(310px,49vh,42vw)}
   figure{margin:0;min-width:0;position:relative;background:radial-gradient(ellipse at 50% 54%,#fffffb99,transparent 73%)}
   figure+figure{border-left:1px solid #143e361c}
   canvas{display:block;width:100%;height:clamp(280px,43vh,34vw);mask-image:linear-gradient(to right,transparent,#000 6%,#000 94%,transparent)}
@@ -93,12 +109,16 @@
   .reset:hover{background:#e1e7dc}
   @media(max-width:960px){
     .gallery{grid-template-columns:repeat(2,1fr)}
-    figure:nth-child(3){border-left:0}
+    .gallery:not(.focus) figure:first-child{grid-column:1/-1}
+    .gallery:not(.focus) figure:nth-child(even){border-left:0}
+    .gallery:not(.focus) figure:nth-child(2){border-top:1px solid #143e361c}
     figure:nth-child(n+3){border-top:1px solid #143e361c}
     canvas{height:48vw}
     figcaption{padding-bottom:20px}
   }
   @media(max-width:640px){
+    header{gap:9px;flex-wrap:wrap;justify-content:center}
+    .focus canvas{height:56vw}
     .brand{font-size:11px;gap:6px;letter-spacing:.08em}
     .switch button{padding:8px 12px;font-size:12px}
     h1{font-size:39px}
