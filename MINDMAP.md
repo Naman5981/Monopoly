@@ -1,5 +1,9 @@
 # World Tycoon: Codebase Architecture & Mindmap
 
+- **Classic city buildings** — [buildings.js](world-tycoon/src/three/assets/buildings.js) wraps [propertyModels.js](world-tycoon/src/three/assets/propertyModels.js) for board tiles, city inspection and lobby displays. The four levels are Cottage, flat-roof Villa, clock-tower Manor and Skyscraper. Classic meshes share cached geometry and vertex colors. Smoke and beacon animations remain separate. Custom skins keep their own models. [propertyPreview.test.js](world-tycoon/test/multiplayer/propertyPreview.test.js) checks level separation, tile fit and host/guest refreshes using owner and team colors.
+
+- **Property model preview** — [property-preview.html](world-tycoon/property-preview.html) mounts [Properties.svelte](world-tycoon/src/svelte/previews/Properties.svelte). [propertyScene.js](world-tycoon/src/svelte/previews/propertyScene.js) renders the same models alone or on illustrative Cairo tiles with the eight player themes.
+
 - **Fullscreen Escape** — LobbyHeader and TopBar call `toggleGameFullscreen` in `world-tycoon/src/ui/fullscreen.js`. On Windows the game checks Keyboard Lock before entering fullscreen. If rejected (including Vivaldi), `src/svelte/modals/ModalsRoot.svelte` offers F11 or game fullscreen via the local `fullscreenMode` store in `hudStore.js`. Browser fullscreen keeps Escape available to dialogs. `AuctionModal.svelte` shows P alone when the browser reserves Escape. Host and guest choose independently.
 
 > [!NOTE]

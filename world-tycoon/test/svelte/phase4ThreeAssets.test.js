@@ -44,11 +44,13 @@ describe('Phase 4: 3D Asset Pipeline Optimization & Procedural Mesh Cleanup (/cl
     assert.ok(manor.children.length > 0);
   });
 
-  it('creates 5-tier skyscraper mesh with spire and beacon', () => {
+  it('creates a merged skyscraper with an independently animated spire beacon', () => {
     const skyscraper = createDetailedSkyscraperMesh(0xf59e0b);
     assert.ok(skyscraper instanceof THREE.Group);
-    assert.ok(skyscraper.children.length >= 6, 'Skyscraper must have podium, shaft, penthouse, spire, beacon');
-    assert.ok(animatedSkyscraperBeacons.length > 0);
+    const [tower, beacon] = skyscraper.children;
+    assert.ok(tower.geometry.getAttribute('color'));
+    assert.ok(beacon.userData.isBeacon && animatedSkyscraperBeacons.includes(beacon));
+    assert.ok(beacon.position.y > 3);
   });
 
   it('creates detailed 3D avatar figurine and portrait meshes', () => {

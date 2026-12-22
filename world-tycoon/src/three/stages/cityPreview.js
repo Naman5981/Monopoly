@@ -5,8 +5,9 @@
  */
 
 import * as THREE from 'three';
-import { GROUP_META, PLAYER_THEMES } from '../../game/data.js';
-import { gameState } from '../../game/state.js';
+import { GROUP_META } from '../../game/data.js';
+import { gameState, matchSettings } from '../../game/state.js';
+import { resolveOwnerTheme } from '../board/tiles/cityTileRenderer.js';
 import {
   createDetailedFlagMesh,
   createDetailedHouseMesh,
@@ -93,18 +94,18 @@ export function populateCityPreview3DScene(tile, targetCanvasId) {
   if (tile.type === 'city' || tile.type === 'resort') {
     const propState = gameState.properties[tile.id] || null;
     const lvl = propState?.level || 0;
-    const ownerColorNum = (propState?.owner !== null && propState?.owner !== undefined && PLAYER_THEMES[propState.owner])
-      ? PLAYER_THEMES[propState.owner].charColor
-      : parseInt(groupColorHex.replace('#', '0x'), 16);
+    const owner = resolveOwnerTheme(propState);
+    const ownerColorNum = owner.isOwned ? owner.charColor : accentColor.getHex();
+    const skin = (matchSettings.customPlayers?.[propState?.owner] || owner.ownerPlayer)?.buildingSkin || 'bldg_classic';
 
     if (lvl >= 4) {
-      const tower = createDetailedSkyscraperMesh(ownerColorNum);
-      tower.scale.set(0.68, 0.68, 0.68);
+      const tower = createDetailedSkyscraperMesh(ownerColorNum, skin);
+      tower.scale.setScalar(0.46);
       tower.position.set(0, 0, 0);
       cityPreviewGroup.add(tower);
     } else if (lvl > 0 && lvl <= 3) {
-      const house = createDetailedHouseMesh(ownerColorNum, lvl);
-      const previewScale = lvl === 1 ? 1.05 : lvl === 2 ? 0.90 : 0.78;
+      const house = createDetailedHouseMesh(ownerColorNum, lvl - 1, skin);
+      const previewScale = lvl === 1 ? 1.05 : lvl === 2 ? 0.90 : 0.60;
       house.scale.set(previewScale, previewScale, previewScale);
       house.position.set(0, 0, 0);
       cityPreviewGroup.add(house);
@@ -115,16 +116,16 @@ export function populateCityPreview3DScene(tile, targetCanvasId) {
       cityPreviewGroup.add(flag);
     } else {
       const showcaseHouse = createDetailedHouseMesh(ownerColorNum, 1);
-      showcaseHouse.scale.set(0.85, 0.85, 0.85);
-      showcaseHouse.position.set(-0.35, 0, 0.15);
+      showcaseHouse.scale.setScalar(0.51);
+      showcaseHouse.position.set(-0.48, 0, 0.22);
 
       const flag = createDetailedFlagMesh(ownerColorNum);
       flag.scale.set(0.48, 0.48, 0.48);
-      flag.position.set(-0.70, 0, -0.35);
+      flag.position.set(-0.70, 0, -0.42);
 
       const miniSkyscraper = createDetailedSkyscraperMesh(ownerColorNum);
-      miniSkyscraper.scale.set(0.50, 0.50, 0.50);
-      miniSkyscraper.position.set(0.40, 0, -0.15);
+      miniSkyscraper.scale.setScalar(0.44);
+      miniSkyscraper.position.set(0.49, 0, -0.15);
 
       cityPreviewGroup.add(showcaseHouse, flag, miniSkyscraper);
     }

@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createDetailed3DAvatarMesh } from '../assets/avatars.js';
 import { createDetailedHouseMesh, createDetailedSkyscraperMesh } from '../assets/buildings.js';
+import { disposeHierarchy } from '../core/dispose.js';
 import { DICE_SKIN_PALETTES } from '../assets/dice.js';
 
 let lobbyHeroScene = null;
@@ -172,6 +173,7 @@ export function updateLobbyHeroBuildingSkin(skinId = 'bldg_classic', ownerColor 
   if (!mount) return;
 
   while (mount.children.length > 0) {
+    disposeHierarchy(mount.children[0]);
     mount.remove(mount.children[0]);
   }
 
@@ -181,22 +183,22 @@ export function updateLobbyHeroBuildingSkin(skinId = 'bldg_classic', ownerColor 
 
   // 1. Place 3 Tiered Houses Along the Sidewalk Frontage
   const housePositions = [
-    { x: -0.62, z: -0.06, lvl: 0, scale: 0.90 },
-    { x: -0.04, z: -0.06, lvl: 1, scale: 0.88 },
-    { x: 0.54, z: -0.06, lvl: 2, scale: 0.85 }
+    { x: -0.79, z: 0.02, lvl: 0, scale: 0.90 },
+    { x: -0.12, z: 0.02, lvl: 1, scale: 0.88 },
+    { x: 0.67, z: 0.02, lvl: 2, scale: 0.85 }
   ];
 
   housePositions.forEach(hp => {
     const house = createDetailedHouseMesh(color, hp.lvl, skinId);
     house.position.set(hp.x, 0, hp.z);
-    house.scale.setScalar(hp.scale);
+    house.scale.setScalar(skinId === 'bldg_classic' ? 0.36 : hp.scale);
     mount.add(house);
   });
 
   // 2. Place Skyscraper Landmark in the Prestigious Center-Back Plot
   const skyscraper = createDetailedSkyscraperMesh(color, skinId);
   skyscraper.position.set(0, 0, -0.66);
-  skyscraper.scale.setScalar(0.68);
+  skyscraper.scale.setScalar(skinId === 'bldg_classic' ? 0.49 : 0.68);
   mount.add(skyscraper);
 
   if (lobbyHeroRenderer && lobbyHeroScene && lobbyHeroCamera) {

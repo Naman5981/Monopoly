@@ -8,6 +8,7 @@
  */
 
 import * as THREE from 'three';
+import { createClassicBuilding } from './propertyModels.js';
 
 export const animatedFlags = [];
 export const animatedChimneySmokes = [];
@@ -318,6 +319,17 @@ function buildManor(mats, group) {
  */
 export function createDetailedHouseMesh(ownerColor, index = 0, buildingSkin = 'bldg_classic') {
   const houseGroup = new THREE.Group();
+  if (buildingSkin === 'bldg_classic') {
+    houseGroup.add(createClassicBuilding({ level: index + 1, ownerColor }));
+    if (index === 0) {
+      const smoke = new THREE.Mesh(geomCache.smoke1, staticMatCache.smoke);
+      smoke.position.set(0.27, 1.2, -0.125);
+      smoke.userData = { isSmoke: true, baseY: smoke.position.y, phase: 0 };
+      animatedChimneySmokes.push(smoke);
+      houseGroup.add(smoke);
+    }
+    return houseGroup;
+  }
   const mats = getOwnerMaterials(ownerColor, buildingSkin);
 
   if (index === 0) {
@@ -339,6 +351,14 @@ export function createDetailedHouseMesh(ownerColor, index = 0, buildingSkin = 'b
  */
 export function createDetailedSkyscraperMesh(ownerColor, buildingSkin = 'bldg_classic') {
   const towerGroup = new THREE.Group();
+  if (buildingSkin === 'bldg_classic') {
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), staticMatCache.beacon);
+    beacon.position.y = 3.239;
+    beacon.userData = { isBeacon: true, phase: 0 };
+    animatedSkyscraperBeacons.push(beacon);
+    towerGroup.add(createClassicBuilding({ level: 4, ownerColor }), beacon);
+    return towerGroup;
+  }
   const mats = getOwnerMaterials(ownerColor, buildingSkin);
 
   // Podium Base
@@ -421,7 +441,7 @@ export function updateBuildingAnimations(now, t) {
   // Chimney smoke bobbing & breathing
   for (let i = animatedChimneySmokes.length - 1; i >= 0; i--) {
     const smk = animatedChimneySmokes[i];
-    if (!smk.parent) {
+    if (!smk.parent?.parent) {
       animatedChimneySmokes.splice(i, 1);
       continue;
     }
@@ -434,7 +454,7 @@ export function updateBuildingAnimations(now, t) {
   // Skyscraper beacon flashing
   for (let i = animatedSkyscraperBeacons.length - 1; i >= 0; i--) {
     const bcn = animatedSkyscraperBeacons[i];
-    if (!bcn.parent) {
+    if (!bcn.parent?.parent) {
       animatedSkyscraperBeacons.splice(i, 1);
       continue;
     }
