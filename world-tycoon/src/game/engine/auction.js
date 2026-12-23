@@ -374,7 +374,7 @@ export function placeAuctionBid(bidAmount, playerIdx = null, explicitTag = null)
     recordMatchStat(bidderIdx, 'auctionBluffs', 1);
   }
 
-  playSFX(bidTag === 'jump' ? 'gavel' : 'cash');
+  playBidSound(a.lastBidTag);
   logEvent(`🔨 <strong>${bidder.name}</strong> raised bid to <strong>${fmtMoney(bidAmount)}</strong> on <strong>${a.tile.name}</strong>! Timer reset to 5s.`);
 
   resetAuctionTimer();
@@ -625,9 +625,13 @@ export function applyAuctionBidFromHost(msg) {
     logEvent(`🔨 <strong>${bidder.name}</strong> raised bid to <strong>${fmtMoney(msg.bidAmount)}</strong> on <strong>${a.tile.name}</strong>! Timer reset to 5s.`);
   }
 
-  playSFX('cash');
+  playBidSound(a.lastBidTag);
   resetAuctionTimer();
   syncAuctionModalUI();
+}
+
+function playBidSound(tag) {
+  playSFX(tag === 'jump' ? 'auctionJump' : 'auctionBid', 0.85);
 }
 
 /**

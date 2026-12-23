@@ -20,6 +20,8 @@ const clips = {
 const aliases = {
   diceShuffle: 'dice',
   diceBounce: 'uiTap',
+  auctionBid: 'uiTap',
+  auctionJump: 'uiTap',
   click: 'uiTap',
   wheelTick: 'uiTap',
   wheelLock: 'pop',
@@ -53,6 +55,8 @@ export function playTabletop(ctx, { type, volume, output }) {
   source.buffer = recording;
   const gain = ctx.createGain();
   gain.gain.value = volume;
+  if (type === 'auctionBid') source.playbackRate.value = 0.8;
+  if (type === 'auctionJump') source.playbackRate.value = 0.96;
   if (type === 'pawnStep' || type === 'diceBounce') {
     source.playbackRate.value = 0.92 + Math.random() * 0.16;
   }

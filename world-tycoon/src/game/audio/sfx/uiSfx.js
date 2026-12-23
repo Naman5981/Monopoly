@@ -43,7 +43,7 @@ export function playUiSFX(ctx, now, soundOutput, vol, type) {
     return true;
   }
 
-  if (type === 'uiTap') {
+  if (type === 'uiTap' || type === 'auctionBid' || type === 'auctionJump') {
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.type = 'sine';

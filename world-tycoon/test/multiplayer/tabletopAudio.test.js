@@ -24,7 +24,9 @@ function captureCue(type) {
   const ctx = { currentTime: 5, createBufferSource: () => source, createGain: () => gain };
   assert.equal(playTabletop(ctx, { type, volume: 0.6, output }), true);
   assert.equal(gain.gain.value, 0.6);
-  assert.ok(source.playbackRate.value >= 0.92 && source.playbackRate.value <= 1.08);
+  if (type === 'auctionBid') assert.equal(source.playbackRate.value, 0.8);
+  else if (type === 'auctionJump') assert.equal(source.playbackRate.value, 0.96);
+  else assert.ok(source.playbackRate.value >= 0.92 && source.playbackRate.value <= 1.08);
   return source.clip;
 }
 
@@ -56,7 +58,10 @@ test('host and guest share one recording and identical cue boundaries after a fa
 
   networkState.isHost = true;
   const hostClips = cues.map(captureCue);
+  const bids = ['auctionBid', 'auctionJump'].map(captureCue);
+  assert.deepEqual(bids, [captureCue('uiTap'), captureCue('uiTap')]);
   networkState.isHost = false;
+  assert.deepEqual(['auctionBid', 'auctionJump'].map(captureCue), bids);
   assert.deepEqual(cues.map(captureCue), hostClips);
   let end = 0;
   for (const [start, frames] of hostClips) {
