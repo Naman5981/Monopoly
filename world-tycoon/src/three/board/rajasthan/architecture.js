@@ -3,6 +3,7 @@
  * Architectural structures: Chhatri cupolas, Jharokha balconies, and the Amber & Jaisalmer Palace Citadel.
  */
 
+import { addPalaceDetails } from './palaceDetails.js';
 import * as THREE from 'three';
 import { RAJASTHAN_PALETTE } from './palette.js';
 
@@ -210,7 +211,7 @@ export function createRajasthanPalaceCitadel3D() {
     roughness: 0.52
   });
   const rockMat = new THREE.MeshLambertMaterial({
-    color: 0x8a582d,
+    color: 0xb46e3a,
     flatShading: true
   });
   const teakMat = new THREE.MeshStandardMaterial({
@@ -223,7 +224,7 @@ export function createRajasthanPalaceCitadel3D() {
     new THREE.CylinderGeometry(3.1, 3.6, 0.55, 10),
     rockMat
   );
-  hillPlinth.scale.set(1.35, 1.0, 1.1);
+  hillPlinth.scale.set(1.03, 0.88, 0.88);
   hillPlinth.position.set(0, 0.28, 0);
   hillPlinth.receiveShadow = true;
   palace.add(hillPlinth);
@@ -353,5 +354,6 @@ export function createRajasthanPalaceCitadel3D() {
   pennant.castShadow = true;
 
   palace.add(flagpole, pennant);
+  addPalaceDetails(palace);
   return palace;
 }

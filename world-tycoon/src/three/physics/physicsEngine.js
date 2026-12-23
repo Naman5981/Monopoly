@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three';
+import { diceLayout, diceSeat, reboundAtTray } from '../board/diceLayout.js';
 import { context } from '../core/context.js';
 import { playSFX } from '../../game/audio.js';
 import { BOARD_TILES } from '../../game/data.js';
@@ -160,12 +161,13 @@ export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs =
     const finalRot1 = getPhysicsEulerForFace(d1);
     const finalRot2 = getPhysicsEulerForFace(d2);
 
+    const seats = [diceSeat(0), diceSeat(1)];
     // Initial physics states
     const dice = [
       {
         mesh: dieMesh1,
-        pos: new THREE.Vector3(-1.4, 5.2, 3.7),
-        targetPos: new THREE.Vector3(-1.5, 1.02, 3.6),
+        pos: new THREE.Vector3(seats[0].x, 5.2, seats[0].z),
+        targetPos: new THREE.Vector3().copy(seats[0]),
         vel: new THREE.Vector3((Math.random() - 0.45) * 1.8, -1.2, (Math.random() - 0.5) * 1.5),
         angVel: new THREE.Vector3(
           12 + Math.random() * 8,
@@ -175,12 +177,12 @@ export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs =
         targetRot: finalRot1,
         currentRot: new THREE.Euler(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI),
         bounces: 0,
-        floorY: 1.02
+        floorY: diceLayout().y
       },
       {
         mesh: dieMesh2,
-        pos: new THREE.Vector3(0.8, 5.5, 3.7),
-        targetPos: new THREE.Vector3(0.7, 1.02, 3.6),
+        pos: new THREE.Vector3(seats[1].x, 5.5, seats[1].z),
+        targetPos: new THREE.Vector3().copy(seats[1]),
         vel: new THREE.Vector3((Math.random() - 0.55) * 1.8, -1.0, (Math.random() - 0.5) * 1.5),
         angVel: new THREE.Vector3(
           -14 - Math.random() * 7,
@@ -190,7 +192,7 @@ export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs =
         targetRot: finalRot2,
         currentRot: new THREE.Euler(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI),
         bounces: 0,
-        floorY: 1.02
+        floorY: diceLayout().y
       }
     ];
 
@@ -223,6 +225,8 @@ export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs =
           d.pos.x += d.vel.x * dt;
           d.pos.y += d.vel.y * dt;
           d.pos.z += d.vel.z * dt;
+
+          reboundAtTray(d);
 
           // Ground bounce collision with restitution
           if (d.pos.y <= d.floorY) {
@@ -287,7 +291,7 @@ export function simulateDicePhysicsToss(dieMesh1, dieMesh2, d1, d2, durationMs =
       } else {
         dice.forEach((d, idx) => {
           if (d.mesh) {
-            d.mesh.position.copy(d.targetPos);
+            d.mesh.position.copy(diceSeat(idx));
             d.mesh.rotation.set(d.targetRot.x, idx === 0 ? 0.28 : -0.22, d.targetRot.z);
           }
         });

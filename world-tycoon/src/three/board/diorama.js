@@ -2,18 +2,20 @@
  * three/board/diorama.js
  * Builds the floating wooden diorama island base:
  * stepped mahogany plinth, procedural wood grain texture, brass corner brackets,
- * inner asphalt roadway, manicured central lawn, fountain, and pine tree clusters.
+ * interchangeable courts, perimeter roads and dedicated dice trays.
  */
-import { createParkGarden } from '../assets/parkGarden.js';
+import { createBoulevard } from './boulevard.js';
+import { placeDice } from './diceLayout.js';
+import { streetLampsGroup } from '../core/lighting/state.js';
 
 import { buildSakuraCourt } from './sakuraCourt.js';
 import * as THREE from 'three';
 import { context } from '../core/context.js';
 import { configureCrispTexture } from './skinTextures.js';
 import { buildFestivalBalloon3D } from '../environment/clouds.js';
-import { buildRajasthanCenterpiece3D, createRajasthanDesertTexture } from './rajasthanCenter.js';
-import { buildCenterpiece3D, setCenterpieceConcept } from './centerpiece.js';
+import { buildCenterpiece3D, getCenterpieceConcept, setCenterpieceConcept as selectConcept } from './centerpiece.js';
 import { createWoodReliefTexture, createInlaidRimTexture } from './skinTextures.js';
+import { BUILD_CONFIG, isLocalDevEnvironment } from '../../game/buildConfig.js';
 import { matchSettings } from '../../game/state.js';
 
 /**
@@ -244,16 +246,13 @@ export const dioramaMeshes = {
   shadowPlane: null,
   sakuraCenterGroup: null,
   worldCenterGroup: null,
-  rajasthanCenterGroup: null,
-  worldParkTex: null,
-  rajasthanDesertTex: null
+  courts: new Map(),
 };
 
 export function buildDioramaBaseAndPark(boardGroup) {
   dioramaMeshes.cornerGroups = [];
   dioramaMeshes.treeClusters = [];
-  dioramaMeshes.rajasthanDesertTex = null;
-  dioramaMeshes.worldParkTex = null;
+  dioramaMeshes.courts = new Map();
 
   const shadowGeo = new THREE.PlaneGeometry(34.0, 34.0);
   const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.26 });
@@ -348,10 +347,9 @@ export function buildDioramaBaseAndPark(boardGroup) {
   boardGroup.add(rimMesh);
   dioramaMeshes.rimMesh = rimMesh;
 
-  dioramaMeshes.worldParkTex = createWorldParkTexture();
   const innerMesh = new THREE.Mesh(
     new THREE.BoxGeometry(20.6, 0.15, 20.6),
-    new THREE.MeshStandardMaterial({ map: dioramaMeshes.worldParkTex, roughness: 0.65, metalness: 0.05 })
+    new THREE.MeshStandardMaterial({ color: 0x593021, roughness: 0.65, metalness: 0.05 })
   );
   innerMesh.position.y = 0.28;
   innerMesh.receiveShadow = true;
@@ -359,24 +357,24 @@ export function buildDioramaBaseAndPark(boardGroup) {
   dioramaMeshes.innerMesh = innerMesh;
   dioramaMeshes.sakuraCenterGroup = null;
 
-  // World Center Group: manicured park, pine trees, fountain, benches, moss stones
+  // Retain the optional developer centerpiece selector.
   const worldCenterGroup = new THREE.Group();
   worldCenterGroup.name = 'world-centerpiece';
   boardGroup.add(worldCenterGroup);
   dioramaMeshes.worldCenterGroup = worldCenterGroup;
 
-  const garden = createParkGarden();
-  garden.position.y = 0.355;
-  worldCenterGroup.add(garden);
-  dioramaMeshes.fountain = buildCenterpiece3D(worldCenterGroup);
+  worldCenterGroup.visible = false;
+  dioramaMeshes.fountain = null;
+  if (typeof window !== 'undefined' && isLocalDevEnvironment() && BUILD_CONFIG.DEBUG_ENABLED !== false &&
+      (typeof __DEBUG_ALLOWED__ === 'undefined' || __DEBUG_ALLOWED__ !== false)) {
+    window.setCenterpieceConcept = setCenterpieceConcept;
+    window.getCenterpieceConcept = getCenterpieceConcept;
+  }
 }
 
 export function buildLowPolyParkDecor3D(boardGroup) {
   // Festival hot-air balloon floats above the board
   buildFestivalBalloon3D(boardGroup);
-
-  // Rajasthan Centerpiece: Hill Fort, Oasis Lake, Thar Desert Dunes, Date Palms & Camels
-  dioramaMeshes.rajasthanCenterGroup = buildRajasthanCenterpiece3D(boardGroup);
 
   // Apply active board edition center
   updateDioramaCenterForEdition(matchSettings?.boardEdition || 'world');
@@ -396,37 +394,33 @@ export function updateDioramaCenterForEdition(editionId = 'world') {
   }
   if (dioramaMeshes.sakuraCenterGroup) dioramaMeshes.sakuraCenterGroup.visible = isSakura;
 
-  if (dioramaMeshes.worldCenterGroup) {
-    dioramaMeshes.worldCenterGroup.visible = !isSakura && !isRajasthan;
+  if (!board) return;
+  const marble = matchSettings.boardStyle === 'elegant';
+  const key = (isRajasthan ? 'rajasthan' : 'world') + (marble ? '-marble' : '-wood');
+  const { courts, worldCenterGroup, cornerGroups } = dioramaMeshes;
+  if (!isSakura && !courts.has(key)) {
+    const court = createBoulevard({ marble, rajasthan: isRajasthan });
+    courts.set(key, court);
+    board.add(court);
   }
-  if (dioramaMeshes.rajasthanCenterGroup) {
-    dioramaMeshes.rajasthanCenterGroup.visible = !isSakura && isRajasthan;
-  }
-
-  // If a custom board style (Sakura or marble) is active, preserve its custom park skin
-  if (matchSettings?.boardStyle && matchSettings.boardStyle !== 'wood') {
-    return;
-  }
-
-  if (dioramaMeshes.innerMesh) {
-    if (isRajasthan) {
-      if (!dioramaMeshes.rajasthanDesertTex) {
-        dioramaMeshes.rajasthanDesertTex = createRajasthanDesertTexture();
-      }
-      dioramaMeshes.innerMesh.material.map = dioramaMeshes.rajasthanDesertTex;
-      dioramaMeshes.innerMesh.material.roughness = 0.72;
-      dioramaMeshes.innerMesh.material.metalness = 0.04;
-      dioramaMeshes.innerMesh.material.needsUpdate = true;
-    } else {
-      if (!dioramaMeshes.worldParkTex) {
-        dioramaMeshes.worldParkTex = createWorldParkTexture();
-      }
-      dioramaMeshes.innerMesh.material.map = dioramaMeshes.worldParkTex;
-      dioramaMeshes.innerMesh.material.roughness = 0.65;
-      dioramaMeshes.innerMesh.material.metalness = 0.05;
-      dioramaMeshes.innerMesh.material.needsUpdate = true;
-    }
-  }
+  for (const [name, court] of courts) court.visible = !isSakura && name === key;
+  dioramaMeshes.innerMesh.visible = isSakura;
+  worldCenterGroup.visible = false;
+  if (dioramaMeshes.fountain) dioramaMeshes.fountain.visible = false;
+  if (streetLampsGroup) streetLampsGroup.visible = isSakura;
+  for (const corner of cornerGroups) corner.visible = isSakura;
+  placeDice(context.diceMeshes);
 }
 
-export { setCenterpieceConcept } from './centerpiece.js';
+export function setCenterpieceConcept(id) {
+  const group = dioramaMeshes.worldCenterGroup;
+  if (!group) return;
+  if (!dioramaMeshes.fountain) {
+    dioramaMeshes.fountain = buildCenterpiece3D(group);
+  }
+  for (const court of dioramaMeshes.courts.values()) court.visible = false;
+  dioramaMeshes.innerMesh.visible = true;
+  group.visible = true;
+  dioramaMeshes.fountain.visible = true;
+  selectConcept(id);
+}

@@ -1,9 +1,9 @@
 /**
  * three/board/skins.js
  * Board Style / Skin System:
- * - Wood: Authentic mahogany wood diorama, brass brackets, classic asphalt road & green park.
+ * - Wood: Alpine Club with green felt and a walnut tray.
  * - Sakura Court: plum lacquer, gold trim and a garden around a lily pond.
- * - Elegant: Italian Carrara white marble with gold veining, 24K gold leaf brackets, royal pearl promenade & emerald parterre garden.
+ * - Elegant: Palazzo with a compass rose and an oval dice well.
  * 
  * Clean Code Architecture:
  * - Procedural Texture Generators: ./skinTextures.js
@@ -19,8 +19,6 @@ import { getSceneLighting } from '../core/lighting.js';
 
 import {
   createProceduralMarbleBaseTexture,
-  createWoodParkTexture,
-  createElegantParkTexture,
   createWoodReliefTexture,
   createMarbleReliefTexture,
   createInlaidRimTexture
@@ -46,14 +44,12 @@ const cachedMaterials = {
   marble: null,
   goldCorner: null,
   marbleRim: null,
-  marblePark: null,
   marbleCone: null,
   marbleTrunk: null,
   marbleWater: null,
   wood: null,
   brassCorner: null,
   woodRim: null,
-  woodPark: null,
   woodCone: null,
   woodTrunk: null,
   woodWater: null
@@ -88,11 +84,9 @@ let cachedTextures = {
   woodBase: null,
   woodRelief: null,
   woodRim: null,
-  woodPark: null,
   marbleBase: null,
   marbleRelief: null,
   marbleRim: null,
-  marblePark: null
 };
 
 /**
@@ -110,7 +104,6 @@ export function applyBoardStyle(styleName = 'wood') {
     if (!cachedTextures.marbleBase) cachedTextures.marbleBase = createProceduralMarbleBaseTexture();
     if (!cachedTextures.marbleRelief) cachedTextures.marbleRelief = createMarbleReliefTexture();
     if (!cachedTextures.marbleRim) cachedTextures.marbleRim = createInlaidRimTexture('elegant');
-    if (!cachedTextures.marblePark) cachedTextures.marblePark = createElegantParkTexture();
 
     if (!cachedMaterials.marble) {
       cachedMaterials.marble = new THREE.MeshStandardMaterial({
@@ -122,7 +115,6 @@ export function applyBoardStyle(styleName = 'wood') {
       });
       cachedMaterials.goldCorner = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.12, metalness: 0.95 });
       cachedMaterials.marbleRim = new THREE.MeshStandardMaterial({ map: cachedTextures.marbleRim, roughness: 0.18, metalness: 0.35 });
-      cachedMaterials.marblePark = new THREE.MeshStandardMaterial({ map: cachedTextures.marblePark, roughness: 0.28, metalness: 0.15 });
       cachedMaterials.marbleCone = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.35, metalness: 0.15 });
       cachedMaterials.marbleTrunk = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.1 });
       cachedMaterials.marbleWater = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.05, metalness: 0.55, transparent: true, opacity: 0.90 });
@@ -135,7 +127,6 @@ export function applyBoardStyle(styleName = 'wood') {
       cg.children.forEach(child => { child.material = cachedMaterials.goldCorner; });
     });
     if (dioramaMeshes.rimMesh) dioramaMeshes.rimMesh.material = cachedMaterials.marbleRim;
-    if (dioramaMeshes.innerMesh) dioramaMeshes.innerMesh.material = cachedMaterials.marblePark;
     applyTreeAndFountainMaterials(cachedMaterials.marbleCone, cachedMaterials.marbleTrunk, cachedMaterials.marbleWater);
 
   } else {
@@ -143,7 +134,6 @@ export function applyBoardStyle(styleName = 'wood') {
     if (!cachedTextures.woodBase) cachedTextures.woodBase = createProceduralWoodTexture();
     if (!cachedTextures.woodRelief) cachedTextures.woodRelief = createWoodReliefTexture();
     if (!cachedTextures.woodRim) cachedTextures.woodRim = createInlaidRimTexture('wood');
-    if (!cachedTextures.woodPark) cachedTextures.woodPark = createWoodParkTexture();
 
     if (!cachedMaterials.wood) {
       cachedMaterials.wood = new THREE.MeshStandardMaterial({
@@ -156,7 +146,6 @@ export function applyBoardStyle(styleName = 'wood') {
       });
       cachedMaterials.brassCorner = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.22, metalness: 0.85 });
       cachedMaterials.woodRim = new THREE.MeshStandardMaterial({ map: cachedTextures.woodRim, roughness: 0.42, metalness: 0.08 });
-      cachedMaterials.woodPark = new THREE.MeshStandardMaterial({ map: cachedTextures.woodPark, roughness: 0.65, metalness: 0.05 });
       cachedMaterials.woodCone = new THREE.MeshLambertMaterial({ color: 0x16a34a, flatShading: true });
       cachedMaterials.woodTrunk = new THREE.MeshLambertMaterial({ color: 0x78350f, flatShading: true });
       cachedMaterials.woodWater = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.88 });
@@ -169,14 +158,13 @@ export function applyBoardStyle(styleName = 'wood') {
       cg.children.forEach(child => { child.material = cachedMaterials.brassCorner; });
     });
     if (dioramaMeshes.rimMesh) dioramaMeshes.rimMesh.material = cachedMaterials.woodRim;
-    if (dioramaMeshes.innerMesh) dioramaMeshes.innerMesh.material = cachedMaterials.woodPark;
     applyTreeAndFountainMaterials(cachedMaterials.woodCone, cachedMaterials.woodTrunk, cachedMaterials.woodWater);
   }
 
   // 2. Refresh all 32 tiles with new textures and block side styling
   refreshAllTileTexturesAndMaterials();
 
-  // 2B. Re-apply active edition centerpiece & texture (preserves Rajasthan desert vs World park)
+  // 2B. Re-apply active edition centerpiece & texture (selects the matching World or Rajasthan court)
   updateDioramaCenterForEdition(matchSettings?.boardEdition || 'world');
 
   // 3. Re-apply composite lighting and atmosphere matching the new board style

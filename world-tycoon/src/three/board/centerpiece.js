@@ -310,12 +310,6 @@ export function buildCenterpiece3D(parentGroup) {
   // Activate default
   setCenterpieceConcept(currentConceptId);
 
-  // Expose global switcher for browser console / UI inspection
-  if (typeof window !== 'undefined') {
-    window.setCenterpieceConcept = setCenterpieceConcept;
-    window.getCenterpieceConcept = () => currentConceptId;
-  }
-
   console.info('🌐 [Board Centerpiece] Built 4 architectural concepts at board center (0, 0). Active: Concept ' + currentConceptId);
   return activeCenterpieceGroup;
 }
@@ -397,4 +391,8 @@ export function updateCenterpieceAnimation(t, dt) {
   if (currentConceptId === 4 && diceArenaGroup) {
     diceArenaGroup.rotation.y += 0.005;
   }
+}
+
+export function getCenterpieceConcept() {
+  return currentConceptId;
 }

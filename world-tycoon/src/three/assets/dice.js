@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { context } from '../core/context.js';
+import { diceLayout, diceSeat, placeDice } from '../board/diceLayout.js';
 import { playSFX } from '../../game/audio.js';
 import { simulateDicePhysicsToss, triggerBoardShockwave, spawnDiceTrailSpark, getPhysicsEulerForFace } from '../physics/physicsEngine.js';
 import { showDiceSumBadge, hideDiceSumBadge } from '../../ui/hud.js';
@@ -90,7 +91,6 @@ export function applyEquippedDiceSkin(skinId = 'dice_classic') {
 export function build3DDicePair(boardGroup) {
   const materials = createDiceMaterialsForSkin(activeDiceSkin);
 
-  const restingCoords = [{ x: -1.5, z: 3.6 }, { x: 0.7, z: 3.6 }];
   context.diceMeshes = [];
   for (let i = 0; i < 2; i++) {
     const dieGroup = new THREE.Group();
@@ -98,11 +98,11 @@ export function build3DDicePair(boardGroup) {
     dieMesh.castShadow = true;
     dieMesh.receiveShadow = true;
     dieGroup.add(dieMesh);
-    dieGroup.position.set(restingCoords[i].x, 1.02, restingCoords[i].z);
     dieGroup.rotation.y = (i === 0 ? 0.28 : -0.22);
     boardGroup.add(dieGroup);
     context.diceMeshes.push(dieGroup);
   }
+  placeDice(context.diceMeshes);
 }
 
 export function getTargetRotationForDieFace(faceVal) {
@@ -118,12 +118,12 @@ export function getTargetRotationForDieFace(faceVal) {
  */
 export function animate3DDiceTumble(d1, d2) {
   return new Promise(resolve => {
-    playSFX('diceShuffle', 0.9, { x: 0, y: 1.0, z: 0 });
+    playSFX('diceShuffle', 0.9, { x: 0, y: diceLayout().y, z: diceLayout().z });
 
     const speed = matchSettings?.gameSpeed || 1;
     const baseDuration = 1150;
     const duration = Math.max(220, Math.round(baseDuration / speed));
-    const startPos = [{ x: -1.4, z: 3.7 }, { x: 0.8, z: 3.7 }];
+    const startPos = [diceSeat(0), diceSeat(1)];
 
     const curP = (gameState?.players && typeof gameState?.currentPlayerIdx === 'number')
       ? gameState.players[gameState.currentPlayerIdx]
@@ -156,13 +156,13 @@ export function animate3DDiceTumble(d1, d2) {
       // Subtle landing squash-and-stretch on impact (0.42..0.62)
       if (progress >= 0.42 && progress <= 0.62) {
         const s = Math.sin(((progress - 0.42) / 0.20) * Math.PI);
-        const xz = 1 + 0.08 * s;
-        const y = 1 - 0.10 * s;
+        const xz = diceLayout().scale * (1 + 0.08 * s);
+        const y = diceLayout().scale * (1 - 0.10 * s);
         if (dieMesh1) dieMesh1.scale.set(xz, y, xz);
         if (dieMesh2) dieMesh2.scale.set(xz, y, xz);
       } else {
-        if (dieMesh1) dieMesh1.scale.set(1, 1, 1);
-        if (dieMesh2) dieMesh2.scale.set(1, 1, 1);
+        if (dieMesh1) dieMesh1.scale.setScalar(diceLayout().scale);
+        if (dieMesh2) dieMesh2.scale.setScalar(diceLayout().scale);
       }
 
       if (progress >= 1) {

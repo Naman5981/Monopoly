@@ -29,10 +29,10 @@ export function createRajasthanStepwellKund3D() {
 
   // 1. Outer Sandstone Terrace Rim
   const terraceRim = new THREE.Mesh(
-    new THREE.BoxGeometry(3.6, 0.22, 3.6),
+    new THREE.BoxGeometry(3.6, 0.14, 3.6),
     stoneMat
   );
-  terraceRim.position.y = 0.38;
+  terraceRim.position.y = 0.13;
   terraceRim.receiveShadow = true;
   terraceRim.castShadow = true;
   kundGroup.add(terraceRim);
@@ -64,9 +64,9 @@ export function createRajasthanStepwellKund3D() {
   });
 
   // 3. Sacred Mirror Water Pool (Jewel-toned emerald-turquoise)
-  const waterGeo = new THREE.BoxGeometry(1.38, 0.04, 1.38);
+  const waterGeo = new THREE.BoxGeometry(1.48, 0.04, 1.48);
   const waterMat = new THREE.MeshStandardMaterial({
-    color: RAJASTHAN_PALETTE.waterEmerald,
+    color: 0x149fba,
     roughness: 0.08,
     metalness: 0.42,
     transparent: true,
@@ -170,7 +170,7 @@ export function createRajasthanDatePalm3D(x = 0, z = 0, scale = 1.0, rotY = 0) {
     const ang = (f / 8) * Math.PI * 2;
     const frondGroup = new THREE.Group();
 
-    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.20 * scale, 1.05 * scale, 4), frondMat);
+    const blade = new THREE.Mesh(new THREE.ConeGeometry(0.245 * scale, 1.15 * scale, 4), frondMat);
     blade.scale.set(1.4, 1.0, 0.22);
     blade.position.y = 0.50 * scale;
     blade.castShadow = true;
@@ -178,7 +178,8 @@ export function createRajasthanDatePalm3D(x = 0, z = 0, scale = 1.0, rotY = 0) {
 
     frondGroup.position.set(curX, curY, 0);
     frondGroup.rotation.y = ang;
-    frondGroup.rotation.x = 0.74; // Graceful downward curve
+    frondGroup.rotation.order = 'YXZ';
+    frondGroup.rotation.x = 1.36; // Graceful downward curve
     palm.add(frondGroup);
   }
 
