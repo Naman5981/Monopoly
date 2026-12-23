@@ -1,5 +1,5 @@
 <script>
-  import { modalStore } from '../stores/modalStore.js';
+  import { modalStore, isAnyModalOpen } from '../stores/modalStore.js';
   import { hudStore } from '../stores/hudStore.js';
   import ActionChipShell from '../components/ActionChipShell.svelte';
   import PushButton from '../components/PushButton.svelte';
@@ -24,13 +24,12 @@
   }
 
   function handleWindowKeydown(e) {
-    if (!state.visible) return;
+    if (!state.visible || e.defaultPrevented || isAnyModalOpen('buyCity')) return;
     if (e.target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable)) return;
-    if (e.key === 'Enter') {
-      if (state.canAfford) {
-        e.preventDefault();
-        onConfirmBuy();
-      }
+    const space = e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar';
+    if (space || e.key === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat && state.canAfford) onConfirmBuy();
     } else if (e.key === 'Escape') {
       e.preventDefault();
       onPassBuy();
@@ -98,6 +97,7 @@
   <div class="flex items-center gap-2 pt-0.5">
     <PushButton
       id="btn-confirm-buy"
+      title="Buy (Space or Enter)"
       onclick={onConfirmBuy}
       disabled={!state.canAfford}
       variant="green"

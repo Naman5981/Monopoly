@@ -85,6 +85,7 @@ const initialModalState = {
     balanceFormatted: 'Balance: $1.2M',
     noticeText: '',
     canUpgrade: true,
+    showUpgradeTwo: false,
     canUpgradeTwo: false,
     costOneFormatted: '$160K',
     costTwoFormatted: '$320K',
@@ -197,9 +198,10 @@ export function getModalSlice(modalKey) {
  * Returns true if any game modal, confirmation dialog, or action chip is actively open.
  * @returns {boolean}
  */
-export function isAnyModalOpen() {
+export function isAnyModalOpen(exceptKey) {
   if (!currentModalState) return false;
   for (const key of Object.keys(currentModalState)) {
+    if (key === exceptKey) continue;
     const slice = currentModalState[key];
     if (!slice) continue;
     if (key === 'leaderboard' && slice.pinned) continue;

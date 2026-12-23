@@ -613,6 +613,10 @@ function initApp() {
   window.addEventListener('keydown', (e) => {
     if (e.target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable)) return;
     if (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar' || e.keyCode === 32) {
+      if (e.repeat) {
+        e.preventDefault();
+        return;
+      }
       if (gameState.phase === 'AUCTION' || gameState.auction || isAnyModalOpen()) return;
       const { hudVisible, rollButton } = get(hudStore);
       if (!e.defaultPrevented && hudVisible && rollButton.visible && rollButton.enabled) {

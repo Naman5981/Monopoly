@@ -96,6 +96,7 @@ export function renderUpgradeModalContent(tile, isAlly = false) {
     remainingCashFormatted: fmtMoney(remainingCash),
     canAfford: canAfford1,
     canUpgrade: canAfford1,
+    showUpgradeTwo: st.level <= 2,
     canUpgradeTwo: canAfford2,
     costOneFormatted: fmtMoney(one.price),
     costTwoFormatted: fmtMoney(two.price),

@@ -9,6 +9,7 @@ Board ownership flags use `BOARD_FLAG_SCALE` (0.89) from `ownershipFlag.js` for 
 
 - **Property model preview** — [property-preview.html](world-tycoon/property-preview.html) mounts [Properties.svelte](world-tycoon/src/svelte/previews/Properties.svelte). [propertyScene.js](world-tycoon/src/svelte/previews/propertyScene.js) renders the same models alone or on illustrative Cairo tiles with the eight player themes.
 
+- **Property shortcuts and affordability** — BuyCityModal.svelte accepts Space or Enter for the active buyer. main.js handles Space to roll outside modals. PropertyLandingStrategy.js checks the discounted purchase or first upgrade price before either peer enters MODAL. UpgradeCityModal.svelte shows +2 when the level cap allows it and disables it when cash covers only +1.
 - **Fullscreen Escape** — LobbyHeader and TopBar call `toggleGameFullscreen` in `world-tycoon/src/ui/fullscreen.js`. On Windows the game checks Keyboard Lock before entering fullscreen. If rejected (including Vivaldi), `src/svelte/modals/ModalsRoot.svelte` offers F11 or game fullscreen via the local `fullscreenMode` store in `hudStore.js`. Browser fullscreen keeps Escape available to dialogs. `AuctionModal.svelte` shows P alone when the browser reserves Escape. Host and guest choose independently.
 
 > [!NOTE]

@@ -43,18 +43,22 @@ function quoteSetProgress(tile, playerIdx) {
 
 export function openBuyCityModal(tile, isDoubles) {
   if (isLobbyScreenActive()) return;
+  const pIdx = gameState.currentPlayerIdx;
+  const p = gameState.players[pIdx];
+  const { price, original, savings } = quoteCityPrice(tile);
+  if (!p) return;
+  if (p.cash < price) {
+    engineCallbacks.concludeActionPhase?.(isDoubles);
+    return;
+  }
   gameState.phase = 'MODAL';
   gameState.pendingBuyTile = tile;
   gameState.pendingDoubles = isDoubles;
   if (engineCallbacks.updateUI) engineCallbacks.updateUI();
 
-  const { price, original, savings } = quoteCityPrice(tile);
   setTileHighlightRing(tile.id, true);
   setStatusPill(`🏢 Deciding whether to buy <strong>${tile.name}</strong> (${fmtMoney(price)})...`, { isThinking: false, playerIdx: gameState.currentPlayerIdx });
 
-  const pIdx = gameState.currentPlayerIdx;
-  const p = gameState.players[pIdx] || gameState.players[0];
-  const canAfford = p && p.cash >= price;
   const theme = (PLAYER_THEMES && PLAYER_THEMES[pIdx]) || { colorHex: '#3b82f6' };
   const myLocalIdx = networkState.isMultiplayer ? networkState.localPlayerIdx : 0;
   const isLocalHuman = (pIdx === myLocalIdx) && !p.isAI;
@@ -77,8 +81,8 @@ export function openBuyCityModal(tile, isDoubles) {
     buyerName: p.name,
     buyerBadge: p.isAI ? 'BOT' : (isLocalHuman ? 'YOU' : p.name),
     buyerColor: theme.colorHex,
-    canAfford,
-    balancePreview: canAfford ? `${fmtMoney(p.cash)} → ${fmtMoney(p.cash - price)}` : `${fmtMoney(p.cash)} (Need ${fmtMoney(price - p.cash)} more)`,
+    canAfford: true,
+    balancePreview: `${fmtMoney(p.cash)} → ${fmtMoney(p.cash - price)}`,
     setProgress
   });
 
@@ -94,11 +98,11 @@ export function confirmBuyCity() {
   const p = gameState.players[pIdx];
   if (!tile || !p || gameState.properties[tile.id]?.owner !== null) return;
   const { price } = quoteCityPrice(tile);
+  if (p.cash < price) return passBuyCity();
   if (price !== getModalSlice('buyCity').quotedPrice) {
     openBuyCityModal(tile, gameState.pendingDoubles);
     return;
   }
-  if (p.cash < price) return;
 
   p.cash -= price;
   gameState.properties[tile.id].owner = pIdx;

@@ -59,6 +59,12 @@ export function clearRentDebtWatchdog() {
   }
 }
 
+function skipUnaffordableOffer({ player, tile, levels, isDoubles }) {
+  if (player.isAI || player.cash >= quoteCityPrice(tile, levels).price) return false;
+  window.concludeActionPhase?.(isDoubles);
+  return true;
+}
+
 export class PropertyLandingStrategy extends ITileLandingStrategy {
   async execute(context) {
     const { playerIdx, player, tile, isDoubles } = context;
@@ -78,6 +84,7 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
   }
 
   async handleUnownedProperty(playerIdx, player, tile, isDoubles) {
+    if (skipUnaffordableOffer({ player, tile, levels: 0, isDoubles })) return;
     if (player.isAI) {
       if (networkState.isMultiplayer && !networkState.isHost) {
         showSpeechBubble(`${player.name} is deciding on ${tile.name}...`, 2500);
@@ -97,6 +104,7 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
   }
 
   async handleTeammateProperty(playerIdx, player, tile, st, isDoubles) {
+    if (tile.type === 'city' && skipUnaffordableOffer({ player, tile, levels: 1, isDoubles })) return;
     const owner = gameState.players[st.owner];
     const partnerName = owner ? owner.name : 'Partner';
 
@@ -124,11 +132,6 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
         }
         if (window.concludeActionPhase) window.concludeActionPhase(isDoubles);
       } else {
-        if (player.cash < quoteCityPrice(tile, 1).price) {
-          showSpeechBubble(`Need ${fmtMoney(quoteCityPrice(tile, 1).price)} to upgrade ${tile.name} 💸`, 2000);
-          if (window.concludeActionPhase) window.concludeActionPhase(isDoubles);
-          return;
-        }
         if (networkState.isMultiplayer && playerIdx !== networkState.localPlayerIdx) {
           showSpeechBubble(`${player.name} is visiting ${partnerName}'s city...`, 3000);
           gameState.phase = 'MODAL';
@@ -340,6 +343,7 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
   }
 
   async handleSelfOwnedProperty(playerIdx, player, tile, st, isDoubles) {
+    if (tile.type === 'city' && skipUnaffordableOffer({ player, tile, levels: 1, isDoubles })) return;
     if (tile.type === 'city') {
       if (st.level >= 4) {
         const rent = calculateTileRent(tile.id);
@@ -353,12 +357,6 @@ export class PropertyLandingStrategy extends ITileLandingStrategy {
         }
         await handleAIOwnedCityLanding(playerIdx, tile, isDoubles);
       } else {
-        if (player.cash < quoteCityPrice(tile, 1).price) {
-          showSpeechBubble(`Need ${fmtMoney(quoteCityPrice(tile, 1).price)} to upgrade ${tile.name} 💸`, 2000);
-          logEvent(`🏠 <strong>${player.name}</strong> visited <strong>${tile.name}</strong> (Insufficient funds to upgrade).`);
-          if (window.concludeActionPhase) window.concludeActionPhase(isDoubles);
-          return;
-        }
         if (networkState.isMultiplayer && playerIdx !== networkState.localPlayerIdx) {
           showSpeechBubble(`${player.name} is checking their estate in ${tile.name}...`, 3000);
           gameState.phase = 'MODAL';

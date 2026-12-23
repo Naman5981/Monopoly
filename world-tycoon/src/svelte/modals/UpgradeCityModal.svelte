@@ -102,10 +102,11 @@
       {/if}
     </PushButton>
 
-    {#if state.canUpgradeTwo}
+    {#if state.showUpgradeTwo}
       <PushButton
         id="btn-confirm-upgrade-2"
         onclick={onConfirmUpgradeTwo}
+        disabled={!state.canUpgradeTwo}
         variant="blue"
         className="flex-1"
         frontClass="text-xs sm:text-sm font-black px-3"
