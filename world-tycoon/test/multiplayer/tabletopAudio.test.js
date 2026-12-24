@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import '../setup.js';
 import { networkState } from '../../src/network/p2pState.js';
 import { playTabletop, preloadTabletop } from '../../src/game/audio/sfx/tabletop.js';
 
 const cues = [
-  'dice', 'pawnStep', 'pawnLand', 'build', 'pop', 'payRent', 'receiveRent',
-  'cash', 'gavel', 'auctionWon', 'uiTap', 'chanceReward'
+  'diceShuffle', 'diceBounce', 'pawnStep', 'pawnLand', 'flight',
+  'cash', 'payRent', 'receiveRent', 'build', 'auctionBid', 'auctionJump',
+  'gavel', 'auctionWon', 'uiTap', 'pop', 'flinch', 'wheelTick', 'wheelLock',
+  'jackpot', 'jailRattle', 'monopolyThreat', 'economyBoost'
 ];
 
 function captureCue(type) {
@@ -24,9 +27,7 @@ function captureCue(type) {
   const ctx = { currentTime: 5, createBufferSource: () => source, createGain: () => gain };
   assert.equal(playTabletop(ctx, { type, volume: 0.6, output }), true);
   assert.equal(gain.gain.value, 0.6);
-  if (type === 'auctionBid') assert.equal(source.playbackRate.value, 0.8);
-  else if (type === 'auctionJump') assert.equal(source.playbackRate.value, 0.96);
-  else assert.ok(source.playbackRate.value >= 0.92 && source.playbackRate.value <= 1.08);
+  assert.equal(source.playbackRate.value, 1);
   return source.clip;
 }
 
@@ -58,10 +59,7 @@ test('host and guest share one recording and identical cue boundaries after a fa
 
   networkState.isHost = true;
   const hostClips = cues.map(captureCue);
-  const bids = ['auctionBid', 'auctionJump'].map(captureCue);
-  assert.deepEqual(bids, [captureCue('uiTap'), captureCue('uiTap')]);
   networkState.isHost = false;
-  assert.deepEqual(['auctionBid', 'auctionJump'].map(captureCue), bids);
   assert.deepEqual(cues.map(captureCue), hostClips);
   let end = 0;
   for (const [start, frames] of hostClips) {
@@ -72,7 +70,12 @@ test('host and guest share one recording and identical cue boundaries after a fa
   }
   assert.deepEqual(captureCue('diceShuffle'), captureCue('dice'));
   assert.deepEqual(captureCue('jackpot'), captureCue('chanceReward'));
-  assert.deepEqual(captureCue('wheelLock'), captureCue('pop'));
   assert.deepEqual(captureCue('click'), captureCue('uiTap'));
-  assert.equal(playTabletop({}, { type: 'festival' }), false);
+  const [start, length] = captureCue('build');
+  const build = wav.subarray(44 + start * 2, 44 + (start + length) * 2);
+  assert.equal(createHash('sha256').update(build).digest('hex'),
+    '3c2ed83237c1ff7910047f82ea25b896cc2d761c365e950103f6e88a26318686');
+  for (const type of ['doubles', 'takeover', 'bankrupt', 'hop', 'island', 'jailbreak', 'monopoly', 'festivalBoost']) {
+    assert.equal(playTabletop({}, { type }), false, type);
+  }
 });

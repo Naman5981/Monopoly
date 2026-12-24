@@ -1,31 +1,36 @@
-// Mono PCM from Kenney's CC0 Casino Audio and Impact Sounds packs.
+// Sound recordings plus the original Kenney CC0 build cue.
 // https://kenney.nl/assets/casino-audio and https://kenney.nl/assets/impact-sounds
 // Each entry gives the first frame and frame count, excluding the 20 ms gaps.
 const sampleRate = 32000;
 const clips = {
-  dice: [0, 19974],
-  pawnStep: [20614, 7419],
-  pawnLand: [28673, 9582],
-  build: [38895, 16387],
-  pop: [55922, 19778],
-  payRent: [76340, 22388],
-  receiveRent: [99368, 12711],
-  cash: [112719, 23705],
-  gavel: [137064, 8774],
-  auctionWon: [146478, 38171],
-  uiTap: [185289, 5737],
-  chanceReward: [191666, 18096]
+  diceShuffle: [0, 14599],
+  diceBounce: [15239, 1694],
+  pawnStep: [17573, 3980],
+  pawnLand: [22193, 5224],
+  flight: [28057, 19308],
+  cash: [48005, 15271],
+  payRent: [63916, 19800],
+  receiveRent: [84356, 21379],
+  build: [106375, 16387],
+  auctionBid: [123402, 3382],
+  auctionJump: [127424, 4778],
+  gavel: [132842, 7656],
+  auctionWon: [141138, 19223],
+  uiTap: [161001, 4054],
+  pop: [165695, 13690],
+  flinch: [180025, 8431],
+  wheelTick: [189096, 1199],
+  wheelLock: [190935, 8188],
+  jackpot: [199763, 22382],
+  jailRattle: [222785, 26598],
+  monopolyThreat: [250023, 16682],
+  economyBoost: [267345, 24450]
 };
 
 const aliases = {
-  diceShuffle: 'dice',
-  diceBounce: 'uiTap',
-  auctionBid: 'uiTap',
-  auctionJump: 'uiTap',
+  dice: 'diceShuffle',
   click: 'uiTap',
-  wheelTick: 'uiTap',
-  wheelLock: 'pop',
-  jackpot: 'chanceReward'
+  chanceReward: 'jackpot'
 };
 
 let recording;
@@ -55,11 +60,6 @@ export function playTabletop(ctx, { type, volume, output }) {
   source.buffer = recording;
   const gain = ctx.createGain();
   gain.gain.value = volume;
-  if (type === 'auctionBid') source.playbackRate.value = 0.8;
-  if (type === 'auctionJump') source.playbackRate.value = 0.96;
-  if (type === 'pawnStep' || type === 'diceBounce') {
-    source.playbackRate.value = 0.92 + Math.random() * 0.16;
-  }
   source.connect(gain);
   gain.connect(output);
   const [start, length] = clip;
