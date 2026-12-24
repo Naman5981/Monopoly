@@ -10,7 +10,7 @@ const cues = [
   'diceShuffle', 'diceBounce', 'pawnStep', 'pawnLand', 'flight',
   'cash', 'payRent', 'receiveRent', 'build', 'auctionBid', 'auctionJump',
   'gavel', 'auctionWon', 'uiTap', 'pop', 'flinch', 'wheelTick', 'wheelLock',
-  'jackpot', 'jailRattle', 'monopolyThreat', 'economyBoost'
+  'jackpot', 'jailRattle', 'monopolyThreat', 'economyBoost', 'doubles', 'hop', 'monopoly'
 ];
 
 function captureCue(type) {
@@ -75,7 +75,7 @@ test('host and guest share one recording and identical cue boundaries after a fa
   const build = wav.subarray(44 + start * 2, 44 + (start + length) * 2);
   assert.equal(createHash('sha256').update(build).digest('hex'),
     '3c2ed83237c1ff7910047f82ea25b896cc2d761c365e950103f6e88a26318686');
-  for (const type of ['doubles', 'takeover', 'bankrupt', 'hop', 'island', 'jailbreak', 'monopoly', 'festivalBoost']) {
+  for (const type of ['takeover', 'bankrupt', 'island', 'jailbreak', 'festivalBoost']) {
     assert.equal(playTabletop({}, { type }), false, type);
   }
 });

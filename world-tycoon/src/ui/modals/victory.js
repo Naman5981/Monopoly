@@ -273,7 +273,7 @@ export function openMonopolyCelebrationModal(playerIdx, groupKey) {
     deedCards
   });
 
-  playSFX('win');
+  playSFX('monopoly');
   if (typeof window !== 'undefined') {
     fireConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.45, 120);
     spawnAnimatedReaction('money');

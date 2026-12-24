@@ -1,3 +1,4 @@
+import { gameState } from '../src/game/state.js';
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupBrowserMocks } from './setup.js';
@@ -93,23 +94,35 @@ describe('Audio Engine Consistency & Lifecycle Fixes', () => {
     });
   });
 
-  it('skips expired music steps after the scheduler stalls', () => {
-    startAdaptiveMusic();
-    clearTimeout(adaptiveMusic.timerId);
-    const originalPlayStep = adaptiveMusic.playStep;
-    const scheduled = [];
-    adaptiveMusic.playStep = (step, time) => scheduled.push({ step, time });
-    try {
-      adaptiveMusic.nextNoteTime = 1;
-      adaptiveMusic.currentStep = 0;
-      adaptiveMusic.ctx.currentTime = 4;
-      adaptiveMusic.scheduleLoop();
-      assert.ok(scheduled.length > 0 && scheduled.length <= 2);
-      assert.ok(scheduled.every(({ time }) => time >= 4 && time < 4.18));
-      assert.equal(scheduled[0].step, Math.ceil(3 / adaptiveMusic.stepDuration));
-    } finally {
-      adaptiveMusic.playStep = originalPlayStep;
-      adaptiveMusic.ctx.currentTime = 0;
-    }
+  it('loops on one audio clock and follows tension and synced boost on rematch', async t => {
+    const ctx = adaptiveMusic.ctx || (await import('../src/game/audio/context.js')).getCtx();
+    ctx.decodeAudioData = async bytes => bytes;
+    t.mock.method(globalThis, 'fetch', async url => new Response(url.pathname));
+    const starts = [], stops = [];
+    t.mock.method(ctx, 'createBufferSource', () => ({
+      connect() {}, start(time) { starts.push(time); }, stop(time) { stops.push(time); }
+    }));
+    gameState.gameStarted = true;
+    gameState.phase = 'ROLL';
+    await startAdaptiveMusic();
+    assert.deepEqual(starts, [0.05, 0.05, 0.05]);
+    assert.ok(adaptiveMusic.layers.every(layer => layer.source.loop));
+    const levels = () => adaptiveMusic.layers.map(layer => layer.gain.gain.value);
+    adaptiveMusic.setTension(0);
+    assert.deepEqual(levels(), [1, 0, 0]);
+    adaptiveMusic.setTension(0.7);
+    adaptiveMusic.setTension(0.45);
+    assert.deepEqual(levels(), [0, 1, 0]);
+    gameState.economyBoost = { roundsLeft: 2 };
+    adaptiveMusic.setTension(0.8);
+    assert.deepEqual(levels(), [0, 0, 1]);
+    stopAdaptiveMusic();
+    assert.equal(stops.length, 3);
+    await startAdaptiveMusic();
+    assert.deepEqual(levels(), [0, 0, 1]);
+    gameState.economyBoost = null;
+    adaptiveMusic.setTension(0);
+    assert.deepEqual(levels(), [1, 0, 0]);
+    assert.equal(starts.length, 6);
   });
 });
