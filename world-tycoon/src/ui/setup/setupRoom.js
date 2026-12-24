@@ -6,8 +6,8 @@
 import { gameState, matchSettings, lobbyPlayerCount, setupPlayers, getSavedPlayerName, getSavedPlayerPawnStyle } from '../../game/state.js';
 import { PLAYER_THEMES } from '../../game/data.js';
 import { playSFX } from '../../game/audio.js';
-import { fireConfettiBurst, applyLightingMode } from '../../three/effects.js';
-import { playIntroCinematicFlyIn, getSceneLighting, initLobbyHeroStage, updateLobbyHeroAvatar } from '../../three/scene.js';
+import { applyLightingMode } from '../../three/effects.js';
+import { getSceneLighting, initLobbyHeroStage, updateLobbyHeroAvatar } from '../../three/scene.js';
 import { startNewMatch } from '../../game/engine.js';
 import {
   networkState,
@@ -28,7 +28,7 @@ import { setLobbyView, showTitleScreen, showMultiplayerSetup } from './lobbyNavi
 import { renderPlayerCards } from './playerCards.js';
 import { renderMatchSettingButtons } from './matchSettingsUI.js';
 import { addBotOrSlot, selectedSetupPlayerIdx, FIXED_AI_NAMES, ARCHETYPES, generateRandomBotAppearance } from './playerCustomization.js';
-import { showTurnLockToast, revealGameHud, hideGameHud } from '../hud.js';
+import { showTurnLockToast, hideGameHud } from '../hud.js';
 import { validateTeamModeBalance } from '../../game/rules.js';
 
 export function initLandingSetup() {
@@ -276,17 +276,6 @@ export function startGameFromLandingPage() {
   if (networkState.isMultiplayer && networkState.isHost) {
     broadcastStartOnlineMatch();
   }
-
-  // Play celebratory sound (start audio reduced by 20%) & burst confetti
-  playSFX('gameStart');
-  fireConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.45, 120);
-
-  // Trigger Theatre.js cinematic camera fly-in swoop
-  playIntroCinematicFlyIn();
-
-  // Hide lobby and reveal in-game HUD layers via reactive store/helper
-  updateLobbyStore({ visible: false });
-  revealGameHud();
 
   // Initialize and start match with configured players & starting cash
   startNewMatch();

@@ -3,14 +3,17 @@
  * Theatre.js Visual Motion Design & Cinematic Camera Director for Three.js.
  *
  * Provides timeline-driven choreography for:
- * 1. Intro Sequences (Sky cloud descent -> Board orbit -> Local player framing)
+ * 1. Intro Sequences (Staggered tiles, dice, pawns and HUD)
  * 2. Landmark Milestones (Dramatic low-angle focus, lighting flare & particle bursts)
- * 3. Victory Podium Reveals (360-degree orbit with champion spotlighting)
+ * 3. Victory Podium Reveals (Short camera arc behind the standings)
  *
  * Seamlessly integrates with @theatre/core and @theatre/studio when installed,
  * with high-performance procedural Three.js easing fallbacks built-in.
  */
 
+import { isReducedMotion } from '../ui/anim/tokens.js';
+import { updateHudState } from '../svelte/stores/hudStore.js';
+import { setIntroTime } from './board/matchIntro.js';
 import * as THREE from 'three';
 import { context } from './core/context.js';
 import { cameraState, getDefaultBoardZoom, updateIsometricCamera } from './core/camera.js';
@@ -84,52 +87,40 @@ export async function playCinematicCutscene(sequenceName, params = {}) {
 }
 
 /**
- * 1. Intro Sequence: Swooping descent from clouds with azimuth rotation.
+ * 1. Stage the board only after the new match has spawned its pieces.
  */
 export function playIntroCinematicFlyIn() {
-  if (cutsceneCancel) {
-    cutsceneCancel();
-    cutsceneCancel = null;
-  }
-  return new Promise((resolve) => {
-    let cancelled = false;
-    cutsceneCancel = () => { cancelled = true; resolve(); };
-
-    const targetZoom = getDefaultBoardZoom();
-    cameraState.cameraAzimuth = Math.PI * 0.95;
-    cameraState.targetCameraAzimuth = Math.PI / 4;
-    cameraState.cameraAzimuthVelocity = 0;
-    cameraState.cameraZoom = 0.55;
-    cameraState.targetCameraZoom = targetZoom;
-    cameraState.cameraTarget.set(0, 0, 0);
-    cameraState.targetCameraTarget.set(0, 0, 0);
-
-    const startTime = performance.now();
-    const duration = 2200;
-
-    function animate(now) {
-      if (cancelled) return;
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / duration);
-
-      // Quintic ease out for majestic, buttery smooth deceleration
-      const ease = 1 - Math.pow(1 - progress, 5);
-
-      cameraState.cameraAzimuth = THREE.MathUtils.lerp(Math.PI * 0.95, Math.PI / 4, ease);
-      cameraState.cameraZoom = THREE.MathUtils.lerp(0.55, targetZoom, ease);
+  cutsceneCancel?.();
+  if (!context.camera || isReducedMotion()) return Promise.resolve();
+  return new Promise(resolve => {
+    const start = performance.now();
+    let frame;
+    function finish() {
+      cancelAnimationFrame(frame);
+      setIntroTime(null);
+      updateHudState({ matchIntro: false });
+      cameraState.cameraAzimuth = Math.PI / 4;
+      cameraState.cameraZoom = getDefaultBoardZoom();
+      cameraState.cameraAzimuthVelocity = 0;
       updateIsometricCamera();
-
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      } else {
-        cameraState.cameraAzimuthVelocity = 0;
-        cutsceneCancel = null;
-        theatreState.activeCutsceneName = null;
-        resolve();
-      }
+      cutsceneCancel = null;
+      theatreState.activeCutsceneName = null;
+      resolve();
     }
-
-    requestAnimationFrame(animate);
+    function animate(now) {
+      const elapsed = Math.max(0, now - start);
+      if (elapsed >= 2650 || gameState.phase !== 'ROLL') return finish();
+      setIntroTime(elapsed);
+      const remaining = 1 - THREE.MathUtils.smootherstep(elapsed, 0, 1820);
+      cameraState.cameraAzimuth = Math.PI / 4 - 0.32 * remaining;
+      cameraState.cameraZoom = getDefaultBoardZoom() * (1 - 0.2 * remaining);
+      updateIsometricCamera();
+      frame = requestAnimationFrame(animate);
+    }
+    theatreState.activeCutsceneName = 'intro';
+    cutsceneCancel = finish;
+    updateHudState({ matchIntro: true });
+    animate(start);
   });
 }
 
@@ -172,7 +163,7 @@ export function playLandmarkCinematicReveal(tileId) {
 }
 
 /**
- * 3. Victory Podium: Continuous 360-degree orbit around the champion.
+ * 3. Victory Podium: Ease behind the winner standings.
  */
 export function playVictoryCinematicOrbit(durationMs = 12000) {
   if (victoryOrbitCancel) {
@@ -198,8 +189,13 @@ export function playVictoryCinematicOrbit(durationMs = 12000) {
     victoryOrbitCancel = stopOrbit;
     cutsceneCancel = stopOrbit;
 
+    if (isReducedMotion()) {
+      cutsceneCancel = null;
+      return stopOrbit();
+    }
+    const initialAngle = cameraState.targetCameraAzimuth;
     cameraState.targetCameraTarget.set(0, 0.8, 0);
-    cameraState.targetCameraZoom = 1.35;
+    cameraState.targetCameraZoom = getDefaultBoardZoom() * 1.1;
 
     const startTime = performance.now();
 
@@ -210,6 +206,7 @@ export function playVictoryCinematicOrbit(durationMs = 12000) {
       }
       const elapsed = now - startTime;
       if (elapsed >= durationMs) {
+        cameraState.targetCameraAzimuth = initialAngle + 0.24;
         cutsceneCancel = null;
         victoryOrbitCancel = null;
         victoryOrbitRafId = null;
@@ -218,8 +215,7 @@ export function playVictoryCinematicOrbit(durationMs = 12000) {
         return;
       }
 
-      // Smooth constant angular velocity (1 revolution every ~10s)
-      cameraState.targetCameraAzimuth += 0.008;
+      cameraState.targetCameraAzimuth = initialAngle + 0.24 * THREE.MathUtils.smootherstep(elapsed, 0, durationMs);
       victoryOrbitRafId = requestAnimationFrame(step);
     }
 

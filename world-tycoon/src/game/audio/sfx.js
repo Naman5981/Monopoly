@@ -9,6 +9,7 @@ import { adaptiveMusic } from './music.js';
 import { playUiSFX } from './sfx/uiSfx.js';
 import { playBoardSFX } from './sfx/boardSfx.js';
 import { playEventSFX } from './sfx/eventSfx.js';
+import { effectsBus, playMatchSound, suppressEffect } from './sfx/matchSounds.js';
 import { playTabletop } from './sfx/tabletop.js';
 
 const HIGH_FREQ_COOLDOWN_MS = 25;
@@ -22,7 +23,7 @@ export function resetSfxCooldowns() {
 /**
  * Play a tabletop sample or a procedural effect.
  * Pawn traversal uses the pawnStep and pawnLand cues.
- * @param {'gameStart'|'economyBoost'|'pawnStep'|'pawnLand'|'click'|'dice'|'diceShuffle'|'diceBounce'|'hop'|'cash'|'build'|'monopoly'|'monopolyThreat'|'festivalBoost'|'festival'|'bankrupt'|'gavel'|'win'|'victory'|'flight'|'whoosh'|'hurt'|'flinch'|'wheelTick'|'wheelLock'|'jail'|'jailDoor'|'island'|'islandDetained'|'jailbreak'|'jailRattle'|'jackpot'|'chanceReward'|'payRent'|'receiveRent'|'auctionBid'|'auctionJump'|'auctionWon'|'doubles'|'uiTap'|'pop'|'fireworkLaunch'|'fireworkBoom'|'takeover'|'buyout'} type
+ * @param {'matchVictory'|'gameStart'|'economyBoost'|'pawnStep'|'pawnLand'|'click'|'dice'|'diceShuffle'|'diceBounce'|'hop'|'cash'|'build'|'monopoly'|'monopolyThreat'|'festivalBoost'|'festival'|'bankrupt'|'gavel'|'win'|'victory'|'flight'|'whoosh'|'hurt'|'flinch'|'wheelTick'|'wheelLock'|'jail'|'jailDoor'|'island'|'islandDetained'|'jailbreak'|'jailRattle'|'jackpot'|'chanceReward'|'payRent'|'receiveRent'|'auctionBid'|'auctionJump'|'auctionWon'|'doubles'|'uiTap'|'pop'|'fireworkLaunch'|'fireworkBoom'|'takeover'|'buyout'} type
  * @param {number} [volumeMultiplier=1.0]
  * @param {{x: number, y?: number, z: number}|null} [worldPos=null] Optional 3D emitter coordinates for spatial audio
  */
@@ -38,7 +39,9 @@ export function playSFX(type, volumeMultiplier = 1.0, worldPos = null) {
   try {
     const ctx = getCtx();
     const now = ctx.currentTime;
-    const dest = getAudioDestination();
+    const output = getAudioDestination();
+    if (playMatchSound(ctx, type, output) || suppressEffect(type)) return;
+    const dest = effectsBus(ctx, output);
     const soundOutput = (worldPos && ctx.createPanner) ? createSpatialPanner(ctx, worldPos, dest) : dest;
     const vol = Math.max(0.01, volumeMultiplier);
 

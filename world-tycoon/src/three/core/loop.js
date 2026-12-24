@@ -4,6 +4,7 @@
  * camera damping, traffic, weather, character idle animations, building popups, lighting, and stage rendering.
  */
 
+import { renderMatchFrame } from '../board/matchIntro.js';
 import { context } from './context.js';
 import { updateCameraDamping, cameraState } from './camera.js';
 import { updateCloudsAndBalloons } from '../environment/clouds.js';
@@ -136,7 +137,7 @@ export function animateThreeLoop(now = performance.now()) {
 
   // 14. Primary Scene Render (Direct render: crisp, natural lighting, zero artificial bloom blowout)
   if (context.renderer && context.scene && context.camera) {
-    context.renderer.render(context.scene, context.camera);
+    renderMatchFrame(context);
   }
 }
 

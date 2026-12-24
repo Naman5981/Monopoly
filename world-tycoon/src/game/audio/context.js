@@ -5,6 +5,7 @@
 
 import { audioChannelVolumes, soundEnabled, soundVolume, gameState } from '../state.js';
 import { startAdaptiveMusic } from './music.js';
+import { preloadMatchSounds } from './sfx/matchSounds.js';
 import { preloadTabletop } from './sfx/tabletop.js';
 
 let audioCtx = null;
@@ -43,6 +44,7 @@ export function getMasterGainNode() {
 export function initAudioUnlock() {
   if (typeof window === 'undefined') return;
   preloadTabletop();
+  preloadMatchSounds();
   const unlock = async () => {
     try {
       const ctx = getCtx();

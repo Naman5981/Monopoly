@@ -8,7 +8,7 @@
  */
 
 import * as THREE from 'three';
-import { playSFX } from '../game/audio.js';
+import { resetMatchSounds } from '../game/audio/sfx/matchSounds.js';
 import { matchSettings } from '../game/state.js';
 import { addHudEffect } from '../svelte/stores/hudEffectsStore.js';
 import { updateHudState } from '../svelte/stores/hudStore.js';
@@ -24,9 +24,7 @@ let confettiParticles = [];
 let fireworkRockets = [];
 let fireworkSparks = [];
 let confettiAnimId = null;
-let victoryCelebrationTimer = null;
-let celebrationActive = false;
-let lastFireworkSoundTime = 0;
+const victoryTimers = [];
 
 // High-performance particle object pools (zero GC allocations)
 const confettiPool = [];
@@ -189,11 +187,6 @@ function launchFireworkRocket(startX, targetY, colors) {
     trail: []
   });
 
-  const now = performance.now();
-  if (now - lastFireworkSoundTime > 300) {
-    playSFX('fireworkLaunch');
-  }
-
   if (!confettiAnimId) {
     animateConfetti();
   }
@@ -202,12 +195,6 @@ function launchFireworkRocket(startX, targetY, colors) {
 function explodeFireworkRocket(rocket) {
   const sparkCount = 65 + Math.floor(Math.random() * 30);
   const pal = rocket.colors;
-  const now = performance.now();
-  if (now - lastFireworkSoundTime > 110) {
-    lastFireworkSoundTime = now;
-    playSFX('fireworkBoom');
-  }
-
   for (let i = 0; i < sparkCount; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 2.5 + Math.random() * 10.5;
@@ -247,53 +234,21 @@ function explodeFireworkRocket(rocket) {
   }
 }
 
-export function startVictoryCelebration(winner) {
-  playSFX('win');
-  if (!initConfetti()) return;
-  celebrationActive = true;
-  if (victoryCelebrationTimer) clearInterval(victoryCelebrationTimer);
-
-  // 2. Initial grand celebration salvo
+export function startVictoryCelebration() {
+  if (isReducedMotion() || !initConfetti()) return;
   fireDualSideConfettiCannons();
-  fireConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.35, 120);
-
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  launchFireworkRocket(w * 0.25, h * 0.24);
-  setTimeout(() => launchFireworkRocket(w * 0.50, h * 0.16), 180);
-  setTimeout(() => launchFireworkRocket(w * 0.75, h * 0.22), 360);
-
   if (globalThis.__WT_TEST__) return;
-
-  // 3. Continuous festival loop while win screen is displayed
-  let tick = 0;
-  victoryCelebrationTimer = setInterval(() => {
-    if (!celebrationActive) return;
-    tick++;
-
-    // Random firework launches across different screen regions
-    const launchPositions = [0.18, 0.35, 0.5, 0.65, 0.82];
-    const randX = w * launchPositions[Math.floor(Math.random() * launchPositions.length)] + (Math.random() - 0.5) * 80;
-    const randY = h * (0.12 + Math.random() * 0.26);
-    launchFireworkRocket(randX, randY);
-
-    // Alternating side cannon confetti bursts & top confetti rain
-    if (tick % 2 === 0) {
-      if (Math.random() > 0.5) {
-        fireDualSideConfettiCannons();
-      } else {
-        fireConfettiBurst(w * (0.2 + Math.random() * 0.6), h * 0.25, 60);
-      }
-    }
-  }, 440);
+  for (const [index, x] of [0.22, 0.78, 0.5].entries()) {
+    victoryTimers.push(setTimeout(() => {
+      launchFireworkRocket(window.innerWidth * x, window.innerHeight * 0.22);
+    }, 180 + index * 340));
+  }
 }
 
 export function stopVictoryCelebration() {
-  celebrationActive = false;
-  if (victoryCelebrationTimer) {
-    clearInterval(victoryCelebrationTimer);
-    victoryCelebrationTimer = null;
-  }
+  resetMatchSounds();
+  victoryTimers.splice(0).forEach(timer => clearTimeout(timer));
+  fireworkRockets.length = fireworkSparks.length = confettiParticles.length = 0;
 }
 
 function animateConfetti() {

@@ -782,6 +782,7 @@ export function broadcastFullGameState() {
         lastGrant: gameState.economyBoost.lastGrant || null
       } : null,
       phase: gameState.phase,
+      victoryResult: gameState.phase === 'VICTORY' ? gameState.victoryResult : undefined,
       doublesCount: gameState.doublesCount || 0,
       turnTimeLeft: gameState.turnTimeLeft || 15,
       matchSeconds: typeof matchSeconds === 'number' ? matchSeconds : (gameState.matchSeconds || 0),

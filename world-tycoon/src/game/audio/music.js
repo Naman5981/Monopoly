@@ -84,6 +84,11 @@ class AdaptiveMusicEngine {
 
   stop() {
     this.isRunning = false;
+    if (this.duckGain) {
+      const now = this.ctx.currentTime;
+      this.duckGain.gain.cancelScheduledValues(now);
+      this.duckGain.gain.setTargetAtTime(0, now, 0.025);
+    }
     if (this.timerId) {
       clearTimeout(this.timerId);
       this.timerId = null;

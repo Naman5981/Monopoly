@@ -38,6 +38,7 @@ import {
   setMonopolyThreatBeacon,
   setEmpireSpotlight,
   cancelActiveCutscene,
+  playIntroCinematicFlyIn,
   resetCameraView,
   updatePlayerTokenPositions3D,
   playBuyoutCinematicFocus,
@@ -75,6 +76,7 @@ import {
 import {
   closeAllGameModals,
   closeTurnActionModals,
+  showVictoryModal,
   registerEngineCallbacks,
   openMonopolyCelebrationModal,
   checkAndTriggerMonopoly,
@@ -693,6 +695,10 @@ export function initEngine() {
         setMatchSeconds(incomingState.matchSeconds);
       }
       if (wasReconnecting) finishGuestReconnect();
+      const result = incomingState.victoryResult;
+      if (incomingState.phase === 'VICTORY' && result && gameState.players[result.winnerIndex]) {
+        showVictoryModal(gameState.players[result.winnerIndex], result);
+      }
       renderCornerHUDs();
       refreshActivePlayerTurnStatus();
       updateRollButtonsUI(isHumanTurnActionable());
@@ -733,7 +739,7 @@ export function startNewMatch() {
     gameState.economyBoost = createEconomyBoost(matchSettings.matchDurationMinutes);
   }
   syncEconomyBoostHUD();
-  startAdaptiveMusic();
+  stopAdaptiveMusic();
 
   gameState.netWorthHistory = [];
   recordNetWorthSnapshot();
@@ -748,7 +754,10 @@ export function startNewMatch() {
   spawnAllPlayerTokens3D();
   renderCornerHUDs();
   updateRollButtonsUI(isHumanTurnActionable());
-  showSpeechBubble('Ready to roll!', 2500);
+  playSFX('gameStart');
+  playIntroCinematicFlyIn().then(() => {
+    if (gameState.gameStarted && gameState.phase !== 'VICTORY') startAdaptiveMusic();
+  });
   const editionName = matchSettings.boardEdition === 'rajasthan' ? 'Rajasthan Edition' : 'World Cities Edition';
   logEvent(`🎲 <strong>New Match Started (${editionName})!</strong> All players begin with <strong>${fmtMoney(matchSettings.startingCash || 2000000)}</strong>.`);
   refreshActivePlayerTurnStatus();

@@ -9,7 +9,7 @@ import { fmtMoney } from '../../game/utils.js';
 import { syncEconomyBoostHUD } from '../hud/economyBoost.js';
 import { playSFX, stopAdaptiveMusic } from '../../game/audio.js';
 import { ownsFullColorGroup, checkNearMonopolyGroup, calculatePlayerNetWorth, calculateBaseTileRent, comparePlayerStandings } from '../../game/rules.js';
-import { networkState, broadcastAction, broadcastReturnToLobby, broadcastStartOnlineMatch } from '../../network/p2p.js';
+import { networkState, broadcastFullGameState, broadcastAction, broadcastReturnToLobby, broadcastStartOnlineMatch } from '../../network/p2p.js';
 import { setMonopolyTileHighlights, setMonopolyThreatBeacon, resetCameraView } from '../../three/scene.js';
 import { fireConfettiBurst, spawnAnimatedReaction, startVictoryCelebration, stopVictoryCelebration } from '../../three/effects.js';
 import { logEvent } from '../hud.js';
@@ -18,7 +18,7 @@ import { buildMatchAwards } from '../../game/matchStats.js';
 import { engineCallbacks, closeAllGameModals, isLobbyScreenActive } from './common.js';
 import { ARCHETYPES } from '../setup.js';
 import { animateModalPunchIn } from '../anim.js';
-import { playVictoryCinematicOrbit, playIntroCinematicFlyIn, playMonopolyThreatCinematic, playMonopolyGroupFocus, cancelActiveCutscene } from '../../three/theatre.js';
+import { playVictoryCinematicOrbit, playMonopolyThreatCinematic, playMonopolyGroupFocus, cancelActiveCutscene } from '../../three/theatre.js';
 import { getTileWorldPosition } from '../../three/board/coords.js';
 import { updateLobbyStore } from '../../svelte/stores/lobbyStore.js';
 import { context } from '../../three/core/context.js';
@@ -56,9 +56,13 @@ export function showVictoryModal(winner, victoryDetails = null) {
 
   updateModalSlice('victory', { visible: true });
   animateModalPunchIn('#victory-card');
+  playSFX('matchVictory');
 
   const winnerObj = winner || (gameState.players && gameState.players.find(p => !p.bankrupt)) || (gameState.players && gameState.players[0]) || { id: 0, name: 'Player 1', cash: 5000000 };
   const winnerIndex = winnerObj.id !== undefined ? winnerObj.id : (gameState.players ? gameState.players.indexOf(winnerObj) : 0);
+  const { type, title, desc, teamId } = victoryDetails || {};
+  gameState.victoryResult = { winnerIndex, type, title, desc, teamId };
+  if (networkState.isMultiplayer && networkState.isHost) broadcastFullGameState();
   const myLocalIdx = networkState.isMultiplayer ? networkState.localPlayerIdx : (typeof localPlayerIdx === 'number' ? localPlayerIdx : 0);
   const isLocalHuman = (winnerIndex === myLocalIdx) && !winnerObj.isAI;
 
@@ -135,10 +139,8 @@ export function showVictoryModal(winner, victoryDetails = null) {
     console.warn('[Victory] Timeline chart render fallback:', chartErr);
   }
 
-  startVictoryCelebration(winnerObj);
-
-  // Theatre.js cinematic 360-degree victory orbit & character portrait emotional reactions
-  playVictoryCinematicOrbit(14000);
+  startVictoryCelebration();
+  playVictoryCinematicOrbit(2300);
   const winnerIdx = winnerObj.id !== undefined ? winnerObj.id : (gameState.players ? gameState.players.indexOf(winnerObj) : 0);
   setPlayerPortraitMood(winnerIdx, 'cheering', 15000);
   (gameState.players || []).forEach((p, idx) => {

@@ -10,7 +10,7 @@ const VALID_PACKET_TYPES = new Set([
   'JOIN_REJECTED',
   'CLIENT_UPDATE_PROFILE',
   'LOBBY_STATE',
-  'FULL_STATE_SYNC',
+  'FULL_STATE_SYNC', // Optional gameState.victoryResult identifies the host-confirmed winner.
   'START_MATCH',
   'RETURN_TO_LOBBY',
   'ACTION_ROLL',

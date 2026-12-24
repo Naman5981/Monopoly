@@ -393,6 +393,7 @@ export function resetGameStateForNewMatch(count) {
   gameState.economyBoost = null;
   gameState.resolvedChanceDrawId = null;
   gameState.phase = 'ROLL';
+  gameState.victoryResult = null;
   gameState.festivalPot = 0;
   gameState.turnTimeLeft = matchSettings.turnDuration || 15;
   gameState.doublesCount = 0;
