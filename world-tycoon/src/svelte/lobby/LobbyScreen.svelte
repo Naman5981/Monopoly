@@ -1,4 +1,7 @@
 <script>
+  import { hudStore } from '../stores/hudStore.js';
+  import '../lobby/matchOpening.css';
+  const departing = $derived(Boolean($hudStore.matchCover));
   import './mobileLandscape.css';
   /**
    * svelte/lobby/LobbyScreen.svelte
@@ -62,7 +65,10 @@
 
 <div
   id="landing-setup-screen"
-  class="lobby-view-{state.currentView || 'title'} lobby-atmo-{state.lightingTheme || 'day'} fixed inset-0 h-[100dvh] z-50 {state.visible === false ? 'hidden' : 'flex'} flex-col justify-between p-2 sm:p-3 md:p-4 lg:p-5 overflow-y-auto lg:overflow-hidden overflow-x-hidden"
+  inert={departing}
+  class:match-cover={departing}
+  class:match-leaving={departing && $hudStore.matchIntro}
+  class="lobby-view-{state.currentView || 'title'} lobby-atmo-{state.lightingTheme || 'day'} fixed inset-0 h-[100dvh] z-50 {state.visible === false && !departing ? 'hidden' : 'flex'} flex-col justify-between p-2 sm:p-3 md:p-4 lg:p-5 overflow-y-auto lg:overflow-hidden overflow-x-hidden"
 >
   <!-- Atmospheric Sky Layers (Morning Corona / Sunset Horizon / Night Stars) -->
   <div class="lobby-atmo-layer lobby-atmo-corona" aria-hidden="true"></div>

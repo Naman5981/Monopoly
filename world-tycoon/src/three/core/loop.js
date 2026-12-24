@@ -4,7 +4,7 @@
  * camera damping, traffic, weather, character idle animations, building popups, lighting, and stage rendering.
  */
 
-import { renderMatchFrame } from '../board/matchIntro.js';
+import { isMatchIntroActive, renderMatchFrame } from '../board/matchIntro.js';
 import { context } from './context.js';
 import { updateCameraDamping, cameraState } from './camera.js';
 import { updateCloudsAndBalloons } from '../environment/clouds.js';
@@ -50,7 +50,7 @@ export function animateThreeLoop(now = performance.now()) {
     cachedLandingScreenEl = document.getElementById('landing-setup-screen');
   }
   const isLandingVisible = cachedLandingScreenEl && !cachedLandingScreenEl.classList.contains('hidden') && cachedLandingScreenEl.style.display !== 'none';
-  if (isLandingVisible) {
+  if (isLandingVisible && !cachedLandingScreenEl.classList.contains('match-cover')) {
     renderLobbyHeroStage(t);
     return;
   }
@@ -69,7 +69,7 @@ export function animateThreeLoop(now = performance.now()) {
   }
 
   // 1. Camera damping & isometric orientation updates
-  updateCameraDamping(dt);
+  if (!isMatchIntroActive()) updateCameraDamping(dt);
   updateSkyDome3D(t, context.camera, cameraState);
 
   // Sync 3D spatial audio listener with current camera coordinates and azimuth

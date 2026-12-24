@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Group } from 'three';
+import { get } from 'svelte/store';
+import { hudStore } from '../../src/svelte/stores/hudStore.js';
+import { context } from '../../src/three/core/context.js';
+import { playIntroCinematicFlyIn } from '../../src/three/theatre.js';
+import { Group, OrthographicCamera } from 'three';
 import { setupBrowserMocks } from '../setup.js';
 import { gameState } from '../../src/game/state.js';
 import { initEngine } from '../../src/game/engine.js';
@@ -30,6 +34,64 @@ test('intro renders staged pieces without changing authoritative poses', () => {
   assert.equal(boardGroup.position.y, 0);
   assert.equal(tile.scale.x, 1);
   assert.deepEqual(die.quaternion.toArray(), [0, 0, 0, 1]);
+});
+
+test('host start and guest resume keep the cover until their own board renders', async t => {
+  const original = { ...context };
+  const wasHost = networkState.isHost;
+  const phase = gameState.phase;
+  t.after(() => {
+    Object.assign(context, original);
+    networkState.isHost = wasHost;
+    gameState.phase = phase;
+  });
+  Object.assign(context, {
+    scene: new Group(), boardGroup: new Group(), camera: new OrthographicCamera(),
+    renderer: { render() {} }, playerMeshes: [], diceMeshes: [], tilesMeshMap: {}
+  });
+  gameState.phase = 'ROLL';
+  let tick;
+  t.mock.method(globalThis, 'requestAnimationFrame', callback => { tick = callback; return 1; });
+  for (const cover of ['lobby', 'resume']) {
+    networkState.isHost = cover === 'lobby';
+    const finished = playIntroCinematicFlyIn(cover);
+    assert.equal(get(hudStore).matchCover, cover);
+    assert.equal(get(hudStore).matchIntro, false);
+    renderMatchFrame(context);
+    assert.equal(get(hudStore).matchIntro, true);
+    tick(performance.now() + 700);
+    assert.equal(get(hudStore).matchCover, null);
+    tick(performance.now() + 2700);
+    await finished;
+    assert.equal(get(hudStore).matchIntro, false);
+  }
+});
+
+test('opening waits for a rendered frame and cancels stale reveals', () => {
+  const boardGroup = new Group();
+  const scene = { boardGroup, diceMeshes: [], playerMeshes: [], renderer: {
+    render() { throw Error('frame unavailable'); }
+  } };
+  let reveals = 0;
+  const ready = () => {
+    assert.equal(boardGroup.position.y, 0);
+    reveals++;
+  };
+  try {
+    setIntroTime(0, ready);
+    assert.throws(() => renderMatchFrame(scene), /frame unavailable/);
+    assert.equal(reveals, 0);
+    scene.renderer.render = () => {};
+    renderMatchFrame(scene);
+    renderMatchFrame(scene);
+    assert.equal(reveals, 1);
+    setIntroTime(0, ready);
+    setIntroTime(null);
+    renderMatchFrame(scene);
+    assert.equal(reveals, 1);
+  } finally {
+    setIntroTime(null);
+  }
 });
 
 test('victory fades gameplay, blocks late effects and releases the bus on rematch', async t => {

@@ -1,10 +1,16 @@
 import { MathUtils, Vector3, Quaternion } from 'three';
 
+let firstFrameReady;
 let elapsed = null;
 let used = 0;
 const poses = [];
 
-export function setIntroTime(time) {
+export function isMatchIntroActive() {
+  return elapsed !== null;
+}
+
+export function setIntroTime(time, onRendered) {
+  firstFrameReady = onRendered;
   elapsed = time;
   if (time === null) poses.length = 0;
 }
@@ -44,7 +50,7 @@ export function renderMatchFrame(scene) {
   if (elapsed === null || !boardGroup) return renderer.render(scene.scene, camera);
   const y = boardGroup.position.y;
   try {
-    boardGroup.position.y -= 5 * (1 - MathUtils.smootherstep(elapsed, 0, 1120));
+    boardGroup.position.y -= 2 * (1 - MathUtils.smootherstep(elapsed, 0, 1120));
     stagePieces(scene);
     renderer.render(scene.scene, camera);
   } finally {
@@ -56,4 +62,7 @@ export function renderMatchFrame(scene) {
       mesh.scale.copy(scale);
     }
   }
+  const ready = firstFrameReady;
+  firstFrameReady = undefined;
+  ready?.();
 }

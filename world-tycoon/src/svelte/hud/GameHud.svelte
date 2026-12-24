@@ -9,7 +9,7 @@
   import EventLogDrawer from './EventLogDrawer.svelte';
 </script>
 
-<div class="game-hud-svelte-root" class:opening={$hudStore.matchIntro}>
+<div class="game-hud-svelte-root" style:visibility={$hudStore.matchCover && !$hudStore.matchIntro ? "hidden" : undefined} class:opening={$hudStore.matchIntro}>
   <TopBar />
   <PlayerCards />
   <StatusPill />

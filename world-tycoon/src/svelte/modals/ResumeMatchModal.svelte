@@ -1,4 +1,7 @@
 <script>
+  import { hudStore } from '../stores/hudStore.js';
+  import '../lobby/matchOpening.css';
+  const departing = $derived($hudStore.matchCover === 'resume');
   import { modalStore } from '../stores/modalStore.js';
   import PushButton from '../components/PushButton.svelte';
 
@@ -20,10 +23,13 @@
 
 <div
   id="modal-resume-match"
+  inert={departing}
+  class:match-cover={departing}
+  class:match-leaving={departing && $hudStore.matchIntro}
   role="dialog"
   aria-modal="true"
   aria-labelledby="resume-match-title"
-  class="fixed inset-0 z-[1000] items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm overscroll-contain select-none {state.visible ? 'flex' : 'hidden'}"
+  class="fixed inset-0 z-[1000] items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm overscroll-contain select-none {state.visible || departing ? 'flex' : 'hidden'}"
 >
   <div class="wt-modal-card relative w-full max-w-md p-5 sm:p-6 flex flex-col gap-4 font-ui">
     <!-- Header -->

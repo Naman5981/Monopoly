@@ -7,6 +7,8 @@
 import { writable } from 'svelte/store';
 
 const initialHudState = {
+  matchCover: null,
+  matchIntro: false,
   hudVisible: false,
   clock: '00:00',
   diceSum: '',

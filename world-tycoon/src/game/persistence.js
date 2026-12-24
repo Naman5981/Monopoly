@@ -6,13 +6,12 @@
 import { gameState, matchSettings, setupPlayers, setLobbyPlayerCount, displayedCash, matchSeconds, setMatchSeconds, isHumanTurnActionable, localPlayerIdx, buildTurnOrder } from './state.js';
 import { BOARD_TILES, PLAYER_THEMES, applyBoardEdition } from './data.js';
 import { fmtMoney } from './utils.js';
-import { refreshTileTextureAndBuildings, spawnAllPlayerTokens3D, updatePlayerTokenPositions3D, showSpeechBubble, applyBoardStyle } from '../three/scene.js';
+import { refreshTileTextureAndBuildings, spawnAllPlayerTokens3D, updatePlayerTokenPositions3D, applyBoardStyle } from '../three/scene.js';
 import { renderCornerHUDs, updateRollButtonsUI, revealGameHud, logEvent } from '../ui/hud.js';
 import { updateModalSlice } from '../svelte/stores/modalStore.js';
 import { updateLobbyStore } from '../svelte/stores/lobbyStore.js';
 import { syncEconomyBoostHUD } from '../ui/hud/economyBoost.js';
-import { playSFX, startAdaptiveMusic } from './audio.js';
-import { resumeActiveTurn } from './engine.js';
+import { presentMatchOpening, resumeActiveTurn } from './engine.js';
 import { recordNetWorthSnapshot } from './engine/turnCycle.js';
 import { closeAllGameModals } from '../ui/modals/common.js';
 import { networkState } from '../network/p2pState.js';
@@ -252,11 +251,7 @@ export function resumeSavedMatch() {
     closeResumeModal();
     updateLobbyStore({ visible: false });
 
-    try {
-      playSFX('win');
-      startAdaptiveMusic();
-    } catch (_) {}
-    showSpeechBubble('🎮 Match resumed! Welcome back!', 3000);
+    presentMatchOpening('resume');
     logEvent(`💾 <strong>Unfinished match resumed</strong> from previous session.`);
 
     // 7. If this was a multiplayer match, attempt resilient P2P session resurrection
@@ -330,13 +325,4 @@ export function checkAndPromptResumeMatch() {
 
 export function closeResumeModal() {
   updateModalSlice('resumeMatch', { visible: false });
-  const m = document.getElementById('modal-resume-match');
-  if (m) {
-    if (typeof anime !== 'undefined') anime.remove(m);
-    m.classList.add('hidden');
-    m.classList.remove('flex');
-    m.style.setProperty('display', 'none', 'important');
-    m.style.removeProperty('opacity');
-    m.style.removeProperty('pointer-events');
-  }
 }

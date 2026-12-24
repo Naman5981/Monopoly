@@ -89,16 +89,16 @@ export async function playCinematicCutscene(sequenceName, params = {}) {
 /**
  * 1. Stage the board only after the new match has spawned its pieces.
  */
-export function playIntroCinematicFlyIn() {
+export function playIntroCinematicFlyIn(cover = null) {
   cutsceneCancel?.();
-  if (!context.camera || isReducedMotion()) return Promise.resolve();
+  if (!context.camera || !context.renderer || !context.scene || !context.boardGroup) return Promise.resolve();
   return new Promise(resolve => {
-    const start = performance.now();
+    let start;
     let frame;
     function finish() {
       cancelAnimationFrame(frame);
       setIntroTime(null);
-      updateHudState({ matchIntro: false });
+      updateHudState({ matchIntro: false, matchCover: null });
       cameraState.cameraAzimuth = Math.PI / 4;
       cameraState.cameraZoom = getDefaultBoardZoom();
       cameraState.cameraAzimuthVelocity = 0;
@@ -110,6 +110,10 @@ export function playIntroCinematicFlyIn() {
     function animate(now) {
       const elapsed = Math.max(0, now - start);
       if (elapsed >= 2650 || gameState.phase !== 'ROLL') return finish();
+      if (cover && elapsed >= 650) {
+        cover = null;
+        updateHudState({ matchCover: null });
+      }
       setIntroTime(elapsed);
       const remaining = 1 - THREE.MathUtils.smootherstep(elapsed, 0, 1820);
       cameraState.cameraAzimuth = Math.PI / 4 - 0.32 * remaining;
@@ -119,8 +123,16 @@ export function playIntroCinematicFlyIn() {
     }
     theatreState.activeCutsceneName = 'intro';
     cutsceneCancel = finish;
-    updateHudState({ matchIntro: true });
-    animate(start);
+    updateHudState({ matchCover: cover, matchIntro: false });
+    if (isReducedMotion()) {
+      setIntroTime(2650, finish);
+      return;
+    }
+    setIntroTime(0, () => {
+      start = performance.now();
+      updateHudState({ matchIntro: true });
+      animate(start);
+    });
   });
 }
 

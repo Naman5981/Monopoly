@@ -29,7 +29,6 @@ import {
   handlePayIslandBail,
   terminateMatchAndReturnToLobby,
   cancelAllGameTimers,
-  resumeActiveTurn,
   executePlayerRoll,
   evaluateTileLanding,
   scheduleTurnHandoff
@@ -328,12 +327,7 @@ window.chooseFestivalBoostCity = chooseFestivalBoostCity;
 
 
 // Resume & Disconnect Handlers
-window.resumeLastSavedMatch = () => {
-  const success = resumeSavedMatch();
-  if (success) {
-    resumeActiveTurn();
-  }
-};
+window.resumeLastSavedMatch = resumeSavedMatch;
 window.discardSavedMatch = () => {
   clearSavedMatch();
   closeResumeModal();

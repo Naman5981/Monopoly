@@ -706,7 +706,16 @@ export function initEngine() {
   });
 }
 
+export function presentMatchOpening(cover) {
+  stopAdaptiveMusic();
+  playSFX('gameStart');
+  playIntroCinematicFlyIn(cover).then(() => {
+    if (gameState.gameStarted && gameState.phase !== 'VICTORY') startAdaptiveMusic();
+  });
+}
+
 export function startNewMatch() {
+  const cover = gameState.phase === 'VICTORY' ? null : 'lobby';
   cancelActiveCutscene();
   stopVictoryCelebration();
   resetAllPlayerPortraitMoods();
@@ -739,7 +748,6 @@ export function startNewMatch() {
     gameState.economyBoost = createEconomyBoost(matchSettings.matchDurationMinutes);
   }
   syncEconomyBoostHUD();
-  stopAdaptiveMusic();
 
   gameState.netWorthHistory = [];
   recordNetWorthSnapshot();
@@ -754,10 +762,7 @@ export function startNewMatch() {
   spawnAllPlayerTokens3D();
   renderCornerHUDs();
   updateRollButtonsUI(isHumanTurnActionable());
-  playSFX('gameStart');
-  playIntroCinematicFlyIn().then(() => {
-    if (gameState.gameStarted && gameState.phase !== 'VICTORY') startAdaptiveMusic();
-  });
+  presentMatchOpening(cover);
   const editionName = matchSettings.boardEdition === 'rajasthan' ? 'Rajasthan Edition' : 'World Cities Edition';
   logEvent(`🎲 <strong>New Match Started (${editionName})!</strong> All players begin with <strong>${fmtMoney(matchSettings.startingCash || 2000000)}</strong>.`);
   refreshActivePlayerTurnStatus();
